@@ -4,6 +4,7 @@ import { bigShapes, smallShapes } from './shapes';
 import { splitWords } from './text';
 import { stickIn, unstick } from './sticky';
 import { readEye, originOf } from './eye';
+import { initDive } from './dive';
 import {
   ZOOM, WASH, STAGE_PHONE as S, STEP_PHONE as STEP, MEDIA, CLIP, WORD_HIDDEN, RISE, ZOOM_IN, LAYER_ZOOM_IN, LEAVE,
   SHAPE_EASE, INSTANT, EYE_FALLBACK,
@@ -63,8 +64,11 @@ export function initMobile() {
     // matter here, so no waiting for fonts)
     const storyCleanup = buildStoryMobile(storyEl, tl, enterAt, screens);
     document.fonts.ready.then(() => ScrollTrigger.refresh());
+    // one gesture plays the dive and the entrance of the story (the whole pin), so it never stops on the empty cream screen
+    const stopDive = initDive(() => heroBox.offsetHeight - hero.offsetHeight);
 
     return () => {
+      stopDive();
       storyCleanup();
       unstick(hero, heroBox);
       tl.scrollTrigger?.kill();

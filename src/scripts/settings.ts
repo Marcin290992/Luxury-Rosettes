@@ -28,13 +28,21 @@ export const SMOOTH_TOUCH = { syncTouch: true, syncTouchLerp: 0.15, touchMultipl
 
 // ---- story stage: the timeline layout shared by the laptop and the phone versions -----------------------------------------
 export const PX_PER_SEC = 520; // higher = the whole sequence is spread over more scrolling (slower)
-export const ZOOM = 2.4; // zoom into the eye
-export const WASH = 1.7; // cream wash starts (ends with the zoom)
+export const ZOOM = 1.6; // zoom into the eye (was 2.4: it now ends sooner, so less scrolling is spent on it)
+export const WASH = 1.1; // cream wash starts (ends with the zoom)
 export const INTRO = ZOOM + 0.25; // photos + text enter only once the screen is fully cream, never over the eye, in either direction
-export const FIRST_STEP = 4.2; // when step 01 > 02 starts
+export const FIRST_STEP = 3.4; // when step 01 > 02 starts (moved up with the zoom, so the gap after the entrance stays the same)
 export const STEP_GAP = 2.4; // distance between transitions
 export const STEP_DUR = 1.6;
-export const HOLD_END = 9; // step 03 stays until here; the last screen of the pin is the next section covering it
+export const HOLD_END = 8.2; // step 03 stays until here; the last screen of the pin is the next section covering it
+
+// ---- the dive into the eye: one gesture plays it ------------------------------------------------------------------------
+export const DIVE = {
+  ms: 2600, // how long the one first gesture takes to play the dive and the entrance of the first step (the same on every device)
+  ease: 'power2.inOut',
+  swipeFrac: 0.05, // a drag of this share of the screen height counts as a swipe
+  swipeSpeed: 0.25, // or a quick flick (px per ms)
+};
 
 // ---- story stage on laptops ------------------------------------------------------------------------------------------
 export const STAGE_DESKTOP = {
@@ -42,7 +50,7 @@ export const STAGE_DESKTOP = {
   navHeight: 122, // px reserved at the top for the nav pill
   bottomPad: 28, // px kept free at the bottom
   textShift: 0.51, // share of the width the text and the progress line travel between the even and the odd layout
-  diveScale: 7,
+  diveScale: 4.5, // how far the hero photo is enlarged at the end of the dive (was 7)
   diveEase: 'power3.inOut',
   washEase: 'power1.in',
   nextOverlap: '-100vh', // the section after the stage starts one screen early and slides over it
@@ -78,14 +86,14 @@ export const BOXES_DESKTOP = {
 export const STAGE_PHONE = {
   scrubHero: 0.7,
   scrubStory: 0.7, // the animation eases towards the finger: how far you scroll is how far the story goes
-  pinScreens: 3, // screens of swiping: the dive takes the first part, the entrance of the story the rest
+  pinScreens: 2, // screens of swiping: the dive takes the first part (about one screen), the entrance of the story the rest
   enterAfterZoom: 0, // the story starts at the very moment the screen is fully cream (a gap here was a blank cream screen)
   entranceLength: 1.55, // the hero timeline ends right after the entrance (the last bit of an ease-out is not visible)
   storyScreens: 3.2, // screens of swiping the three steps take: about a screen per step
   eyeFallbackWidth: 0.12, // share of the screen width, when the hero could not measure the eye
-  eyeFill: 0.9, // the eye should fill this much of the short side of the screen
-  scaleMin: 3.5,
-  scaleMax: 8,
+  eyeFill: 0.65, // the eye should fill this much of the short side of the screen (was 0.9)
+  scaleMin: 2.4,
+  scaleMax: 5,
   storyZ: 2,
   first: 0.15, // the first transition starts almost at once: no stretch of scrolling where nothing happens
   gap: 1.8,

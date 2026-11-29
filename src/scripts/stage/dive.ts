@@ -1,4 +1,5 @@
 import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { getLenis } from '../lenis';
 import { getScrollY, setScrollY, onPageScroll } from '../scroller';
 import { DIVE } from '../settings';
@@ -8,22 +9,37 @@ import { DIVE } from '../settings';
  * entrance of the first step) a swipe, a wheel gesture or a key does not scroll by how hard it was: it plays the whole way on a clock (DIVE.ms),
  * the same on every device. Down plays it forwards to `endY()`; up plays it back to the very top. Scrolling back up out of the next section also
  * ends up here: the moment the page reaches `endY()` on its way up, it is carried back to the top.
- * The scrubbed timeline simply follows the scroll position, so nothing else changes. It starts only after the preloader and the hero's opening;
- * a gesture made earlier is remembered and plays as soon as the hero is ready. A slow drag of the scrollbar still scrubs.
+ * The scrubbed timeline simply follows the scroll position, so nothing else changes. It starts after the preloader, and then at once. A slow drag of the scrollbar still scrubs.
  */
 export function initDive(endY: () => number) {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return () => {};
 
   const root = document.documentElement;
-  const hero = document.getElementById('hero');
-  // the order is: preloader, then the hero's opening (photo settling, letters rising, nav arriving), and only then does a scroll take over
-  const waiting = () => root.classList.contains('preloading') || !hero || hero.dataset.opened === undefined;
+  // only the preloader holds a scroll back (the page is locked under it anyway); the hero's opening does not: a scroll plays the dive at once, whenever it is made
+  const waiting = () => root.classList.contains('preloading');
 
   let tween: gsap.core.Tween | null = null;
   let lastWheel = 0;
   let swallowing = false; // the tail of a trackpad gesture that started a dive is not a new gesture
   let lastUp = 0; // when the last input towards the top was (a glide that is still on its way up counts as that gesture)
   const proxy = { y: 0 };
+  let heading = 0; // the way the dive that is playing goes (1 = down); a gesture the other way turns it round at once, it does not have to wait for the end
+  // The scrubbed timelines trail the scroll position by their `scrub` smoothing (0.7 s on a phone). While the dive plays on its own clock that trail
+  // is a plain delay between the gesture and the picture, so the smoothing is taken off for the dive and put back when it ends.
+  type Scrub = ScrollTrigger & { scrubDuration: (v: number | boolean) => void }; // in GSAP, missing from its typings
+  const smoothing = new Map<Scrub, number>();
+  const instant = (on: boolean) => {
+    if (on) {
+      ScrollTrigger.getAll().forEach((st) => {
+        const s = st.vars.scrub;
+        if (typeof s === 'number' && s > 0 && !smoothing.has(st as Scrub)) smoothing.set(st as Scrub, s);
+      });
+      smoothing.forEach((_, st) => st.scrubDuration(true)); // true = follows the position with no smoothing
+    } else {
+      smoothing.forEach((s, st) => st.scrubDuration(s));
+      smoothing.clear();
+    }
+  };
 
   // The page is moved directly, not with lenis.scrollTo on every frame: each of those sends a `scrollend`, and the page router writes the scroll
   // position to the history on it (the browser refuses after 100 writes in 10 s and the dive broke). Lenis is told once, at the end.
@@ -35,13 +51,19 @@ export function initDive(endY: () => number) {
     // Lenis is not stopped: stopped, it puts overflow: clip on the page and the page can no longer be moved from code. Its input is simply taken before it.
     lenis?.scrollTo(getScrollY(), { immediate: true, force: true });
     proxy.y = getScrollY();
+    heading = to > proxy.y ? 1 : -1;
+    instant(true);
     tween = gsap.to(proxy, {
       y: to,
       duration: DIVE.ms / 1000,
       ease: DIVE.ease,
-      onUpdate: () => move(proxy.y),
+      onUpdate: () => {
+        move(proxy.y);
+        ScrollTrigger.update(); // the timelines read the new position now, not on the browser's next scroll event (a frame later)
+      },
       onComplete: () => {
         tween = null;
+        instant(false);
         getLenis()?.scrollTo(proxy.y, { immediate: true, force: true });
       },
     });
@@ -90,6 +112,7 @@ export function initDive(endY: () => number) {
       return;
     }
     if (tween || (swallowing && !fresh)) {
+      if (tween && fresh && Math.abs(e.deltaY) >= 0.5 && Math.sign(e.deltaY) === -heading) take(Math.sign(e.deltaY));
       e.preventDefault();
       e.stopPropagation();
       return;
@@ -106,18 +129,26 @@ export function initDive(endY: () => number) {
   };
 
   let startY = 0;
-  let startT = 0;
   let live = false; // this touch started inside the dive
   let done = false; // and has already been taken
+  let touching = false; // a finger is on the screen
+  let swallow = false; // the dive took over while this finger was still moving (a glide out of the next section): the rest of the touch is not the page's
   const onTouchStart = (e: TouchEvent) => {
+    touching = true;
+    swallow = false;
     live = inside() || !!tween;
     done = false;
     startY = e.touches[0].clientY;
-    startT = performance.now();
   };
   const onTouchMove = (e: TouchEvent) => {
     const dy = e.touches[0].clientY - startY;
     if (dy > 0) lastUp = performance.now();
+    if (swallow) {
+      // Lenis would keep following the finger and pull the page against the dive
+      if (e.cancelable) e.preventDefault();
+      e.stopPropagation();
+      return;
+    }
     if (holding()) {
       if (dy < -8) queue();
       if (e.cancelable) e.preventDefault();
@@ -125,9 +156,8 @@ export function initDive(endY: () => number) {
       return;
     }
     if (!live) return;
-    if (!done && !tween) {
-      const fast = Math.abs(dy) / Math.max(1, performance.now() - startT) > DIVE.swipeSpeed;
-      if (Math.abs(dy) > window.innerHeight * DIVE.swipeFrac || (fast && Math.abs(dy) > 12)) {
+    if (!done && (!tween || (dy < 0 ? 1 : -1) === -heading)) {
+      if (Math.abs(dy) > DIVE.swipePx) {
         if (take(dy < 0 ? 1 : -1)) done = true;
         else live = false;
       }
@@ -136,6 +166,12 @@ export function initDive(endY: () => number) {
       e.preventDefault();
       e.stopPropagation();
     }
+  };
+
+  const onTouchEnd = () => {
+    touching = false;
+    // the page's own inertia of this touch is cancelled where the page is now; the dive carries on
+    if (swallow) getLenis()?.scrollTo(getScrollY(), { immediate: true, force: true });
   };
 
   const onKey = (e: KeyboardEvent) => {
@@ -147,6 +183,7 @@ export function initDive(endY: () => number) {
     if (!dir) return;
     if (dir < 0) lastUp = performance.now();
     if (holding() && dir > 0) queue();
+    if (tween && dir === -heading) take(dir);
     if (holding() || tween || take(dir)) e.preventDefault();
   };
 
@@ -159,22 +196,27 @@ export function initDive(endY: () => number) {
     const up = y < prev;
     prev = y;
     if (tween || waiting() || !up) return;
-    if (performance.now() - lastUp > 900) return;
-    if (y > 2 && y < endY() - 2) take(-1);
+    if (performance.now() - lastUp > 2500) return; // a flick's glide can last well over a second after the finger left
+    if (y > 2 && y < endY() - 2 && take(-1) && touching) swallow = true;
   });
 
   const opt = { capture: true, passive: false } as const;
   window.addEventListener('wheel', onWheel, opt);
   window.addEventListener('touchstart', onTouchStart, { capture: true, passive: true });
   window.addEventListener('touchmove', onTouchMove, opt);
+  window.addEventListener('touchend', onTouchEnd, { passive: true });
+  window.addEventListener('touchcancel', onTouchEnd, { passive: true });
   window.addEventListener('keydown', onKey, opt);
   return () => {
     window.removeEventListener('wheel', onWheel, opt);
     window.removeEventListener('touchstart', onTouchStart, { capture: true } as EventListenerOptions);
     window.removeEventListener('touchmove', onTouchMove, opt);
+    window.removeEventListener('touchend', onTouchEnd);
+    window.removeEventListener('touchcancel', onTouchEnd);
     window.removeEventListener('keydown', onKey, opt);
     stopWatching();
     stopPoll();
     tween?.kill();
+    instant(false);
   };
 }

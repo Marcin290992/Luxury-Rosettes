@@ -200,10 +200,6 @@ import hero from '../assets/img/hero_img.webp';
         );
         if (nav && !navCoarse) opening.to(nav.querySelector('.nav-header'), { opacity: 1, duration: T.nav.dur, ease: T.nav.ease, clearProps: 'opacity' }, T.nav.at);
       }
-      // the whole opening has played: only now may the first scroll take over (stage/dive.ts)
-      opening.call(() => {
-        hero.dataset.opened = '';
-      });
     });
 
     return () => {
@@ -213,7 +209,6 @@ import hero from '../assets/img/hero_img.webp';
       cancelAnimationFrame(roRaf);
       cancelAnimationFrame(raf);
       opening?.kill();
-      delete hero.dataset.opened;
       const curtain = hero.querySelector('.hero-curtain') as HTMLElement;
       if (curtain) gsap.set(curtain, { opacity: 1, visibility: 'visible', clearProps: 'animation' });
     };

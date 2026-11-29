@@ -38,10 +38,9 @@ export const HOLD_END = 8.2; // step 03 stays until here; the last screen of the
 
 // ---- the dive into the eye: one gesture plays it ------------------------------------------------------------------------
 export const DIVE = {
-  ms: 2600, // how long the one first gesture takes to play the dive and the entrance of the first step (the same on every device)
-  ease: 'power2.inOut',
-  swipeFrac: 0.05, // a drag of this share of the screen height counts as a swipe
-  swipeSpeed: 0.25, // or a quick flick (px per ms)
+  ms: 3000, // how long the one first gesture takes to play the dive and the entrance of the first step (the same on every device)
+  ease: 'sine.inOut', // a soft start and a soft landing, the movement spread evenly over the time (power2.out did most of it in the first third: the zoom was over in about 0.7 s)
+  swipePx: 6, // the finger has moved this far in the first direction: the dive starts at once (that first move decides the way)
 };
 
 // ---- story stage on laptops ------------------------------------------------------------------------------------------
@@ -86,7 +85,7 @@ export const BOXES_DESKTOP = {
 export const STAGE_PHONE = {
   scrubHero: 0.7,
   scrubStory: 0.7, // the animation eases towards the finger: how far you scroll is how far the story goes
-  pinScreens: 2, // screens of swiping: the dive takes the first part (about one screen), the entrance of the story the rest
+  pinScreens: 1.2, // screens of swiping (was 2: the same sequence over a shorter way, so it comes sooner): the dive takes about the first half, the entrance of the story the rest
   enterAfterZoom: 0, // the story starts at the very moment the screen is fully cream (a gap here was a blank cream screen)
   entranceLength: 1.55, // the hero timeline ends right after the entrance (the last bit of an ease-out is not visible)
   storyScreens: 3.2, // screens of swiping the three steps take: about a screen per step

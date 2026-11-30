@@ -190,13 +190,7 @@ const has = Astro.slots.has('default');
       lastT = now;
       // frame-rate independent ease towards the scroll position
       const k = c.smoothing <= 0 ? 1 : 1 - Math.exp(-1 / (60 * c.smoothing));
-      let step = (target - current) * k;
-      // On a phone the scroll only CHOOSES the goal (open or closed); the picture gets there on its own clock, in EXPAND_PHONE.minSecs, whatever the
-      // strength of the swipe (a light swipe and a hard flick give the same opening, and there is no second layer of smoothing on top of Lenis).
-      if (phone && EXPAND_PHONE.minSecs > 0) {
-        const cap = dt / EXPAND_PHONE.minSecs;
-        step = clamp(target - current, -cap, cap);
-      }
+      const step = (target - current) * k;
       current += step;
       const settled = Math.abs(target - current) < 0.0004;
       if (settled) current = target;
@@ -204,16 +198,15 @@ const has = Astro.slots.has('default');
       raf = settled ? 0 : requestAnimationFrame(tick);
     };
     let lastY = 0;
-    // phone: the scroll position only picks the goal, with a small dead band so it does not flicker at the edge
-    const goalOf = (raw: number, was: number) => (raw > 0.03 ? 1 : raw < 0.015 ? 0 : was);
     const onScroll = () => {
       const raw = progress();
-      target = phone && EXPAND_PHONE.minSecs > 0 ? goalOf(raw, target) : raw;
+      target = raw;
       // ?debug=1: a jump of the page in one scroll event (what throws it?)
       const y = getScrollY();
       if (Math.abs(y - lastY) > 160 && raw > 0 && raw < 1) dbg(`expand jump y ${Math.round(lastY)}>${Math.round(y)} p=${raw.toFixed(2)} shown=${current.toFixed(2)}`);
       lastY = y;
-      if (c.smoothing <= 0 || reduceMotion) {
+      // on a phone the picture is exactly where the finger (Lenis) has put the page: no second smoothing on top
+      if (phone || c.smoothing <= 0 || reduceMotion) {
         current = target;
         apply(current);
       } else if (!raf) {
@@ -226,12 +219,12 @@ const has = Astro.slots.has('default');
       if (window.innerWidth === lastW) return;
       lastW = window.innerWidth;
       measure();
-      target = current = phone && EXPAND_PHONE.minSecs > 0 ? goalOf(progress(), 0) : progress();
+      target = current = progress();
       apply(current);
     };
 
     measure();
-    target = current = phone && EXPAND_PHONE.minSecs > 0 ? goalOf(progress(), 0) : progress();
+    target = current = progress();
     apply(current);
     // layout above can shift after fonts/images load or a pin is created
     const onLoad = () => {

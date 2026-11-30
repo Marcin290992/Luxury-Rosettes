@@ -46,9 +46,8 @@ export const HOLD_END = 8.2; // step 03 stays until here; the last screen of the
 // ---- the dive into the eye: one gesture plays it ------------------------------------------------------------------------
 // ---- the expanding photo on phones (ScrollExpand): the finger drags it, a flick may not throw it through in an instant ------------
 export const EXPAND_PHONE = {
-  dist: 0.4, // screens of scrolling the expansion takes on a phone: it plays on its own clock (minSecs), so the scroll only has to start it
-  hold: 0.3, // screens the open photo stays pinned afterwards (about one swipe) (was 1; with dist 1.4 it took five swipes to get past the photo)
-  minSecs: 1.2, // phones: the expansion plays on its own clock in this many seconds (the scroll only picks open/closed, so a light swipe and a flick look the same); 0 = follow the scroll
+  dist: 1, // screens of scrolling the expansion takes on a phone: the picture follows the scroll (the finger), about one and a half swipes
+  hold: 0.3, // screens the open photo stays pinned afterwards (about one swipe)
 };
 
 export const DIVE = {
@@ -106,7 +105,7 @@ export const STAGE_PHONE = {
   pinScreens: 1.2, // screens of swiping (was 2: the same sequence over a shorter way, so it comes sooner): the dive takes about the first half, the entrance of the story the rest
   enterAfterZoom: 0, // the story starts at the very moment the screen is fully cream (a gap here was a blank cream screen)
   entranceLength: 1.55, // the hero timeline ends right after the entrance (the last bit of an ease-out is not visible)
-  storyScreens: 1.5, // screens the story stays pinned: step 02 and 03 come from one swipe each (the steps play on their own clock), so only a short way is needed after step 03 (was 3.2: five idle swipes on step 03)
+  storyScreens: 1.0, // screens the story stays pinned: step 02 and 03 come from one swipe each (the steps play on their own clock), so only a short way is needed after step 03 (was 3.2: five idle swipes on step 03)
   stepAt: [0.14, 0.58], // only for putting the picture right after a reload in the middle of the story: shares of the scroll at which step 02 and 03 are shown
   stepPx: 28, // one scroll = one step: the page has moved this far in a direction (a light swipe is enough)
   burstIdleMs: 140, // a scroll ends when the page has been still for this long (or a new touch starts)

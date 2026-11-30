@@ -157,12 +157,8 @@ function buildStoryMobile(story: HTMLElement, heroTl: gsap.core.Timeline, enterA
   // chooses WHICH step is wanted (see below); the timeline then plays to it on its own clock, whatever the speed of the swipe. A light swipe
   // therefore never leaves two photos half-way over each other, and nothing takes the finger over or moves the page: Lenis is left alone.
   const tl = gsap.timeline({ paused: true, defaults: { immediateRender: false } });
-  // the progress line is the only thing tied to the scroll position
-  gsap.fromTo('.fill', { clipPath: CLIP.closedX }, {
-    clipPath: CLIP.open,
-    ease: 'none',
-    scrollTrigger: { trigger: storyBox, start: () => heroTl.scrollTrigger!.end, end: 'bottom bottom', scrub: true, invalidateOnRefresh: true },
-  });
+  // the progress line follows the STEPS (it fills as the timeline plays from one step to the next), never the scroll position
+  const fillAt = (i: number) => `inset(0% ${((1 - i / last) * 100).toFixed(2)}% 0% 0%)`;
 
   const arriving = STEP.duration - STEP.layerShorter;
   for (let i = 0; i < last; i++) {
@@ -178,6 +174,7 @@ function buildStoryMobile(story: HTMLElement, heroTl: gsap.core.Timeline, enterA
       tl.fromTo(layers[i], { autoAlpha: 1 }, { autoAlpha: 0, duration: STEP.layerOut, ease: 'power1.inOut' }, s)
         .fromTo(layers[n], { autoAlpha: 0, scale: LAYER_ZOOM_IN }, { autoAlpha: 1, scale: 1, duration: arriving, ease: 'power2.out' }, s);
     });
+    tl.fromTo('.fill', { clipPath: fillAt(i) }, { clipPath: fillAt(n), duration: STEP.duration, ease: 'power1.inOut' }, s);
     const glide = { duration: STEP.duration, ease: SHAPE_EASE };
     tl.fromTo(bigPath, { attr: { d: bigShapes[i] } }, { attr: { d: bigShapes[n] }, duration: arriving, ease: SHAPE_EASE }, s)
       .fromTo(smallPath, { attr: { d: smallShapes[i] } }, { attr: { d: smallShapes[n] }, duration: arriving, ease: SHAPE_EASE }, s)

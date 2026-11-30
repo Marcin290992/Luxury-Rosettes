@@ -26,8 +26,12 @@ export const SMOOTH_WHEEL = { duration: 1.6, wheelMultiplier: 0.65 }; // Lenis: 
 // closely (a finger wants the page right under it) and keeps only a little softness. For the native feel of the phone's own scrolling: syncTouch: false.
 // Lenis is back on the finger, but lighter than before (lerp 0.15 > 0.25: the page follows the finger more closely; the coasting after the finger is a bit shorter:
 // touchInertiaExponent 1.7 > 1.5). For the phone's own native scrolling: syncTouch: false.
-// Lighter again (lerp 0.25 > 0.5: half the lag behind the finger; touchInertiaExponent 1.5 > 1.2: shorter coasting).
-export const SMOOTH_TOUCH = { syncTouch: true, syncTouchLerp: 0.5, touchInertiaExponent: 1.2, touchMultiplier: 1 };
+// A finger: the page follows it 1:1 while it moves. After the finger leaves, Lenis's own coasting grows as a POWER of the release speed: a medium flick barely
+// coasted and a hard one flew 3x further (measured in a phone simulation) = "sometimes too weak, sometimes too strong". So lenis.ts replaces it with its own:
+// the page coasts for about SMOOTH_TOUCH_COAST_MS at the release speed (proportional: twice as fast = twice as far), squeezed softly to SMOOTH_TOUCH_COAST_MAX.
+export const SMOOTH_TOUCH = { syncTouch: true, syncTouchLerp: 0.15, touchInertiaExponent: 1, touchMultiplier: 1 };
+export const SMOOTH_TOUCH_COAST_MS = 160; // ms of the release speed the page keeps travelling (more = a longer glide)
+export const SMOOTH_TOUCH_COAST_MAX = 650; // px: the most the page coasts after the finger leaves, however hard the flick (0 = Lenis's own coasting)
 
 // ---- story stage: the timeline layout shared by the laptop and the phone versions -----------------------------------------
 export const PX_PER_SEC = 520; // higher = the whole sequence is spread over more scrolling (slower)

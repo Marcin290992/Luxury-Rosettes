@@ -194,7 +194,9 @@ function buildStoryMobile(story: HTMLElement, heroTl: gsap.core.Timeline, enterA
     const st = tl.scrollTrigger!;
     const at = (t: number) => st.start + (t / tl.duration()) * (st.end - st.start);
     const list = [st.start];
-    for (let k = 1; k <= last; k++) list.push(at(S.first + (k - 1) * S.gap + S.settled));
+    // a step rests where it has settled, but never past the moment the next transition begins (S.settled is longer than S.gap: the rest
+    // would land inside the next transition and the photo after next would already show through)
+    for (let k = 1; k <= last; k++) list.push(at(S.first + (k - 1) * S.gap + (k < last ? Math.min(S.settled, S.gap - 0.02) : S.settled)));
     return list;
   };
 

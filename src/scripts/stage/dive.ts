@@ -70,9 +70,22 @@ export function initDive(endY: () => number) {
     });
   };
 
-  // A new gesture the same way while the dive is playing means the user is in a hurry: the dive is not cut, it is played faster, so the page
-  // is free a moment later (and the surplus scroll is not locked out for the full 3 s).
-  const hurry = () => { if (tween && tween.timeScale() < DIVE.hurry) tween.timeScale(DIVE.hurry); };
+  // The tempo is the user's: the dive plays at a calm pace of its own (DIVE.ms), and scrolling the same way WHILE it plays speeds it up by how
+  // hard / fast the scroll is (k = 0..1), up to DIVE.hurry times. When the input stops, the pace eases back to the calm one (never a stop, never
+  // a lock). A gentle scroll leaves it calm; a hard flick makes it quick.
+  let lastPush = 0;
+  const push = (k: number) => {
+    if (!tween) return;
+    lastPush = performance.now();
+    const want = 1 + Math.min(1, Math.max(0, k)) * (DIVE.hurry - 1);
+    if (want > tween.timeScale()) tween.timeScale(want);
+  };
+  const settle = () => {
+    if (!tween || performance.now() - lastPush < 140) return;
+    const ts = tween.timeScale();
+    if (ts > 1) tween.timeScale(Math.max(1, 1 + (ts - 1) * 0.94));
+  };
+  gsap.ticker.add(settle);
 
   /** A gesture towards `dir` (1 = further down the page). Returns whether the dive took it. */
   const take = (dir: number) => {
@@ -117,9 +130,10 @@ export function initDive(endY: () => number) {
       return;
     }
     if (tween || (swallowing && !fresh)) {
-      if (tween && fresh && Math.abs(e.deltaY) >= 0.5) {
-        if (Math.sign(e.deltaY) === -heading) take(Math.sign(e.deltaY));
-        else hurry();
+      if (tween && Math.abs(e.deltaY) >= 0.5) {
+        if (Math.sign(e.deltaY) !== heading) {
+          if (fresh) take(Math.sign(e.deltaY));
+        } else push(Math.abs(e.deltaY) / 100);
       }
       e.preventDefault();
       e.stopPropagation();
@@ -137,6 +151,8 @@ export function initDive(endY: () => number) {
   };
 
   let startY = 0;
+  let moveY = 0; // the finger's last place and time: its speed sets the dive's pace
+  let moveT = 0;
   let live = false; // this touch started inside the dive
   let done = false; // and has already been taken
   let touching = false; // a finger is on the screen
@@ -146,7 +162,8 @@ export function initDive(endY: () => number) {
     swallow = false;
     live = inside() || !!tween;
     done = false;
-    startY = e.touches[0].clientY;
+    startY = moveY = e.touches[0].clientY;
+    moveT = performance.now();
   };
   const onTouchMove = (e: TouchEvent) => {
     // The dive has ended while this finger is still down: the page is the finger's again at once (no lifting it and touching again).
@@ -163,6 +180,10 @@ export function initDive(endY: () => number) {
       return;
     }
     const dy = e.touches[0].clientY - startY;
+    const nowT = performance.now();
+    const speed = nowT > moveT ? Math.abs(e.touches[0].clientY - moveY) / (nowT - moveT) : 0;
+    moveY = e.touches[0].clientY;
+    moveT = nowT;
     if (dy > 0) lastUp = performance.now();
     if (swallow) {
       // Lenis would keep following the finger and pull the page against the dive
@@ -182,9 +203,8 @@ export function initDive(endY: () => number) {
         if (take(dy < 0 ? 1 : -1)) done = true;
         else live = false;
       }
-    } else if (!done && tween && Math.abs(dy) > DIVE.swipePx) {
-      hurry(); // a new swipe the same way as the dive that is playing
-      done = true;
+    } else if (tween && (dy < 0 ? 1 : -1) === heading && Math.abs(dy) > DIVE.swipePx) {
+      push(speed / 1.5); // the finger's speed (px/ms) sets the pace
     }
     if (live && e.cancelable) {
       e.preventDefault();
@@ -208,7 +228,7 @@ export function initDive(endY: () => number) {
     if (dir < 0) lastUp = performance.now();
     if (holding() && dir > 0) queue();
     if (tween && dir === -heading) take(dir);
-    else if (tween && e.repeat === false) hurry();
+    else if (tween && e.repeat === false) push(1);
     if (holding() || tween || take(dir)) e.preventDefault();
   };
 
@@ -240,6 +260,7 @@ export function initDive(endY: () => number) {
     window.removeEventListener('touchcancel', onTouchEnd);
     window.removeEventListener('keydown', onKey, opt);
     stopWatching();
+    gsap.ticker.remove(settle);
     stopPoll();
     tween?.kill();
     instant(false);

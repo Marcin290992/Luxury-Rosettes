@@ -179,6 +179,8 @@ const has = Astro.slots.has('default');
       stageH = stage.offsetHeight;
       visibleH = probe.offsetHeight;
       st = start();
+      // the length of the expansion in px, for the phone's gesture stepper (stage/mobile.ts): one gesture plays the whole expansion
+      root.dataset.seLength = String(stageH * Math.max(0.01, dist));
       stage.style.setProperty('--se-title-size', `${clamp(boxW * 0.075, 28, 96)}px`);
     };
     const progress = () => clamp(-track.getBoundingClientRect().top / (stageH * Math.max(0.01, dist)), 0, 1);

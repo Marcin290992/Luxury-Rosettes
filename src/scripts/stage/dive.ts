@@ -12,7 +12,7 @@ import { dbg } from '../debug-log';
  * ends up here: the moment the page reaches `endY()` on its way up, it is carried back to the top.
  * The scrubbed timeline simply follows the scroll position, so nothing else changes. It starts after the preloader, and then at once. A slow drag of the scrollbar still scrubs.
  */
-export function initDive(stops: () => number[]) {
+export function initDive(stops: () => number[], afterLanding?: () => void) {
   const lastStop = () => { const l = stops(); return l[l.length - 1]; };
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return () => {};
 
@@ -21,6 +21,7 @@ export function initDive(stops: () => number[]) {
   const waiting = () => root.classList.contains('preloading');
 
   let tween: gsap.core.Tween | null = null;
+  let pending = false; // a swipe made while the dive is still playing is not lost: when it lands, `afterLanding` (the next step) runs once
   let lastWheel = 0;
   let swallowing = false; // the tail of a trackpad gesture that started a dive is not a new gesture
   let lastUp = 0; // when the last input towards the top was (a glide that is still on its way up counts as that gesture)
@@ -52,6 +53,7 @@ export function initDive(stops: () => number[]) {
   const move = (y: number) => setScrollY(y);
   const go = (to: number) => {
     tween?.kill();
+    pending = false;
     const lenis = getLenis();
     // a glide Lenis is still playing would pull the page back: cancel it where the page is now.
     // Lenis is not stopped: stopped, it puts overflow: clip on the page and the page can no longer be moved from code. Its input is simply taken before it.
@@ -86,6 +88,8 @@ export function initDive(stops: () => number[]) {
         swallowing = false; // the wheel is the page's again the moment the dive ends, not after a pause in the gesture
         instant(false);
         getLenis()?.scrollTo(proxy.y, { immediate: true, force: true });
+        if (pending && heading > 0 && afterLanding) afterLanding();
+        pending = false;
       },
     });
   };
@@ -184,12 +188,14 @@ export function initDive(stops: () => number[]) {
   let moveT = 0;
   let live = false; // this touch started inside the dive
   let done = false; // and has already been taken
+  let duringDive = false;
   let touching = false; // a finger is on the screen
   let swallow = false; // the dive took over while this finger was still moving (a glide out of the next section): the rest of the touch is not the page's
   const onTouchStart = (e: TouchEvent) => {
     touching = true;
     swallow = false;
     live = inside() || !!tween;
+    duringDive = !!tween; // this finger came down while a dive was already playing: a NEW swipe, not the one that started it
     done = false;
     startY = moveY = e.touches[0].clientY;
     moveT = performance.now();
@@ -232,6 +238,7 @@ export function initDive(stops: () => number[]) {
       }
     } else if (tween && (dy < 0 ? 1 : -1) === heading && Math.abs(dy) > DIVE.swipePx) {
       push(speed / 1.5); // the finger's speed (px/ms) sets the pace
+      if (afterLanding && duringDive) pending = true;
     }
     if (live && e.cancelable) {
       e.preventDefault();

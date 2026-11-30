@@ -106,7 +106,7 @@ export const STAGE_PHONE = {
   pinScreens: 1.2, // screens of swiping (was 2: the same sequence over a shorter way, so it comes sooner): the dive takes about the first half, the entrance of the story the rest
   enterAfterZoom: 0, // the story starts at the very moment the screen is fully cream (a gap here was a blank cream screen)
   entranceLength: 1.55, // the hero timeline ends right after the entrance (the last bit of an ease-out is not visible)
-  storyScreens: 1.0, // screens the story stays pinned: step 02 and 03 come from one swipe each (the steps play on their own clock), so only a short way is needed after step 03 (was 3.2: five idle swipes on step 03)
+  storyScreens: 1.3, // screens the story stays pinned: step 02 and 03 come from one swipe each (the steps play on their own clock), so only a short way is needed after step 03 (was 3.2: five idle swipes on step 03)
   stepAt: [0.14, 0.58], // only for putting the picture right after a reload in the middle of the story: shares of the scroll at which step 02 and 03 are shown
   stepPx: 28, // one scroll = one step: the page has moved this far in a direction (a light swipe is enough)
   burstIdleMs: 140, // a scroll ends when the page has been still for this long (or a new touch starts)

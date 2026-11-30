@@ -63,11 +63,11 @@ export function initMobile() {
 
     // the story is pinned in the same place and starts when this pin ends (created in page order; line widths do not
     // matter here, so no waiting for fonts)
-    const { cleanup: storyCleanup } = buildStoryMobile(storyEl, tl, enterAt, screens);
+    const { cleanup: storyCleanup, next } = buildStoryMobile(storyEl, tl, enterAt, screens);
     document.fonts.ready.then(() => ScrollTrigger.refresh());
     // one gesture plays the dive and the entrance of the story (the whole pin), so it never stops on the empty cream screen. The story's own steps
     // follow the finger (plain scroll): the stepper in dive.ts can take a list of stops (buildStoryMobile().stops) if they are ever to play on their own again.
-    const stopDive = initDive(() => [0, heroBox.offsetHeight - hero.offsetHeight]);
+    const stopDive = initDive(() => [0, heroBox.offsetHeight - hero.offsetHeight], next);
 
     return () => {
       stopDive();
@@ -290,5 +290,10 @@ function buildStoryMobile(story: HTMLElement, heroTl: gsap.core.Timeline, enterA
       { clearProps: 'all' },
     );
   };
-  return { cleanup };
+  // a swipe made while the dive was still playing: when it lands the story goes on to the next step
+  const next = () => {
+    step = Math.min(last, step + 1);
+    goTo(step);
+  };
+  return { cleanup, next };
 }

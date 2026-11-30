@@ -51,6 +51,7 @@ export const EXPAND_PHONE = {
 };
 
 export const DIVE = {
+  phoneMs: 2600, // phones: the same gesture plays in this many ms (4800 made the wait for the first step too long)
   ms: 4800, // how long the one first gesture takes to play the dive and the entrance of the first step (the same on every device)
   ease: 'sine.inOut', // a soft start and a soft landing, the movement spread evenly over the time (power2.out did most of it in the first third: the zoom was over in about 0.7 s)
   stepMs: 4400, // phones: how long one step of the story (01 > 02, 02 > 03) takes to play on its own, at the calm pace
@@ -109,7 +110,7 @@ export const STAGE_PHONE = {
   stepAt: [0.14, 0.58], // only for putting the picture right after a reload in the middle of the story: shares of the scroll at which step 02 and 03 are shown
   stepPx: 28, // one scroll = one step: the page has moved this far in a direction (a light swipe is enough)
   burstIdleMs: 140, // a scroll ends when the page has been still for this long (or a new touch starts)
-  playRate: 1.7, // seconds of real time per unit of the story's timeline: one step plays in about gap * playRate = 3 s
+  playRate: 1.0, // seconds of real time per unit of the story's timeline: one step plays in about 1.9 s (was 1.7: 3.3 s of waiting)
   playEase: 'sine.inOut', // a soft start and landing of every play (also when it is turned round half-way)
   eyeFallbackWidth: 0.12, // share of the screen width, when the hero could not measure the eye
   eyeFill: 0.65, // the eye should fill this much of the short side of the screen (was 0.9)

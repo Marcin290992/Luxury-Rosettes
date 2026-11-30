@@ -1,7 +1,7 @@
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { getLenis } from '../lenis';
-import { getScrollY, setScrollY, onPageScroll } from '../scroller';
+import { getScrollY, setScrollY, onPageScroll, innerScroll } from '../scroller';
 import { DIVE } from '../settings';
 import { dbg } from '../debug-log';
 
@@ -66,7 +66,7 @@ export function initDive(stops: () => number[]) {
     const inFirst = Math.max(proxy.y, to) <= first + 2;
     const back = to < proxy.y && !inFirst;
     // a step played backwards starts slowly (the photos' arrival eases run in reverse), so it is a little shorter and starts at once: it looks as quick as the way forward
-    let ms = inFirst ? DIVE.ms : DIVE.stepMs * (back ? DIVE.backShare : 1);
+    let ms = inFirst ? (innerScroll() ? DIVE.phoneMs : DIVE.ms) : DIVE.stepMs * (back ? DIVE.backShare : 1);
     // a short move (settling on a stop the page has just passed) must not take a whole step's time: it is shorter in proportion
     const all = stops();
     const avg = (all[all.length - 1] - all[0]) / Math.max(1, all.length - 1);

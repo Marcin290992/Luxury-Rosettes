@@ -51,7 +51,7 @@ export const EXPAND_PHONE = {
 };
 
 export const DIVE = {
-  phoneMs: 2600, // phones: the same gesture plays in this many ms (4800 made the wait for the first step too long)
+  phoneMs: 3800, // phones: the same gesture plays in this many ms (4800 was too long a wait, 2600 too fast)
   ms: 4800, // how long the one first gesture takes to play the dive and the entrance of the first step (the same on every device)
   ease: 'sine.inOut', // a soft start and a soft landing, the movement spread evenly over the time (power2.out did most of it in the first third: the zoom was over in about 0.7 s)
   stepMs: 4400, // phones: how long one step of the story (01 > 02, 02 > 03) takes to play on its own, at the calm pace

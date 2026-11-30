@@ -39,7 +39,8 @@ export const HOLD_END = 8.2; // step 03 stays until here; the last screen of the
 // ---- the dive into the eye: one gesture plays it ------------------------------------------------------------------------
 // ---- the expanding photo on phones (ScrollExpand): the finger drags it, a flick may not throw it through in an instant ------------
 export const EXPAND_PHONE = {
-  dist: 1.1, // screens of scrolling the expansion takes on a phone (was 0.7: one flick covered it)
+  dist: 1.4, // screens of scrolling the expansion takes on a phone (was 0.7: one flick covered it)
+  hold: 1, // screens the open photo stays pinned afterwards: with `dist` the photo is pinned for 2.4 screens, so a flick's momentum ends inside it instead of carrying the page past it
   minSecs: 0.9, // the whole expansion never plays faster than this (a hard flick glides instead of jumping); 0 = off
 };
 

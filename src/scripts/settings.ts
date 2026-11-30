@@ -99,7 +99,7 @@ export const STAGE_PHONE = {
   pinScreens: 1.2, // screens of swiping (was 2: the same sequence over a shorter way, so it comes sooner): the dive takes about the first half, the entrance of the story the rest
   enterAfterZoom: 0, // the story starts at the very moment the screen is fully cream (a gap here was a blank cream screen)
   entranceLength: 1.55, // the hero timeline ends right after the entrance (the last bit of an ease-out is not visible)
-  storyScreens: 3.2, // screens of swiping the three steps take: about a screen per step
+  storyScreens: 2.4, // screens of swiping the three steps take: about a screen per step
   eyeFallbackWidth: 0.12, // share of the screen width, when the hero could not measure the eye
   eyeFill: 0.65, // the eye should fill this much of the short side of the screen (was 0.9)
   scaleMin: 2.4,

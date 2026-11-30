@@ -56,11 +56,14 @@ export function initDive(stops: () => number[]) {
     instant(true);
     // the whole dive (the first segment, from the top to the first stop after it) takes DIVE.ms; each further step between two stops DIVE.stepMs
     const first = stops()[1] ?? Infinity;
-    const ms = Math.max(proxy.y, to) <= first + 2 ? DIVE.ms : DIVE.stepMs;
+    const inFirst = Math.max(proxy.y, to) <= first + 2;
+    const back = to < proxy.y && !inFirst;
+    // a step played backwards starts slowly (the photos' arrival eases run in reverse), so it is a little shorter and starts at once: it looks as quick as the way forward
+    const ms = inFirst ? DIVE.ms : DIVE.stepMs * (back ? DIVE.backShare : 1);
     tween = gsap.to(proxy, {
       y: to,
       duration: ms / 1000,
-      ease: DIVE.ease,
+      ease: back ? 'sine.out' : DIVE.ease,
       onUpdate: () => {
         move(proxy.y);
         ScrollTrigger.update(); // the timelines read the new position now, not on the browser's next scroll event (a frame later)
@@ -178,17 +181,15 @@ export function initDive(stops: () => number[]) {
     moveT = performance.now();
   };
   const onTouchMove = (e: TouchEvent) => {
-    // The dive has ended while this finger is still down: the page is the finger's again at once (no lifting it and touching again).
-    // Lenis did not see this touch's moves, so it is given a fresh start at the finger's place, or its first move would be a jump.
+    // The dive has ended while this finger is still down. The browser has already given up scrolling for this touch (its first moves were
+    // cancelled), so the page cannot follow the finger any more: what the finger does from here is a NEW gesture of ours. It starts from where the
+    // finger is now, and the next move of the same kind plays the next step at once (no lifting the finger and touching again).
     if (!tween && (done || swallow)) {
-      const t = e.touches[0];
-      done = swallow = live = false;
-      try {
-        window.dispatchEvent(new TouchEvent('touchstart', {
-          touches: [new Touch({ identifier: t.identifier, target: t.target, clientX: t.clientX, clientY: t.clientY })],
-          bubbles: true,
-        }));
-      } catch { /* no synthetic touches here: the next touch is the page's */ }
+      done = swallow = false;
+      live = inside();
+      startY = moveY = e.touches[0].clientY;
+      moveT = performance.now();
+      if (live && e.cancelable) e.preventDefault();
       return;
     }
     const dy = e.touches[0].clientY - startY;

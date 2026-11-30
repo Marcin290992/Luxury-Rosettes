@@ -41,6 +41,7 @@ export const DIVE = {
   ms: 4800, // how long the one first gesture takes to play the dive and the entrance of the first step (the same on every device)
   ease: 'sine.inOut', // a soft start and a soft landing, the movement spread evenly over the time (power2.out did most of it in the first third: the zoom was over in about 0.7 s)
   stepMs: 4400, // phones: how long one step of the story (01 > 02, 02 > 03) takes to play on its own, at the calm pace
+  backShare: 0.75, // a step played backwards takes this share of stepMs (its photos' arrival eases run in reverse and look slower)
   hurry: 4, // scrolling the same way while the dive plays speeds it up to this many times the calm pace, by how hard the scroll is
   swipePx: 6, // the finger has moved this far in the first direction: the dive starts at once (that first move decides the way)
 };

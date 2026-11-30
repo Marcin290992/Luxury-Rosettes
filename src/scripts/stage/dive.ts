@@ -3,6 +3,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { getLenis } from '../lenis';
 import { getScrollY, setScrollY, onPageScroll } from '../scroller';
 import { DIVE } from '../settings';
+import { dbg } from '../debug-log';
 
 /**
  * One gesture = one step, for the hero's dive into the eye (the idea of MOBILE-SCROLL.md). From the top of the page to `endY()` (the dive and the
@@ -59,6 +60,7 @@ export function initDive(stops: () => number[]) {
     target = to;
     instant(true);
     // the whole dive (the first segment, from the top to the first stop after it) takes DIVE.ms; each further step between two stops DIVE.stepMs
+    dbg(`dive go ${Math.round(getScrollY())}>${Math.round(to)} stops=${stops().map(Math.round).join('/')}`);
     const first = stops()[1] ?? Infinity;
     const inFirst = Math.max(proxy.y, to) <= first + 2;
     const back = to < proxy.y && !inFirst;
@@ -263,6 +265,7 @@ export function initDive(stops: () => number[]) {
     prev = y;
     if (tween || waiting() || !up) return;
     if (performance.now() - lastUp > 2500) return; // a flick's glide can last well over a second after the finger left
+    if (y > 2 && y < lastStop() - 2) dbg(`dive up-watch y=${Math.round(y)} touching=${touching}`);
     if (y > 2 && y < lastStop() - 2 && take(-1) && touching) swallow = true;
   });
 

@@ -85,7 +85,8 @@ const has = Astro.slots.has('default');
   import { clamp, smoothstep } from '../scripts/math';
   import { EXPAND_PHONE_BOX_WIDTH, EXPAND_PHONE } from '../scripts/settings';
   import { mount } from '../scripts/lifecycle';
-  import { onPageScroll } from '../scripts/scroller';
+  import { onPageScroll, getScrollY } from '../scripts/scroller';
+  import { dbg } from '../scripts/debug-log';
 
   function init(root: HTMLElement) {
     const num = (key: string, fallback: number) => {
@@ -203,8 +204,13 @@ const has = Astro.slots.has('default');
       apply(current);
       raf = settled ? 0 : requestAnimationFrame(tick);
     };
+    let lastY = 0;
     const onScroll = () => {
       target = progress();
+      // ?debug=1: a jump of the page in one scroll event (what throws it?)
+      const y = getScrollY();
+      if (Math.abs(y - lastY) > 160 && target > 0 && target < 1) dbg(`expand jump y ${Math.round(lastY)}>${Math.round(y)} p=${target.toFixed(2)} shown=${current.toFixed(2)}`);
+      lastY = y;
       if (c.smoothing <= 0 || reduceMotion) {
         current = target;
         apply(current);

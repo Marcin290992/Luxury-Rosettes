@@ -5,6 +5,7 @@ import { splitWords } from './text';
 import { stickIn, unstick } from './sticky';
 import { readEye, originOf } from './eye';
 import { initDive } from './dive';
+import { getLenis } from '../lenis';
 import {
   ZOOM, WASH, STAGE_PHONE as S, STEP_PHONE as STEP, MEDIA, CLIP, WORD_HIDDEN, RISE, ZOOM_IN, LAYER_ZOOM_IN, LEAVE,
   SHAPE_EASE, INSTANT, EYE_FALLBACK,
@@ -226,6 +227,11 @@ function buildStoryMobile(story: HTMLElement, heroTl: gsap.core.Timeline, enterA
     anchor = null;
     stepped = false;
   };
+  // the burst ends when the page has been still AND Lenis has no inertia left (a pause inside the coasting is not the end of the scroll)
+  const endWhenStill = () => {
+    if (getLenis()?.isScrolling) idle = window.setTimeout(endWhenStill, S.burstIdleMs);
+    else endBurst();
+  };
   const onTouch = () => endBurst(); // a new finger is a new scroll (it also stops the coasting of the last one)
   window.addEventListener('touchstart', onTouch, { capture: true, passive: true });
   const driver = ScrollTrigger.create({
@@ -237,7 +243,7 @@ function buildStoryMobile(story: HTMLElement, heroTl: gsap.core.Timeline, enterA
       const y = st.scroll();
       if (anchor === null) anchor = y;
       window.clearTimeout(idle);
-      idle = window.setTimeout(endBurst, S.burstIdleMs);
+      idle = window.setTimeout(endWhenStill, S.burstIdleMs);
       if (stepped) return;
       const d = y - anchor;
       if (Math.abs(d) < S.stepPx) return;

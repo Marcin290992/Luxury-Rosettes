@@ -43,7 +43,7 @@ export const HOLD_END = 8.2; // step 03 stays until here; the last screen of the
 export const EXPAND_PHONE = {
   dist: 1.4, // screens of scrolling the expansion takes on a phone (was 0.7: one flick covered it)
   hold: 1, // screens the open photo stays pinned afterwards: with `dist` the photo is pinned for 2.4 screens, so a flick's momentum ends inside it instead of carrying the page past it
-  minSecs: 0.9, // the whole expansion never plays faster than this (a hard flick glides instead of jumping); 0 = off
+  minSecs: 1.2, // phones: the expansion plays on its own clock in this many seconds (the scroll only picks open/closed, so a light swipe and a flick look the same); 0 = follow the scroll
 };
 
 export const DIVE = {
@@ -96,7 +96,7 @@ export const BOXES_DESKTOP = {
 
 // ---- story stage on phones -------------------------------------------------------------------------------------------
 export const STAGE_PHONE = {
-  scrubHero: 0.7,
+  scrubHero: 0.3, // less smoothing on top of Lenis (it was 0.7: the picture lagged behind the finger)
   scrubStory: 0.7, // the animation eases towards the finger: how far you scroll is how far the story goes
   pinScreens: 1.2, // screens of swiping (was 2: the same sequence over a shorter way, so it comes sooner): the dive takes about the first half, the entrance of the story the rest
   enterAfterZoom: 0, // the story starts at the very moment the screen is fully cream (a gap here was a blank cream screen)

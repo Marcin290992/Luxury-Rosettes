@@ -24,6 +24,9 @@ export function initDive(stops: () => number[]) {
   let swallowing = false; // the tail of a trackpad gesture that started a dive is not a new gesture
   let lastUp = 0; // when the last input towards the top was (a glide that is still on its way up counts as that gesture)
   const proxy = { y: 0 };
+  let target = 0; // where the dive that is playing is going
+  // the dive's last part is a long, slow tail: the picture looks landed while the clock still runs. A gesture made then is a NEW one (the next step), not a speed-up
+  const late = () => !!tween && tween.progress() > DIVE.chainAt;
   let heading = 0; // the way the dive that is playing goes (1 = down); a gesture the other way turns it round at once, it does not have to wait for the end
   // The scrubbed timelines trail the scroll position by their `scrub` smoothing (0.7 s on a phone). While the dive plays on its own clock that trail
   // is a plain delay between the gesture and the picture, so the smoothing is taken off for the dive and put back when it ends.
@@ -53,6 +56,7 @@ export function initDive(stops: () => number[]) {
     lenis?.scrollTo(getScrollY(), { immediate: true, force: true });
     proxy.y = getScrollY();
     heading = to > proxy.y ? 1 : -1;
+    target = to;
     instant(true);
     // the whole dive (the first segment, from the top to the first stop after it) takes DIVE.ms; each further step between two stops DIVE.stepMs
     const first = stops()[1] ?? Infinity;
@@ -97,7 +101,7 @@ export function initDive(stops: () => number[]) {
   /** A gesture towards `dir` (1 = further down the page). Returns whether the dive took it. */
   const take = (dir: number) => {
     if (waiting()) return false;
-    const y = getScrollY();
+    const y = tween && dir === heading && late() ? target : getScrollY(); // a late gesture the same way carries on from where the dive is going
     const list = stops();
     const end = list[list.length - 1];
     // a gesture goes to the next stop the way it points (the dive's end, then each step of the story); past the last stop the page is free
@@ -148,7 +152,8 @@ export function initDive(stops: () => number[]) {
       if (tween && Math.abs(e.deltaY) >= 0.5) {
         if (Math.sign(e.deltaY) !== heading) {
           if (fresh) take(Math.sign(e.deltaY));
-        } else push(Math.abs(e.deltaY) / 100);
+        } else if (late() && fresh) take(heading);
+        else push(Math.abs(e.deltaY) / 100);
       }
       e.preventDefault();
       e.stopPropagation();
@@ -211,7 +216,7 @@ export function initDive(stops: () => number[]) {
       return;
     }
     if (!live) return;
-    if (!done && (!tween || (dy < 0 ? 1 : -1) === -heading)) {
+    if (!done && (!tween || (dy < 0 ? 1 : -1) === -heading || late())) {
       if (Math.abs(dy) > DIVE.swipePx) {
         if (take(dy < 0 ? 1 : -1)) done = true;
         else live = false;
@@ -241,6 +246,7 @@ export function initDive(stops: () => number[]) {
     if (dir < 0) lastUp = performance.now();
     if (holding() && dir > 0) queue();
     if (tween && dir === -heading) take(dir);
+    else if (late() && e.repeat === false) take(dir);
     else if (tween && e.repeat === false) push(1);
     if (holding() || tween || take(dir)) e.preventDefault();
   };

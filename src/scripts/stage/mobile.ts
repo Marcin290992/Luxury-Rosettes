@@ -234,6 +234,13 @@ function buildStoryMobile(story: HTMLElement, heroTl: gsap.core.Timeline, enterA
   };
   const onTouch = () => endBurst(); // a new finger is a new scroll (it also stops the coasting of the last one)
   window.addEventListener('touchstart', onTouch, { capture: true, passive: true });
+  // Coming back above the story: it is put back to step 01 at the moment it is completely hidden (the hero's dive has faded it out), never while any of
+  // it is in view, and at once, not played: it is at the start whenever the user comes down to it again.
+  const resetToStart = () => {
+    step = 0;
+    goTo(0, true);
+  };
+  heroTl.call(() => { if (heroTl.scrollTrigger && heroTl.scrollTrigger.direction < 0) resetToStart(); }, [], enterAt + 0.0001);
   const driver = ScrollTrigger.create({
     trigger: storyBox,
     start: () => heroTl.scrollTrigger!.end, // the steps begin where the hero's pin ends
@@ -255,14 +262,14 @@ function buildStoryMobile(story: HTMLElement, heroTl: gsap.core.Timeline, enterA
       }
     },
     // leaving through the bottom (a flick that went past the end): the story is left at its last step, never half told
+    // (put there at once, not played: a play would still be running, in view, when the user comes back)
     onLeave: () => {
       step = last;
-      goTo(last);
+      goTo(last, true);
     },
     // coming back above the story (into the hero's pin): it waits at step 01
     onLeaveBack: () => {
-      step = 0;
-      goTo(0);
+      if (+gsap.getProperty(story, 'opacity') < 0.02) resetToStart();
     },
     // a reload in the middle of the story (or the page measured again): the picture is put where the scroll is, with no play
     onRefresh: (st) => {

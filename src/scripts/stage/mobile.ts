@@ -62,10 +62,11 @@ export function initMobile() {
 
     // the story is pinned in the same place and starts when this pin ends (created in page order; line widths do not
     // matter here, so no waiting for fonts)
-    const storyCleanup = buildStoryMobile(storyEl, tl, enterAt, screens);
+    const { cleanup: storyCleanup, stops: storyStops } = buildStoryMobile(storyEl, tl, enterAt, screens);
     document.fonts.ready.then(() => ScrollTrigger.refresh());
-    // one gesture plays the dive and the entrance of the story (the whole pin), so it never stops on the empty cream screen
-    const stopDive = initDive(() => heroBox.offsetHeight - hero.offsetHeight);
+    // one gesture plays the dive and the entrance of the story (the whole pin), so it never stops on the empty cream screen; then each further
+    // gesture plays one step of the story (01 > 02 > 03) on its own, the pace set by how hard the user scrolls (see dive.ts)
+    const stopDive = initDive(() => [0, ...storyStops()]);
 
     return () => {
       stopDive();
@@ -188,7 +189,16 @@ function buildStoryMobile(story: HTMLElement, heroTl: gsap.core.Timeline, enterA
   }
   tl.set({}, {}, end); // the last step rests before the page moves on
 
-  return () => {
+  // where the page rests on each step (scroll positions): step 01 where the story's scroll starts, then the end of each transition
+  const stops = () => {
+    const st = tl.scrollTrigger!;
+    const at = (t: number) => st.start + (t / tl.duration()) * (st.end - st.start);
+    const list = [st.start];
+    for (let k = 1; k <= last; k++) list.push(at(S.first + (k - 1) * S.gap + S.settled));
+    return list;
+  };
+
+  const cleanup = () => {
     ScrollTrigger.removeEventListener('refreshInit', onRefreshInit);
     tl.scrollTrigger?.kill();
     tl.kill();
@@ -199,4 +209,5 @@ function buildStoryMobile(story: HTMLElement, heroTl: gsap.core.Timeline, enterA
       { clearProps: 'all' },
     );
   };
+  return { cleanup, stops };
 }

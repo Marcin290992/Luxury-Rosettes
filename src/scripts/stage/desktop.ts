@@ -225,7 +225,7 @@ function build(stage: HTMLElement, story: HTMLElement) {
       .fromTo('.stage-dim', { opacity: 0 }, { opacity: S.coverParallax.dim, ease: 'none' }, 0);
   }
 
-  const stopDive = initDive(() => FIRST_STEP * PX_PER_SEC); // one gesture plays the dive AND the entrance of the first step (never stops on the empty cream screen)
+  const stopDive = initDive(() => [0, FIRST_STEP * PX_PER_SEC]); // one gesture plays the dive AND the entrance of the first step (never stops on the empty cream screen)
   return () => {
     stopDive();
     ScrollTrigger.removeEventListener('refreshInit', onRefreshInit);

@@ -11,7 +11,8 @@ import { DIVE } from '../settings';
  * ends up here: the moment the page reaches `endY()` on its way up, it is carried back to the top.
  * The scrubbed timeline simply follows the scroll position, so nothing else changes. It starts after the preloader, and then at once. A slow drag of the scrollbar still scrubs.
  */
-export function initDive(endY: () => number) {
+export function initDive(stops: () => number[]) {
+  const lastStop = () => { const l = stops(); return l[l.length - 1]; };
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return () => {};
 
   const root = document.documentElement;
@@ -53,9 +54,12 @@ export function initDive(endY: () => number) {
     proxy.y = getScrollY();
     heading = to > proxy.y ? 1 : -1;
     instant(true);
+    // the whole dive (the first segment, from the top to the first stop after it) takes DIVE.ms; each further step between two stops DIVE.stepMs
+    const first = stops()[1] ?? Infinity;
+    const ms = Math.max(proxy.y, to) <= first + 2 ? DIVE.ms : DIVE.stepMs;
     tween = gsap.to(proxy, {
       y: to,
-      duration: DIVE.ms / 1000,
+      duration: ms / 1000,
       ease: DIVE.ease,
       onUpdate: () => {
         move(proxy.y);
@@ -91,12 +95,20 @@ export function initDive(endY: () => number) {
   const take = (dir: number) => {
     if (waiting()) return false;
     const y = getScrollY();
-    const end = endY();
-    if (dir > 0 && y < end - 2) return go(end), true;
-    if (dir < 0 && y > 2 && y <= end + 4) return go(0), true;
+    const list = stops();
+    const end = list[list.length - 1];
+    // a gesture goes to the next stop the way it points (the dive's end, then each step of the story); past the last stop the page is free
+    if (dir > 0 && y < end - 2) {
+      const next = list.find((v) => v > y + 2);
+      return next === undefined ? false : (go(next), true);
+    }
+    if (dir < 0 && y > 2 && y <= end + 4) {
+      const prev = [...list].reverse().find((v) => v < y - 2);
+      return prev === undefined ? false : (go(prev), true);
+    }
     return false;
   };
-  const inside = () => getScrollY() <= endY() + 4;
+  const inside = () => getScrollY() <= lastStop() + 4;
   // until the opening has played the page stays where it is: a scroll then must not move it
   const holding = () => !tween && waiting() && getScrollY() <= 2;
 
@@ -242,7 +254,7 @@ export function initDive(endY: () => number) {
     prev = y;
     if (tween || waiting() || !up) return;
     if (performance.now() - lastUp > 2500) return; // a flick's glide can last well over a second after the finger left
-    if (y > 2 && y < endY() - 2 && take(-1) && touching) swallow = true;
+    if (y > 2 && y < lastStop() - 2 && take(-1) && touching) swallow = true;
   });
 
   const opt = { capture: true, passive: false } as const;

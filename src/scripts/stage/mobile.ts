@@ -214,23 +214,66 @@ function buildStoryMobile(story: HTMLElement, heroTl: gsap.core.Timeline, enterA
     S.stepAt.forEach((t) => { if (p >= t) n++; });
     return Math.min(last, n);
   };
+  // ONE SCROLL = ONE STEP. A scroll is a burst of scroll events (the finger and the phone's own coasting after it) that ends when the page has been
+  // still for a moment, or a new touch starts. In a burst the page moving S.stepPx in a direction is one step that way, once: a hard flick that
+  // covers the whole story is still one step, and the next swipe is the next one. Where the page is on the scroll does not matter (only on a
+  // reload in the middle of the story, to put the picture where the scroll is).
+  let step = 0;
+  let anchor: number | null = null; // where the page was when this scroll began
+  let stepped = false; // this scroll has made its step
+  let idle = 0;
+  const endBurst = () => {
+    anchor = null;
+    stepped = false;
+  };
+  const onTouch = () => endBurst(); // a new finger is a new scroll (it also stops the coasting of the last one)
+  window.addEventListener('touchstart', onTouch, { capture: true, passive: true });
   const driver = ScrollTrigger.create({
     trigger: storyBox,
     start: () => heroTl.scrollTrigger!.end, // the steps begin where the hero's pin ends
     end: 'bottom bottom', // the sticky story lets go at the bottom of its box
     invalidateOnRefresh: true,
     onUpdate: (st) => {
-      const n = stepAt(st);
-      if (n !== want) goTo(n);
+      const y = st.scroll();
+      if (anchor === null) anchor = y;
+      window.clearTimeout(idle);
+      idle = window.setTimeout(endBurst, S.burstIdleMs);
+      if (stepped) return;
+      const d = y - anchor;
+      if (Math.abs(d) < S.stepPx) return;
+      stepped = true;
+      const next = Math.max(0, Math.min(last, step + Math.sign(d)));
+      if (next !== step) {
+        step = next;
+        goTo(step);
+      }
+    },
+    // leaving through the bottom (a flick that went past the end): the story is left at its last step, never half told
+    onLeave: () => {
+      step = last;
+      goTo(last);
+    },
+    // coming back above the story (into the hero's pin): it waits at step 01
+    onLeaveBack: () => {
+      step = 0;
+      goTo(0);
     },
     // a reload in the middle of the story (or the page measured again): the picture is put where the scroll is, with no play
-    onRefresh: (st) => { if (!player) goTo(stepAt(st), true); },
+    onRefresh: (st) => {
+      if (!player) {
+        step = stepAt(st);
+        goTo(step, true);
+      }
+    },
   });
-  goTo(stepAt(driver), true);
+  step = stepAt(driver);
+  goTo(step, true);
 
   const cleanup = () => {
     ScrollTrigger.removeEventListener('refreshInit', onRefreshInit);
     player?.kill();
+    window.clearTimeout(idle);
+    window.removeEventListener('touchstart', onTouch, { capture: true } as EventListenerOptions);
     driver.kill();
     gsap.getTweensOf('.fill').forEach((t) => { t.scrollTrigger?.kill(); t.kill(); });
     tl.kill();

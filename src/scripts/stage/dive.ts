@@ -63,6 +63,7 @@ export function initDive(endY: () => number) {
       },
       onComplete: () => {
         tween = null;
+        swallowing = false; // the wheel is the page's again the moment the dive ends, not after a pause in the gesture
         instant(false);
         getLenis()?.scrollTo(proxy.y, { immediate: true, force: true });
       },
@@ -141,6 +142,19 @@ export function initDive(endY: () => number) {
     startY = e.touches[0].clientY;
   };
   const onTouchMove = (e: TouchEvent) => {
+    // The dive has ended while this finger is still down: the page is the finger's again at once (no lifting it and touching again).
+    // Lenis did not see this touch's moves, so it is given a fresh start at the finger's place, or its first move would be a jump.
+    if (!tween && (done || swallow)) {
+      const t = e.touches[0];
+      done = swallow = live = false;
+      try {
+        window.dispatchEvent(new TouchEvent('touchstart', {
+          touches: [new Touch({ identifier: t.identifier, target: t.target, clientX: t.clientX, clientY: t.clientY })],
+          bubbles: true,
+        }));
+      } catch { /* no synthetic touches here: the next touch is the page's */ }
+      return;
+    }
     const dy = e.touches[0].clientY - startY;
     if (dy > 0) lastUp = performance.now();
     if (swallow) {

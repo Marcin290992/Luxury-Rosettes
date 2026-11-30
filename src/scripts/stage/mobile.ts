@@ -4,8 +4,9 @@ import { bigShapes, smallShapes } from './shapes';
 import { splitWords } from './text';
 import { stickIn, unstick } from './sticky';
 import { readEye, originOf } from './eye';
-import { initDive } from './dive';
+import { initDive, isDiving } from './dive';
 import { getLenis } from '../lenis';
+import { getScrollY } from '../scroller';
 import {
   ZOOM, WASH, STAGE_PHONE as S, STEP_PHONE as STEP, MEDIA, CLIP, WORD_HIDDEN, RISE, ZOOM_IN, LAYER_ZOOM_IN, LEAVE,
   SHAPE_EASE, INSTANT, EYE_FALLBACK,
@@ -247,6 +248,11 @@ function buildStoryMobile(story: HTMLElement, heroTl: gsap.core.Timeline, enterA
     end: 'bottom bottom', // the sticky story lets go at the bottom of its box
     invalidateOnRefresh: true,
     onUpdate: (st) => {
+      // while a dive carries the page it is not the finger's scroll (it pulls the page across this trigger's start line, which looked like a swipe back)
+      if (isDiving()) {
+        anchor = null;
+        return;
+      }
       const y = st.scroll();
       if (anchor === null) anchor = y;
       window.clearTimeout(idle);
@@ -301,6 +307,11 @@ function buildStoryMobile(story: HTMLElement, heroTl: gsap.core.Timeline, enterA
   const next = () => {
     step = Math.min(last, step + 1);
     goTo(step);
+    // the finger that asked for this step may still be moving: that scroll has made its step, it must not make another
+    anchor = getScrollY();
+    stepped = true;
+    window.clearTimeout(idle);
+    idle = window.setTimeout(endWhenStill, S.burstIdleMs);
   };
   return { cleanup, next };
 }

@@ -28,6 +28,7 @@ export function initDive(stops: () => number[]) {
   let target = 0; // where the dive that is playing is going
   // the dive's last part is a long, slow tail: the picture looks landed while the clock still runs. A gesture made then is a NEW one (the next step), not a speed-up
   const late = () => !!tween && tween.progress() > DIVE.chainAt;
+  let endedAt = 0; // when the last dive landed
   let heading = 0; // the way the dive that is playing goes (1 = down); a gesture the other way turns it round at once, it does not have to wait for the end
   // The scrubbed timelines trail the scroll position by their `scrub` smoothing (0.7 s on a phone). While the dive plays on its own clock that trail
   // is a plain delay between the gesture and the picture, so the smoothing is taken off for the dive and put back when it ends.
@@ -76,6 +77,7 @@ export function initDive(stops: () => number[]) {
       },
       onComplete: () => {
         tween = null;
+        endedAt = performance.now();
         swallowing = false; // the wheel is the page's again the moment the dive ends, not after a pause in the gesture
         instant(false);
         getLenis()?.scrollTo(proxy.y, { immediate: true, force: true });
@@ -265,8 +267,11 @@ export function initDive(stops: () => number[]) {
     prev = y;
     if (tween || waiting() || !up) return;
     if (performance.now() - lastUp > 2500) return; // a flick's glide can last well over a second after the finger left
-    if (y > 2 && y < lastStop() - 2) dbg(`dive up-watch y=${Math.round(y)} touching=${touching}`);
-    if (y > 2 && y < lastStop() - 2 && take(-1) && touching) swallow = true;
+    // The page has to be really on its way back, not a few px off the stop it has just landed on (Lenis settling, a finger's drift): at the
+    // last step that 5 px threw the page back a whole step. Right after a landing the watcher also sleeps.
+    if (performance.now() - endedAt < 700) return;
+    if (y > 2 && y < lastStop() - 40) dbg(`dive up-watch y=${Math.round(y)} touching=${touching}`);
+    if (y > 2 && y < lastStop() - 40 && take(-1) && touching) swallow = true;
   });
 
   const opt = { capture: true, passive: false } as const;

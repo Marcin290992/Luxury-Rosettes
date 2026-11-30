@@ -66,7 +66,12 @@ export function initDive(stops: () => number[]) {
     const inFirst = Math.max(proxy.y, to) <= first + 2;
     const back = to < proxy.y && !inFirst;
     // a step played backwards starts slowly (the photos' arrival eases run in reverse), so it is a little shorter and starts at once: it looks as quick as the way forward
-    const ms = inFirst ? DIVE.ms : DIVE.stepMs * (back ? DIVE.backShare : 1);
+    let ms = inFirst ? DIVE.ms : DIVE.stepMs * (back ? DIVE.backShare : 1);
+    // a short move (settling on a stop the page has just passed) must not take a whole step's time: it is shorter in proportion
+    const all = stops();
+    const avg = (all[all.length - 1] - all[0]) / Math.max(1, all.length - 1);
+    const len = Math.abs(to - proxy.y);
+    if (avg > 0 && len < avg * 0.6) ms *= Math.max(0.25, len / (avg * 0.6));
     tween = gsap.to(proxy, {
       y: to,
       duration: ms / 1000,
@@ -271,7 +276,17 @@ export function initDive(stops: () => number[]) {
     // last step that 5 px threw the page back a whole step. Right after a landing the watcher also sleeps.
     if (performance.now() - endedAt < 700) return;
     if (y > 2 && y < lastStop() - 40) dbg(`dive up-watch y=${Math.round(y)} touching=${touching}`);
-    if (y > 2 && y < lastStop() - 40 && take(-1) && touching) swallow = true;
+    if (y > 2 && y < lastStop() - 40) {
+      const list = stops();
+      if (list.length > 2) {
+        // coming back from below through the steps (phones): the page first LANDS on the step it has just passed (the last one); the next gesture goes back a step
+        const to = list.find((v) => v >= y);
+        if (to !== undefined && to - y > 2) {
+          go(to);
+          if (touching) swallow = true;
+        }
+      } else if (take(-1) && touching) swallow = true; // the laptop's single dive: carried back to the top
+    }
   });
 
   const opt = { capture: true, passive: false } as const;

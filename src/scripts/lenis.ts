@@ -3,6 +3,7 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { SMOOTH_WHEEL, SMOOTH_TOUCH } from './settings';
 import { scrollBox } from './scroller';
+import { dbg } from './debug-log';
 
 let lenis: Lenis | undefined;
 let tick: ((time: number) => void) | undefined;
@@ -44,6 +45,14 @@ export function initLenis() {
     stopInertiaOnNavigate: true,
   });
   lenis.on('scroll', ScrollTrigger.update);
+  // ?debug=1: a page that jumps by itself. Every big step of Lenis's own position is logged with what drives it (smooth = its inertia or a scrollTo, native = the box
+  // was moved from outside, e.g. by a dive) and whether a finger is on the screen.
+  let loggedY = 0;
+  lenis.on('scroll', (l) => {
+    const y = l.animatedScroll;
+    if (Math.abs(y - loggedY) > 120) dbg(`lenis ${Math.round(loggedY)}>${Math.round(y)} v=${Math.round(l.velocity)} ${String(l.isScrolling)} finger=${l.isTouching}`);
+    loggedY = y;
+  });
   // On a phone Lenis smooths the scroll box itself (wrapper and content are the same fixed box), so nothing tells it when the page inside grows: the page
   // is built after the page transition (the spiral, the stacks, the images), and Lenis kept the first, shorter height as its limit: the finger stopped at
   // the old end of the page and the scenes were left half drawn. So the box's height is watched and Lenis measures again when it changes.

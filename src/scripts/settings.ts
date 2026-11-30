@@ -24,8 +24,9 @@ export const SMOOTH_WHEEL = { duration: 1.6, wheelMultiplier: 0.65 }; // Lenis: 
 // a finger (phones, tablets): Lenis follows the finger with this much lag. Lower = heavier (its default is 0.075); touchMultiplier < 1 = the page moves less than the finger.
 // It used to be as heavy as the wheel (0.05 and 0.8) and felt stiff under a finger: the page lagged behind it and moved less than it. Now it follows the finger
 // closely (a finger wants the page right under it) and keeps only a little softness. For the native feel of the phone's own scrolling: syncTouch: false.
-// ON HOLD: syncTouch is false, so a finger scrolls natively (the phone's own momentum) and Lenis only smooths the wheel / mouse. Set it to true to give the finger back to Lenis.
-export const SMOOTH_TOUCH = { syncTouch: false, syncTouchLerp: 0.15, touchMultiplier: 1 };
+// Lenis is back on the finger, but lighter than before (lerp 0.15 > 0.25: the page follows the finger more closely; the coasting after the finger is a bit shorter:
+// touchInertiaExponent 1.7 > 1.5). For the phone's own native scrolling: syncTouch: false.
+export const SMOOTH_TOUCH = { syncTouch: true, syncTouchLerp: 0.25, touchInertiaExponent: 1.5, touchMultiplier: 1 };
 
 // ---- story stage: the timeline layout shared by the laptop and the phone versions -----------------------------------------
 export const PX_PER_SEC = 520; // higher = the whole sequence is spread over more scrolling (slower)

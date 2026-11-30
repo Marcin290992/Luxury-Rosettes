@@ -232,8 +232,10 @@ export function initDive(stops: () => number[]) {
 
   const onTouchEnd = () => {
     touching = false;
-    // the page's own inertia of this touch is cancelled where the page is now; the dive carries on
-    if (swallow) getLenis()?.scrollTo(getScrollY(), { immediate: true, force: true });
+    // On a phone Lenis drives the finger (syncTouch), not the browser. A touch the dive took over was never fed to Lenis, but Lenis still got its start and
+    // its end, so it can fling the page with a stale speed (a page that "goes crazy" after a swipe). Its inertia is cancelled where the page is now;
+    // the dive carries on.
+    if (swallow || live) getLenis()?.scrollTo(getScrollY(), { immediate: true, force: true });
   };
 
   const onKey = (e: KeyboardEvent) => {

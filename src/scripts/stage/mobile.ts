@@ -152,17 +152,16 @@ function buildStoryMobile(story: HTMLElement, heroTl: gsap.core.Timeline, enterA
 
   // `last` steps means `last` transitions, the last one starting at S.first + S.gap * (last - 1); the timeline ends right after it settles
   const end = S.first + S.gap * (last - 1) + S.settled + S.endPad;
-  const tl = gsap.timeline({
-    defaults: { immediateRender: false },
-    scrollTrigger: {
-      trigger: storyBox,
-      start: () => heroTl.scrollTrigger!.end, // the steps begin where the hero's pin ends
-      end: 'bottom bottom', // the sticky story lets go at the bottom of its box
-      invalidateOnRefresh: true,
-      scrub: S.scrubStory,
-    },
+  // The steps are NOT scrubbed by the scroll (the way a pinned story is done on a good phone site): the timeline is paused and the scroll only
+  // chooses WHICH step is wanted (see below); the timeline then plays to it on its own clock, whatever the speed of the swipe. A light swipe
+  // therefore never leaves two photos half-way over each other, and nothing takes the finger over or moves the page: Lenis is left alone.
+  const tl = gsap.timeline({ paused: true, defaults: { immediateRender: false } });
+  // the progress line is the only thing tied to the scroll position
+  gsap.fromTo('.fill', { clipPath: CLIP.closedX }, {
+    clipPath: CLIP.open,
+    ease: 'none',
+    scrollTrigger: { trigger: storyBox, start: () => heroTl.scrollTrigger!.end, end: 'bottom bottom', scrub: true, invalidateOnRefresh: true },
   });
-  tl.fromTo('.fill', { clipPath: CLIP.closedX }, { clipPath: CLIP.open, duration: end - S.first, ease: 'none' }, S.first);
 
   const arriving = STEP.duration - STEP.layerShorter;
   for (let i = 0; i < last; i++) {
@@ -189,20 +188,51 @@ function buildStoryMobile(story: HTMLElement, heroTl: gsap.core.Timeline, enterA
   }
   tl.set({}, {}, end); // the last step rests before the page moves on
 
-  // where the page rests on each step (scroll positions): step 01 where the story's scroll starts, then the end of each transition
-  const stops = () => {
-    const st = tl.scrollTrigger!;
-    const at = (t: number) => st.start + (t / tl.duration()) * (st.end - st.start);
-    const list = [st.start];
-    // a step rests where it has settled, but never past the moment the next transition begins (S.settled is longer than S.gap: the rest
-    // would land inside the next transition and the photo after next would already show through)
-    for (let k = 1; k <= last; k++) list.push(at(S.first + (k - 1) * S.gap + (k < last ? Math.min(S.settled, S.gap - 0.02) : S.settled)));
-    return list;
+  // the time on the timeline at which each step is at rest (step 01 at 0): never past the moment the next transition begins (S.settled is longer
+  // than S.gap: the rest would land inside the next transition and the photo after next would already show through)
+  const rest = [0];
+  for (let k = 1; k <= last; k++) rest.push(S.first + (k - 1) * S.gap + (k < last ? Math.min(S.settled, S.gap - 0.02) : S.settled));
+
+  // The scroll chooses the step: each threshold (a share of the story's scroll) that the page has passed is one step further. Crossing one plays
+  // the timeline on to that step; crossing it back plays it back. A new threshold in the middle of a play simply turns the play to the new goal.
+  let want = 0;
+  let player: gsap.core.Tween | null = null;
+  const goTo = (step: number, instantly = false) => {
+    want = step;
+    player?.kill();
+    const dt = Math.abs(tl.time() - rest[step]);
+    if (instantly || dt < 1e-3) {
+      tl.time(rest[step]);
+      player = null;
+      return;
+    }
+    player = gsap.to(tl, { time: rest[step], duration: dt * S.playRate, ease: S.playEase, overwrite: true, onComplete: () => { player = null; } });
   };
+  const stepAt = (st: ScrollTrigger) => {
+    const p = st.progress; // 0..1 across the story's scroll
+    let n = 0;
+    S.stepAt.forEach((t) => { if (p >= t) n++; });
+    return Math.min(last, n);
+  };
+  const driver = ScrollTrigger.create({
+    trigger: storyBox,
+    start: () => heroTl.scrollTrigger!.end, // the steps begin where the hero's pin ends
+    end: 'bottom bottom', // the sticky story lets go at the bottom of its box
+    invalidateOnRefresh: true,
+    onUpdate: (st) => {
+      const n = stepAt(st);
+      if (n !== want) goTo(n);
+    },
+    // a reload in the middle of the story (or the page measured again): the picture is put where the scroll is, with no play
+    onRefresh: (st) => { if (!player) goTo(stepAt(st), true); },
+  });
+  goTo(stepAt(driver), true);
 
   const cleanup = () => {
     ScrollTrigger.removeEventListener('refreshInit', onRefreshInit);
-    tl.scrollTrigger?.kill();
+    player?.kill();
+    driver.kill();
+    gsap.getTweensOf('.fill').forEach((t) => { t.scrollTrigger?.kill(); t.kill(); });
     tl.kill();
     unstick(story, storyBox);
     delete story.dataset.mobile;
@@ -211,5 +241,5 @@ function buildStoryMobile(story: HTMLElement, heroTl: gsap.core.Timeline, enterA
       { clearProps: 'all' },
     );
   };
-  return { cleanup, stops };
+  return { cleanup };
 }

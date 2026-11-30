@@ -40,6 +40,7 @@ export const HOLD_END = 8.2; // step 03 stays until here; the last screen of the
 export const DIVE = {
   ms: 3000, // how long the one first gesture takes to play the dive and the entrance of the first step (the same on every device)
   ease: 'sine.inOut', // a soft start and a soft landing, the movement spread evenly over the time (power2.out did most of it in the first third: the zoom was over in about 0.7 s)
+  hurry: 4, // a new gesture the same way while the dive plays speeds it up this many times (the page is free sooner)
   swipePx: 6, // the finger has moved this far in the first direction: the dive starts at once (that first move decides the way)
 };
 

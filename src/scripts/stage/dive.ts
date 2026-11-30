@@ -70,6 +70,10 @@ export function initDive(endY: () => number) {
     });
   };
 
+  // A new gesture the same way while the dive is playing means the user is in a hurry: the dive is not cut, it is played faster, so the page
+  // is free a moment later (and the surplus scroll is not locked out for the full 3 s).
+  const hurry = () => { if (tween && tween.timeScale() < DIVE.hurry) tween.timeScale(DIVE.hurry); };
+
   /** A gesture towards `dir` (1 = further down the page). Returns whether the dive took it. */
   const take = (dir: number) => {
     if (waiting()) return false;
@@ -113,7 +117,10 @@ export function initDive(endY: () => number) {
       return;
     }
     if (tween || (swallowing && !fresh)) {
-      if (tween && fresh && Math.abs(e.deltaY) >= 0.5 && Math.sign(e.deltaY) === -heading) take(Math.sign(e.deltaY));
+      if (tween && fresh && Math.abs(e.deltaY) >= 0.5) {
+        if (Math.sign(e.deltaY) === -heading) take(Math.sign(e.deltaY));
+        else hurry();
+      }
       e.preventDefault();
       e.stopPropagation();
       return;
@@ -175,6 +182,9 @@ export function initDive(endY: () => number) {
         if (take(dy < 0 ? 1 : -1)) done = true;
         else live = false;
       }
+    } else if (!done && tween && Math.abs(dy) > DIVE.swipePx) {
+      hurry(); // a new swipe the same way as the dive that is playing
+      done = true;
     }
     if (live && e.cancelable) {
       e.preventDefault();
@@ -198,6 +208,7 @@ export function initDive(endY: () => number) {
     if (dir < 0) lastUp = performance.now();
     if (holding() && dir > 0) queue();
     if (tween && dir === -heading) take(dir);
+    else if (tween && e.repeat === false) hurry();
     if (holding() || tween || take(dir)) e.preventDefault();
   };
 

@@ -37,6 +37,12 @@ export const STEP_DUR = 1.6;
 export const HOLD_END = 8.2; // step 03 stays until here; the last screen of the pin is the next section covering it
 
 // ---- the dive into the eye: one gesture plays it ------------------------------------------------------------------------
+// ---- the expanding photo on phones (ScrollExpand): the finger drags it, a flick may not throw it through in an instant ------------
+export const EXPAND_PHONE = {
+  dist: 1.1, // screens of scrolling the expansion takes on a phone (was 0.7: one flick covered it)
+  minSecs: 0.9, // the whole expansion never plays faster than this (a hard flick glides instead of jumping); 0 = off
+};
+
 export const DIVE = {
   ms: 4800, // how long the one first gesture takes to play the dive and the entrance of the first step (the same on every device)
   ease: 'sine.inOut', // a soft start and a soft landing, the movement spread evenly over the time (power2.out did most of it in the first third: the zoom was over in about 0.7 s)

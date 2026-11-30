@@ -5,7 +5,6 @@ import { splitWords } from './text';
 import { stickIn, unstick } from './sticky';
 import { readEye, originOf } from './eye';
 import { initDive } from './dive';
-import { getScrollY } from '../scroller';
 import {
   ZOOM, WASH, STAGE_PHONE as S, STEP_PHONE as STEP, MEDIA, CLIP, WORD_HIDDEN, RISE, ZOOM_IN, LAYER_ZOOM_IN, LEAVE,
   SHAPE_EASE, INSTANT, EYE_FALLBACK,
@@ -67,20 +66,7 @@ export function initMobile() {
     document.fonts.ready.then(() => ScrollTrigger.refresh());
     // one gesture plays the dive and the entrance of the story (the whole pin), so it never stops on the empty cream screen; then each further
     // gesture plays one step of the story (01 > 02 > 03) on its own, the pace set by how hard the user scrolls (see dive.ts)
-    // The picture that expands right after the story is the last stop: one gesture from the last step plays the section sliding in AND the
-    // photo opening, on the same clock (a phone's flick would otherwise fly through its short scroll in an instant, or skip it).
-    const stops = () => {
-      const list = [0, ...storyStops()];
-      const root = document.querySelector<HTMLElement>('[data-scroll-expand]');
-      const track = root?.querySelector<HTMLElement>('.se-track');
-      const length = Number(root?.dataset.seLength);
-      if (track && length > 0) {
-        const open = track.getBoundingClientRect().top + getScrollY() + length; // where the photo is fully open
-        if (open > list[list.length - 1] + 8) list.push(open);
-      }
-      return list;
-    };
-    const stopDive = initDive(stops);
+    const stopDive = initDive(() => [0, ...storyStops()]);
 
     return () => {
       stopDive();

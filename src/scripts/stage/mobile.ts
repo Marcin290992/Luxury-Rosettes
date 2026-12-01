@@ -202,8 +202,9 @@ function buildStoryMobile(story: HTMLElement, heroTl: gsap.core.Timeline, enterA
   let settleT = 0;
   let heading = 1; // the way the page was last going (1 = down)
   let lastY = getScrollY();
-  // the glide starts at the speed the page already has (an ease-OUT: it begins fast and slows down; an ease-in-out started from a standstill = a pause)
-  const glideEase = (u: number) => 1 - (1 - u) * (1 - u);
+  // the glide starts at the speed the page already has (an ease-OUT: it begins fast and slows down; an ease-in-out started from a standstill = a pause); a sine
+  // curve is the softest of them (it starts only ~1.6x faster than the average speed, a quadratic one 2x)
+  const glideEase = (u: number) => Math.sin((u * Math.PI) / 2);
   // Where the page would come to rest `from` (px), and which step that leans to: the way it was going decides (see settleLean)
   const restFor = (from: number, dir: number) => {
     const st = tl.scrollTrigger!;
@@ -219,7 +220,7 @@ function buildStoryMobile(story: HTMLElement, heroTl: gsap.core.Timeline, enterA
     const lenis = getLenis();
     if (!lenis) return;
     const dist = Math.abs(y - lenis.animatedScroll);
-    lenis.scrollTo(y, { duration: Math.min(S.settleSecs, Math.max(0.35, dist / 700)), easing: glideEase });
+    lenis.scrollTo(y, { duration: Math.min(S.settleSecs, Math.max(0.45, dist / 550)), easing: glideEase });
   };
   // the finger has just left: ONE motion from here to the step (the coasting and the settling are the same movement, nothing waits for the page to stop)
   const onRelease = () => {

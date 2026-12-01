@@ -24,11 +24,25 @@ export const SMOOTH_WHEEL = { duration: 1.6, wheelMultiplier: 0.65 }; // Lenis: 
 // a finger (phones, tablets): Lenis follows the finger with this much lag. Lower = heavier (its default is 0.075); touchMultiplier < 1 = the page moves less than the finger.
 // It used to be as heavy as the wheel (0.05 and 0.8) and felt stiff under a finger: the page lagged behind it and moved less than it. Now it follows the finger
 // closely (a finger wants the page right under it) and keeps only a little softness. For the native feel of the phone's own scrolling: syncTouch: false.
+// To tune the feel on a real phone without a rebuild: open any page with ?lerp=0.3&coast=200&coastmax=800&settle=1.2 (each one is kept for the session;
+// an empty value, e.g. ?lerp=, brings the default back).
+const tune = (name: string, fallback: number) => {
+  if (typeof window === 'undefined') return fallback;
+  try {
+    const q = new URLSearchParams(location.search).get(name);
+    if (q !== null) sessionStorage.setItem(`lr-${name}`, q);
+    const v = parseFloat(sessionStorage.getItem(`lr-${name}`) ?? '');
+    return Number.isFinite(v) ? v : fallback;
+  } catch {
+    return fallback;
+  }
+};
 // A finger: the page follows it 1:1; after it leaves, lenis.ts adds a coasting of its own (proportional to the release speed, softly capped): Lenis's own
 // grows as a POWER of the speed (a medium flick stopped dead, a hard one flew through sections).
-export const SMOOTH_TOUCH = { syncTouch: true, syncTouchLerp: 0.5, touchInertiaExponent: 1, touchMultiplier: 1 };
-export const SMOOTH_TOUCH_COAST_MS = 160; // ms of the release speed the page keeps travelling (more = a longer glide)
-export const SMOOTH_TOUCH_COAST_MAX = 650; // px: the most the page coasts after the finger leaves, however hard the flick (0 = Lenis's own coasting)
+// lerp = how softly that coasting is eased (lower = a longer, softer glide; 0.5 and 0.3 stop within 200 ms = abrupt).
+export const SMOOTH_TOUCH = { syncTouch: true, syncTouchLerp: tune('lerp', 0.17), touchInertiaExponent: 1, touchMultiplier: 1 };
+export const SMOOTH_TOUCH_COAST_MS = tune('coast', 280); // ms of the release speed the page keeps travelling (more = a longer glide)
+export const SMOOTH_TOUCH_COAST_MAX = tune('coastmax', 900); // px: the most the page coasts after the finger leaves, however hard the flick (0 = Lenis's own coasting)
 
 // ---- story stage: the timeline layout shared by the laptop and the phone versions -----------------------------------------
 export const PX_PER_SEC = 520; // higher = the whole sequence is spread over more scrolling (slower)
@@ -96,7 +110,7 @@ export const STAGE_PHONE = {
   entranceLength: 1.55, // the hero timeline ends right after the entrance (the last bit of an ease-out is not visible)
   storyScreens: 2.4, // screens the story stays pinned: its steps follow the scroll (the finger)
   settleIdleMs: 180, // the page has been still this long (and no finger is down): the story glides to the nearest step
-  settleSecs: 1, // how long that glide takes
+  settleSecs: tune('settle', 1.2), // how long that glide takes
   settleLean: 0.25, // share of the way to the next step after which a stopped page goes on to it (below it, it goes back)
   eyeFallbackWidth: 0.12, // share of the screen width, when the hero could not measure the eye
   eyeFill: 0.65, // the eye should fill this much of the short side of the screen (was 0.9)

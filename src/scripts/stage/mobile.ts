@@ -237,8 +237,7 @@ function buildStoryMobile(story: HTMLElement, heroTl: gsap.core.Timeline, enterA
     trail.push([now, t.clientY]);
     while (trail.length > 2 && now - trail[0][0] > 100) trail.shift();
   };
-  let fingerDown = false;
-  const onDown = () => { trail = []; fingerDown = true; };
+  const onDown = () => { trail = []; };
   const fingerSpeed = () => {
     const a = trail[0];
     const b = trail[trail.length - 1];
@@ -248,12 +247,10 @@ function buildStoryMobile(story: HTMLElement, heroTl: gsap.core.Timeline, enterA
   window.addEventListener('touchstart', onDown, { passive: true });
   window.addEventListener('touchmove', onMove, { passive: true });
   const onRelease = () => {
-    fingerDown = false;
     const speed = fingerSpeed();
     const lenis = getLenis();
     const st = tl.scrollTrigger;
-    // with the phone's own scrolling its momentum is still carrying the page now: it is settled once that has stopped (below), never fought
-    if (!lenis || !st || isDiving() || !lenis.options.syncTouch) return;
+    if (!lenis || !st || isDiving()) return;
     const from = lenis.targetScroll; // where lenis.ts's coasting is taking the page
     if (from <= st.start + 2 || from >= st.end - 2) return;
     const dir = from - lenis.animatedScroll;
@@ -269,7 +266,7 @@ function buildStoryMobile(story: HTMLElement, heroTl: gsap.core.Timeline, enterA
       const lenis = getLenis();
       const st = tl.scrollTrigger;
       if (!lenis || !st || isDiving()) return;
-      if (fingerDown || lenis.isTouching || lenis.isScrolling) return armSettle();
+      if (lenis.isTouching || lenis.isScrolling) return armSettle();
       const y = getScrollY();
       if (y <= st.start + 2 || y >= st.end - 2) return;
       const r = restFor(y, heading);

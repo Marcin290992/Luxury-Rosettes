@@ -1,7 +1,7 @@
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { getLenis } from '../lenis';
-import { getScrollY, setScrollY, onPageScroll } from '../scroller';
+import { getScrollY, setScrollY, onPageScroll, innerScroll } from '../scroller';
 import { DIVE } from '../settings';
 
 /**
@@ -11,6 +11,10 @@ import { DIVE } from '../settings';
  * ends up here: the moment the page reaches `endY()` on its way up, it is carried back to the top.
  * The scrubbed timeline simply follows the scroll position, so nothing else changes. It starts after the preloader, and then at once. A slow drag of the scrollbar still scrubs.
  */
+/** A dive is playing right now (the page is being carried by it, not by the finger). */
+let diveRunning = false;
+export const isDiving = () => diveRunning;
+
 export function initDive(endY: () => number) {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return () => {};
 
@@ -46,6 +50,7 @@ export function initDive(endY: () => number) {
   const move = (y: number) => setScrollY(y);
   const go = (to: number) => {
     tween?.kill();
+    diveRunning = true;
     const lenis = getLenis();
     // a glide Lenis is still playing would pull the page back: cancel it where the page is now.
     // Lenis is not stopped: stopped, it puts overflow: clip on the page and the page can no longer be moved from code. Its input is simply taken before it.
@@ -55,7 +60,7 @@ export function initDive(endY: () => number) {
     instant(true);
     tween = gsap.to(proxy, {
       y: to,
-      duration: DIVE.ms / 1000,
+      duration: (innerScroll() ? DIVE.phoneMs : DIVE.ms) / 1000,
       ease: DIVE.ease,
       onUpdate: () => {
         move(proxy.y);
@@ -63,6 +68,7 @@ export function initDive(endY: () => number) {
       },
       onComplete: () => {
         tween = null;
+        diveRunning = false;
         swallowing = false; // the wheel is the page's again the moment the dive ends, not after a pause in the gesture
         instant(false);
         getLenis()?.scrollTo(proxy.y, { immediate: true, force: true });
@@ -263,6 +269,7 @@ export function initDive(endY: () => number) {
     gsap.ticker.remove(settle);
     stopPoll();
     tween?.kill();
+    diveRunning = false;
     instant(false);
   };
 }

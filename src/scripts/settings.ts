@@ -24,7 +24,11 @@ export const SMOOTH_WHEEL = { duration: 1.6, wheelMultiplier: 0.65 }; // Lenis: 
 // a finger (phones, tablets): Lenis follows the finger with this much lag. Lower = heavier (its default is 0.075); touchMultiplier < 1 = the page moves less than the finger.
 // It used to be as heavy as the wheel (0.05 and 0.8) and felt stiff under a finger: the page lagged behind it and moved less than it. Now it follows the finger
 // closely (a finger wants the page right under it) and keeps only a little softness. For the native feel of the phone's own scrolling: syncTouch: false.
-export const SMOOTH_TOUCH = { syncTouch: true, syncTouchLerp: 0.15, touchMultiplier: 1 };
+// A finger: the page follows it 1:1; after it leaves, lenis.ts adds a coasting of its own (proportional to the release speed, softly capped): Lenis's own
+// grows as a POWER of the speed (a medium flick stopped dead, a hard one flew through sections).
+export const SMOOTH_TOUCH = { syncTouch: true, syncTouchLerp: 0.5, touchInertiaExponent: 1, touchMultiplier: 1 };
+export const SMOOTH_TOUCH_COAST_MS = 160; // ms of the release speed the page keeps travelling (more = a longer glide)
+export const SMOOTH_TOUCH_COAST_MAX = 650; // px: the most the page coasts after the finger leaves, however hard the flick (0 = Lenis's own coasting)
 
 // ---- story stage: the timeline layout shared by the laptop and the phone versions -----------------------------------------
 export const PX_PER_SEC = 520; // higher = the whole sequence is spread over more scrolling (slower)
@@ -38,6 +42,7 @@ export const HOLD_END = 8.2; // step 03 stays until here; the last screen of the
 
 // ---- the dive into the eye: one gesture plays it ------------------------------------------------------------------------
 export const DIVE = {
+  phoneMs: 4900, // phones: the same gesture plays in this many ms
   ms: 4800, // how long the one first gesture takes to play the dive and the entrance of the first step (the same on every device)
   ease: 'sine.inOut', // a soft start and a soft landing, the movement spread evenly over the time (power2.out did most of it in the first third: the zoom was over in about 0.7 s)
   hurry: 4, // scrolling the same way while the dive plays speeds it up to this many times the calm pace, by how hard the scroll is
@@ -89,7 +94,10 @@ export const STAGE_PHONE = {
   pinScreens: 1.2, // screens of swiping (was 2: the same sequence over a shorter way, so it comes sooner): the dive takes about the first half, the entrance of the story the rest
   enterAfterZoom: 0, // the story starts at the very moment the screen is fully cream (a gap here was a blank cream screen)
   entranceLength: 1.55, // the hero timeline ends right after the entrance (the last bit of an ease-out is not visible)
-  storyScreens: 3.2, // screens of swiping the three steps take: about a screen per step
+  storyScreens: 2.4, // screens the story stays pinned: its steps follow the scroll (the finger)
+  settleIdleMs: 180, // the page has been still this long (and no finger is down): the story glides to the nearest step
+  settleSecs: 1, // how long that glide takes
+  settleLean: 0.25, // share of the way to the next step after which a stopped page goes on to it (below it, it goes back)
   eyeFallbackWidth: 0.12, // share of the screen width, when the hero could not measure the eye
   eyeFill: 0.65, // the eye should fill this much of the short side of the screen (was 0.9)
   scaleMin: 2.4,
@@ -226,6 +234,10 @@ export const CORRIDOR_LEAD = 2;
 export const CORRIDOR_PX_PER_STEP = { laptop: 560, phone: 400 }; // page scroll per photo
 
 // ---- expanding photo -------------------------------------------------------------------------------------------------
+export const EXPAND_PHONE = {
+  dist: 0.8, // screens of scrolling the expansion takes on a phone: the picture follows the scroll (the finger)
+  hold: 0.3, // screens the open photo stays pinned afterwards (about one swipe)
+};
 export const EXPAND_PHONE_BOX_WIDTH = 0.74; // phone start square: share of the width (also capped at half the visible height)
 
 // ---- the cat's eye (where the dive zooms to) when the hero has not measured it yet ---------------------------------------

@@ -202,6 +202,39 @@ function buildStoryMobile(story: HTMLElement, heroTl: gsap.core.Timeline, enterA
   let settleT = 0;
   let heading = 1; // the way the page was last going (1 = down)
   let lastY = getScrollY();
+  // the glide starts at the speed the page already has (an ease-OUT: it begins fast and slows down; an ease-in-out started from a standstill = a pause)
+  const glideEase = (u: number) => 1 - (1 - u) * (1 - u);
+  // Where the page would come to rest `from` (px), and which step that leans to: the way it was going decides (see settleLean)
+  const restFor = (from: number, dir: number) => {
+    const st = tl.scrollTrigger!;
+    const total = tl.duration();
+    const t = ((from - st.start) / (st.end - st.start)) * total;
+    const lo = [...rest].reverse().find((r) => r <= t) ?? 0;
+    const hi = rest.find((r) => r >= t) ?? lo;
+    const span = Math.max(1e-6, hi - lo);
+    const nearest = hi === lo ? lo : dir >= 0 ? ((t - lo) / span > S.settleLean ? hi : lo) : ((hi - t) / span > S.settleLean ? lo : hi);
+    return { t, nearest, y: st.start + (nearest / total) * (st.end - st.start) };
+  };
+  const glideTo = (y: number) => {
+    const lenis = getLenis();
+    if (!lenis) return;
+    const dist = Math.abs(y - lenis.animatedScroll);
+    lenis.scrollTo(y, { duration: Math.min(S.settleSecs, Math.max(0.35, dist / 700)), easing: glideEase });
+  };
+  // the finger has just left: ONE motion from here to the step (the coasting and the settling are the same movement, nothing waits for the page to stop)
+  const onRelease = () => {
+    const lenis = getLenis();
+    const st = tl.scrollTrigger;
+    if (!lenis || !st || isDiving()) return;
+    const from = lenis.targetScroll; // where lenis.ts's coasting is taking the page
+    if (from <= st.start + 2 || from >= st.end - 2) return;
+    const dir = from - lenis.animatedScroll;
+    const r = restFor(from, Math.abs(dir) < 1 ? heading : Math.sign(dir));
+    if (Math.abs(r.nearest - r.t) < 0.03) return;
+    glideTo(r.y);
+  };
+  window.addEventListener('touchend', onRelease, { passive: true });
+  // a page that stopped without a finger (a scrollbar, a jump): the same glide, once it has been still for a moment
   const armSettle = () => {
     window.clearTimeout(settleT);
     settleT = window.setTimeout(() => {
@@ -211,14 +244,9 @@ function buildStoryMobile(story: HTMLElement, heroTl: gsap.core.Timeline, enterA
       if (lenis.isTouching || lenis.isScrolling) return armSettle();
       const y = getScrollY();
       if (y <= st.start + 2 || y >= st.end - 2) return;
-      const total = tl.duration();
-      const t = ((y - st.start) / (st.end - st.start)) * total;
-      const lo = [...rest].reverse().find((r) => r <= t) ?? 0;
-      const hi = rest.find((r) => r >= t) ?? lo;
-      const span = Math.max(1e-6, hi - lo);
-      const nearest = hi === lo ? lo : heading >= 0 ? ((t - lo) / span > S.settleLean ? hi : lo) : ((hi - t) / span > S.settleLean ? lo : hi);
-      if (Math.abs(nearest - t) < 0.03) return;
-      lenis.scrollTo(st.start + (nearest / total) * (st.end - st.start), { duration: S.settleSecs, easing: (u: number) => -(Math.cos(Math.PI * u) - 1) / 2 });
+      const r = restFor(y, heading);
+      if (Math.abs(r.nearest - r.t) < 0.03) return;
+      glideTo(r.y);
     }, S.settleIdleMs);
   };
   const offSettle = onPageScroll(() => {
@@ -231,6 +259,7 @@ function buildStoryMobile(story: HTMLElement, heroTl: gsap.core.Timeline, enterA
   return () => {
     ScrollTrigger.removeEventListener('refreshInit', onRefreshInit);
     offSettle();
+    window.removeEventListener('touchend', onRelease);
     window.clearTimeout(settleT);
     tl.scrollTrigger?.kill();
     tl.kill();

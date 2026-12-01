@@ -24,7 +24,7 @@ export const SMOOTH_WHEEL = { duration: 1.6, wheelMultiplier: 0.65 }; // Lenis: 
 // a finger (phones, tablets): Lenis follows the finger with this much lag. Lower = heavier (its default is 0.075); touchMultiplier < 1 = the page moves less than the finger.
 // It used to be as heavy as the wheel (0.05 and 0.8) and felt stiff under a finger: the page lagged behind it and moved less than it. Now it follows the finger
 // closely (a finger wants the page right under it) and keeps only a little softness. For the native feel of the phone's own scrolling: syncTouch: false.
-// To tune the feel on a real phone without a rebuild: open any page with ?lerp=0.3&coast=200&coastmax=800&settle=1.2 (each one is kept for the session;
+// To tune the feel on a real phone without a rebuild: open any page with ?tau=360&coastmax=900&gain=0.35&settle=1.2 (each one is kept for the session;
 // an empty value, e.g. ?lerp=, brings the default back).
 const tune = (name: string, fallback: number) => {
   if (typeof window === 'undefined') return fallback;
@@ -44,8 +44,10 @@ export const SMOOTH_TOUCH = { syncTouch: true, syncTouchLerp: tune('lerp', 0.17)
 // "Premium" feel: how much the page moves for a given finger movement depends on how fast the finger goes. A slow or normal swipe moves the page LESS than the finger
 // (heavy, in control); a fast one moves it MORE (it flies only when the user is fast). gain = base + slope * (finger speed in px/ms), at most max.
 export const SMOOTH_TOUCH_GAIN = { base: tune('gain', 0.35), slope: tune('gainslope', 0.15), max: 1.1 }; // the whole page has the hero dive's calm pace (about 200-350 px/s)
-export const SMOOTH_TOUCH_COAST_MS = tune('coast', 280); // ms of the release speed the page keeps travelling (more = a longer glide)
-export const SMOOTH_TOUCH_COAST_MAX = tune('coastmax', 600); // px: the most the page coasts after the finger leaves, however hard the flick (0 = Lenis's own coasting)
+// After the finger leaves, the page keeps going at the speed it had and slows down EXPONENTIALLY, like a real fling (friction): its speed falls by 63% every TAU ms
+// (so it has gone almost everywhere after ~4-5 TAU). A longer TAU = a longer, smoother glide. The distance it covers is (speed x TAU), softly capped at COAST_MAX.
+export const SMOOTH_TOUCH_COAST_TAU = tune('tau', 360); // ms
+export const SMOOTH_TOUCH_COAST_MAX = tune('coastmax', 900); // px: the most the page coasts after the finger leaves, however hard the flick (0 = Lenis's own coasting)
 
 // ---- story stage: the timeline layout shared by the laptop and the phone versions -----------------------------------------
 export const PX_PER_SEC = 520; // higher = the whole sequence is spread over more scrolling (slower)
@@ -115,7 +117,7 @@ export const STAGE_PHONE = {
   settleIdleMs: 180, // the page has been still this long (and no finger is down): the story glides to the nearest step
   settleSecs: tune('settle', 2.4), // the longest the glide to a step takes
   settleTempo: tune('tempo', 1.0), // seconds per unit of the story's timeline: a step plays at the same tempo whatever the length of the swipe (the hero's dive: ~1.5)
-  settleLean: 0.25, // share of the way to the next step after which a stopped page goes on to it (below it, it goes back)
+  settleLean: 0.08, // share of the way to the next step after which a stopped page goes on to it (below it, it goes back); small, because the page moves less than the finger
   eyeFallbackWidth: 0.12, // share of the screen width, when the hero could not measure the eye
   eyeFill: 0.65, // the eye should fill this much of the short side of the screen (was 0.9)
   scaleMin: 2.4,

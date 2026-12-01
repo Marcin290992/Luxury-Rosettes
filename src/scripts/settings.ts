@@ -43,9 +43,9 @@ const tune = (name: string, fallback: number) => {
 export const SMOOTH_TOUCH = { syncTouch: true, syncTouchLerp: tune('lerp', 0.17), touchInertiaExponent: 1, touchMultiplier: 1 };
 // "Premium" feel: how much the page moves for a given finger movement depends on how fast the finger goes. A slow or normal swipe moves the page LESS than the finger
 // (heavy, in control); a fast one moves it MORE (it flies only when the user is fast). gain = base + slope * (finger speed in px/ms), at most max.
-export const SMOOTH_TOUCH_GAIN = { base: tune('gain', 0.55), slope: tune('gainslope', 0.5), max: 2.2 };
+export const SMOOTH_TOUCH_GAIN = { base: tune('gain', 0.35), slope: tune('gainslope', 0.15), max: 1.1 }; // the whole page has the hero dive's calm pace (about 200-350 px/s)
 export const SMOOTH_TOUCH_COAST_MS = tune('coast', 280); // ms of the release speed the page keeps travelling (more = a longer glide)
-export const SMOOTH_TOUCH_COAST_MAX = tune('coastmax', 900); // px: the most the page coasts after the finger leaves, however hard the flick (0 = Lenis's own coasting)
+export const SMOOTH_TOUCH_COAST_MAX = tune('coastmax', 600); // px: the most the page coasts after the finger leaves, however hard the flick (0 = Lenis's own coasting)
 
 // ---- story stage: the timeline layout shared by the laptop and the phone versions -----------------------------------------
 export const PX_PER_SEC = 520; // higher = the whole sequence is spread over more scrolling (slower)

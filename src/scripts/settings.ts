@@ -24,14 +24,7 @@ export const SMOOTH_WHEEL = { duration: 1.6, wheelMultiplier: 0.65 }; // Lenis: 
 // a finger (phones, tablets): Lenis follows the finger with this much lag. Lower = heavier (its default is 0.075); touchMultiplier < 1 = the page moves less than the finger.
 // It used to be as heavy as the wheel (0.05 and 0.8) and felt stiff under a finger: the page lagged behind it and moved less than it. Now it follows the finger
 // closely (a finger wants the page right under it) and keeps only a little softness. For the native feel of the phone's own scrolling: syncTouch: false.
-// Lenis is back on the finger, but lighter than before (lerp 0.15 > 0.25: the page follows the finger more closely; the coasting after the finger is a bit shorter:
-// touchInertiaExponent 1.7 > 1.5). For the phone's own native scrolling: syncTouch: false.
-// A finger: the page follows it 1:1 while it moves. After the finger leaves, Lenis's own coasting grows as a POWER of the release speed: a medium flick barely
-// coasted and a hard one flew 3x further (measured in a phone simulation) = "sometimes too weak, sometimes too strong". So lenis.ts replaces it with its own:
-// the page coasts for about SMOOTH_TOUCH_COAST_MS at the release speed (proportional: twice as fast = twice as far), squeezed softly to SMOOTH_TOUCH_COAST_MAX.
-export const SMOOTH_TOUCH = { syncTouch: true, syncTouchLerp: 0.5, touchInertiaExponent: 1, touchMultiplier: 1 };
-export const SMOOTH_TOUCH_COAST_MS = 160; // ms of the release speed the page keeps travelling (more = a longer glide)
-export const SMOOTH_TOUCH_COAST_MAX = 650; // px: the most the page coasts after the finger leaves, however hard the flick (0 = Lenis's own coasting)
+export const SMOOTH_TOUCH = { syncTouch: true, syncTouchLerp: 0.15, touchMultiplier: 1 };
 
 // ---- story stage: the timeline layout shared by the laptop and the phone versions -----------------------------------------
 export const PX_PER_SEC = 520; // higher = the whole sequence is spread over more scrolling (slower)
@@ -44,19 +37,9 @@ export const STEP_DUR = 1.6;
 export const HOLD_END = 8.2; // step 03 stays until here; the last screen of the pin is the next section covering it
 
 // ---- the dive into the eye: one gesture plays it ------------------------------------------------------------------------
-// ---- the expanding photo on phones (ScrollExpand): the finger drags it, a flick may not throw it through in an instant ------------
-export const EXPAND_PHONE = {
-  dist: 0.8, // screens of scrolling the expansion takes on a phone: the picture follows the scroll (the finger), about one and a half swipes
-  hold: 0.3, // screens the open photo stays pinned afterwards (about one swipe)
-};
-
 export const DIVE = {
-  phoneMs: 4900, // phones: the same gesture plays in this many ms (2600 was too fast, 3800 still a bit fast)
   ms: 4800, // how long the one first gesture takes to play the dive and the entrance of the first step (the same on every device)
   ease: 'sine.inOut', // a soft start and a soft landing, the movement spread evenly over the time (power2.out did most of it in the first third: the zoom was over in about 0.7 s)
-  stepMs: 4400, // phones: how long one step of the story (01 > 02, 02 > 03) takes to play on its own, at the calm pace
-  backShare: 0.75, // a step played backwards takes this share of stepMs (its photos' arrival eases run in reverse and look slower)
-  chainAt: 0.75, // a gesture made after this share of the dive's time is the NEXT step (the picture has already landed; only the slow tail is left)
   hurry: 4, // scrolling the same way while the dive plays speeds it up to this many times the calm pace, by how hard the scroll is
   swipePx: 6, // the finger has moved this far in the first direction: the dive starts at once (that first move decides the way)
 };
@@ -101,21 +84,12 @@ export const BOXES_DESKTOP = {
 
 // ---- story stage on phones -------------------------------------------------------------------------------------------
 export const STAGE_PHONE = {
-  scrubHero: 0.3, // less smoothing on top of Lenis (it was 0.7: the picture lagged behind the finger)
+  scrubHero: 0.7,
   scrubStory: 0.7, // the animation eases towards the finger: how far you scroll is how far the story goes
   pinScreens: 1.2, // screens of swiping (was 2: the same sequence over a shorter way, so it comes sooner): the dive takes about the first half, the entrance of the story the rest
   enterAfterZoom: 0, // the story starts at the very moment the screen is fully cream (a gap here was a blank cream screen)
   entranceLength: 1.55, // the hero timeline ends right after the entrance (the last bit of an ease-out is not visible)
-  storyScreens: 2.4, // screens the story stays pinned: its steps follow the scroll (the finger)
-  stepAt: [0.14, 0.58], // only for putting the picture right after a reload in the middle of the story: shares of the scroll at which step 02 and 03 are shown
-  exitFlick: 30, // Lenis speed (px per frame) above which an upward swipe is leaving the story, not a step back (a gentle one is -2, a normal one -16, a hard flick -44)
-  settleIdleMs: 180, // the page has been still this long (and no finger is down): the story glides to the nearest step
-  settleLean: 0.25, // share of the way to the next step after which a stopped page goes on to it (below it, it goes back)
-  settleSecs: 1, // how long that glide takes
-  stepPx: 28, // one scroll = one step: the page has moved this far in a direction (a light swipe is enough)
-  burstIdleMs: 140, // a scroll ends when the page has been still for this long (or a new touch starts)
-  playRate: 1.0, // seconds of real time per unit of the story's timeline: one step plays in about 1.9 s (was 1.7: 3.3 s of waiting)
-  playEase: 'sine.inOut', // a soft start and landing of every play (also when it is turned round half-way)
+  storyScreens: 3.2, // screens of swiping the three steps take: about a screen per step
   eyeFallbackWidth: 0.12, // share of the screen width, when the hero could not measure the eye
   eyeFill: 0.65, // the eye should fill this much of the short side of the screen (was 0.9)
   scaleMin: 2.4,

@@ -83,10 +83,9 @@ const has = Astro.slots.has('default');
 
 <script>
   import { clamp, smoothstep } from '../scripts/math';
-  import { EXPAND_PHONE_BOX_WIDTH, EXPAND_PHONE } from '../scripts/settings';
+  import { EXPAND_PHONE_BOX_WIDTH } from '../scripts/settings';
   import { mount } from '../scripts/lifecycle';
-  import { onPageScroll, getScrollY } from '../scripts/scroller';
-  import { dbg } from '../scripts/debug-log';
+  import { onPageScroll } from '../scripts/scroller';
 
   function init(root: HTMLElement) {
     const num = (key: string, fallback: number) => {
@@ -123,7 +122,6 @@ const has = Astro.slots.has('default');
     let stageH = 0; // the stage is as tall as the LARGEST viewport (lvh) and never changes with the mobile address bar
     let visibleH = 0; // the part that is visible while the bar is showing (svh)
     let boxW = 0;
-    let phone = false;
     let zoom = c.mediaZoom; // on a phone the photo is already cropped hard, so it starts only slightly zoomed in
     let lastW = window.innerWidth;
     let current = 0;
@@ -172,10 +170,11 @@ const has = Astro.slots.has('default');
       // heights come from CSS (lvh): only the length of the track is set here, also in lvh, so nothing changes in
       // px when the address bar slides away
       boxW = root.clientWidth;
-      phone = boxW < 1024;
+      const phone = boxW < 1024;
       zoom = phone ? Math.min(c.mediaZoom, 1.1) : c.mediaZoom;
-      dist = phone ? EXPAND_PHONE.dist : c.scrollDistance;
-      hold = phone ? EXPAND_PHONE.hold : c.holdDistance;
+      dist = phone ? Math.min(c.scrollDistance, 0.7) : c.scrollDistance;
+      hold = phone ? Math.min(c.holdDistance, 0.5) : c.holdDistance;
+      track.style.height = `calc(100vh * ${1 + Math.max(0, dist) + Math.max(0, hold)})`;
       track.style.height = `calc(100lvh * ${1 + Math.max(0, dist) + Math.max(0, hold)})`;
       stageH = stage.offsetHeight;
       visibleH = probe.offsetHeight;
@@ -184,33 +183,21 @@ const has = Astro.slots.has('default');
     };
     const progress = () => clamp(-track.getBoundingClientRect().top / (stageH * Math.max(0.01, dist)), 0, 1);
 
-    let lastT = 0;
-    const tick = (now: number) => {
-      const dt = Math.min(0.05, Math.max(0.001, (now - lastT) / 1000));
-      lastT = now;
+    const tick = () => {
       // frame-rate independent ease towards the scroll position
       const k = c.smoothing <= 0 ? 1 : 1 - Math.exp(-1 / (60 * c.smoothing));
-      const step = (target - current) * k;
-      current += step;
+      current += (target - current) * k;
       const settled = Math.abs(target - current) < 0.0004;
       if (settled) current = target;
       apply(current);
       raf = settled ? 0 : requestAnimationFrame(tick);
     };
-    let lastY = 0;
     const onScroll = () => {
-      const raw = progress();
-      target = raw;
-      // ?debug=1: a jump of the page in one scroll event (what throws it?)
-      const y = getScrollY();
-      if (Math.abs(y - lastY) > 160 && raw > 0 && raw < 1) dbg(`expand jump y ${Math.round(lastY)}>${Math.round(y)} p=${raw.toFixed(2)} shown=${current.toFixed(2)}`);
-      lastY = y;
-      // on a phone the picture is exactly where the finger (Lenis) has put the page: no second smoothing on top
-      if (phone || c.smoothing <= 0 || reduceMotion) {
+      target = progress();
+      if (c.smoothing <= 0 || reduceMotion) {
         current = target;
         apply(current);
       } else if (!raf) {
-        lastT = performance.now();
         raf = requestAnimationFrame(tick);
       }
     };
@@ -255,12 +242,6 @@ const has = Astro.slots.has('default');
     position: relative;
     z-index: 2; /* above the stage, so it can slide over it */
     width: 100%;
-  }
-  /* phones: it starts sliding in over the end of the pinned section before it (half a screen earlier), so there is no empty stretch of scrolling between them */
-  @media (max-width: 1023px) {
-    .scroll-expand {
-      margin-top: -50lvh;
-    }
   }
   .se-track {
     position: relative;

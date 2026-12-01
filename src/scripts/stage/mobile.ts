@@ -4,9 +4,7 @@ import { bigShapes, smallShapes } from './shapes';
 import { splitWords } from './text';
 import { stickIn, unstick } from './sticky';
 import { readEye, originOf } from './eye';
-import { initDive, isDiving } from './dive';
-import { getLenis } from '../lenis';
-import { getScrollY, onPageScroll } from '../scroller';
+import { initDive } from './dive';
 import {
   ZOOM, WASH, STAGE_PHONE as S, STEP_PHONE as STEP, MEDIA, CLIP, WORD_HIDDEN, RISE, ZOOM_IN, LAYER_ZOOM_IN, LEAVE,
   SHAPE_EASE, INSTANT, EYE_FALLBACK,
@@ -64,11 +62,10 @@ export function initMobile() {
 
     // the story is pinned in the same place and starts when this pin ends (created in page order; line widths do not
     // matter here, so no waiting for fonts)
-    const { cleanup: storyCleanup } = buildStoryMobile(storyEl, tl, enterAt, screens);
+    const storyCleanup = buildStoryMobile(storyEl, tl, enterAt, screens);
     document.fonts.ready.then(() => ScrollTrigger.refresh());
-    // one gesture plays the dive and the entrance of the story (the whole pin), so it never stops on the empty cream screen. The story's own steps
-    // follow the finger (plain scroll): the stepper in dive.ts can take a list of stops (buildStoryMobile().stops) if they are ever to play on their own again.
-    const stopDive = initDive(() => [0, heroBox.offsetHeight - hero.offsetHeight]);
+    // one gesture plays the dive and the entrance of the story (the whole pin), so it never stops on the empty cream screen
+    const stopDive = initDive(() => heroBox.offsetHeight - hero.offsetHeight);
 
     return () => {
       stopDive();
@@ -154,17 +151,17 @@ function buildStoryMobile(story: HTMLElement, heroTl: gsap.core.Timeline, enterA
 
   // `last` steps means `last` transitions, the last one starting at S.first + S.gap * (last - 1); the timeline ends right after it settles
   const end = S.first + S.gap * (last - 1) + S.settled + S.endPad;
-  // The steps follow the scroll (the finger): the timeline is scrubbed over the story's pinned stretch, with no smoothing of its own (Lenis is the only one).
-  // The page position is the picture's position, so there is no delay, nothing plays on its own and coming back is always a fresh entrance.
   const tl = gsap.timeline({
     defaults: { immediateRender: false },
-    scrollTrigger: { trigger: storyBox, start: () => heroTl.scrollTrigger!.end, end: 'bottom bottom', scrub: true, invalidateOnRefresh: true },
+    scrollTrigger: {
+      trigger: storyBox,
+      start: () => heroTl.scrollTrigger!.end, // the steps begin where the hero's pin ends
+      end: 'bottom bottom', // the sticky story lets go at the bottom of its box
+      invalidateOnRefresh: true,
+      scrub: S.scrubStory,
+    },
   });
-  // the progress line is part of the same timeline: it fills as the steps change
-  // (a number is tweened and written as the clip-path on every update: GSAP cannot tween the string, the browser shortens it, and the line jumped at the end)
-  const fillEl = story.querySelector<HTMLElement>('.fill')!;
-  const fillNow = { v: 0 };
-  const paintFill = () => { fillEl.style.clipPath = `inset(0% ${((1 - fillNow.v) * 100).toFixed(2)}% 0% 0%)`; };
+  tl.fromTo('.fill', { clipPath: CLIP.closedX }, { clipPath: CLIP.open, duration: end - S.first, ease: 'none' }, S.first);
 
   const arriving = STEP.duration - STEP.layerShorter;
   for (let i = 0; i < last; i++) {
@@ -180,7 +177,6 @@ function buildStoryMobile(story: HTMLElement, heroTl: gsap.core.Timeline, enterA
       tl.fromTo(layers[i], { autoAlpha: 1 }, { autoAlpha: 0, duration: STEP.layerOut, ease: 'power1.inOut' }, s)
         .fromTo(layers[n], { autoAlpha: 0, scale: LAYER_ZOOM_IN }, { autoAlpha: 1, scale: 1, duration: arriving, ease: 'power2.out' }, s);
     });
-    tl.fromTo(fillNow, { v: i / last }, { v: n / last, duration: STEP.duration, ease: 'none', onUpdate: paintFill }, s);
     const glide = { duration: STEP.duration, ease: SHAPE_EASE };
     tl.fromTo(bigPath, { attr: { d: bigShapes[i] } }, { attr: { d: bigShapes[n] }, duration: arriving, ease: SHAPE_EASE }, s)
       .fromTo(smallPath, { attr: { d: smallShapes[i] } }, { attr: { d: smallShapes[n] }, duration: arriving, ease: SHAPE_EASE }, s)
@@ -192,45 +188,8 @@ function buildStoryMobile(story: HTMLElement, heroTl: gsap.core.Timeline, enterA
   }
   tl.set({}, {}, end); // the last step rests before the page moves on
 
-  // Settling on a step. The scroll is plain (the picture follows it exactly); but when the page has stopped and no finger is on the screen, the picture is never
-  // left half-way between two steps: the page glides softly to the nearest step (the time on the timeline at which a step is at rest; never past the moment the
-  // next transition begins). Not at the edges of the story (there the page just goes on), not while a finger is down, not during the dive.
-  const rest = [0];
-  for (let k = 1; k <= last; k++) rest.push(S.first + (k - 1) * S.gap + (k < last ? Math.min(S.settled, S.gap - 0.02) : S.settled));
-  let settleT = 0;
-  let heading = 1; // the way the page was last going (1 = down)
-  let lastY = getScrollY();
-  const armSettle = () => {
-    window.clearTimeout(settleT);
-    settleT = window.setTimeout(() => {
-      const lenis = getLenis();
-      const st = tl.scrollTrigger;
-      if (!lenis || !st || isDiving()) return;
-      if (lenis.isTouching || lenis.isScrolling) return armSettle();
-      const y = getScrollY();
-      if (y <= st.start + 2 || y >= st.end - 2) return;
-      const total = tl.duration();
-      const t = ((y - st.start) / (st.end - st.start)) * total;
-      // the way the page was going decides: past a quarter of the way to the next step it goes on, past a quarter of the way back to the one before it goes back
-      const lo = [...rest].reverse().find((r) => r <= t) ?? 0;
-      const hi = rest.find((r) => r >= t) ?? lo;
-      const span = Math.max(1e-6, hi - lo);
-      const nearest = hi === lo ? lo : heading >= 0 ? ((t - lo) / span > S.settleLean ? hi : lo) : ((hi - t) / span > S.settleLean ? lo : hi);
-      if (Math.abs(nearest - t) < 0.03) return;
-      lenis.scrollTo(st.start + (nearest / total) * (st.end - st.start), { duration: S.settleSecs, easing: (u: number) => -(Math.cos(Math.PI * u) - 1) / 2 });
-    }, S.settleIdleMs);
-  };
-  const offSettle = onPageScroll(() => {
-    const y = getScrollY();
-    if (Math.abs(y - lastY) > 0.5) heading = y > lastY ? 1 : -1;
-    lastY = y;
-    armSettle();
-  });
-
-  const cleanup = () => {
+  return () => {
     ScrollTrigger.removeEventListener('refreshInit', onRefreshInit);
-    offSettle();
-    window.clearTimeout(settleT);
     tl.scrollTrigger?.kill();
     tl.kill();
     unstick(story, storyBox);
@@ -240,5 +199,4 @@ function buildStoryMobile(story: HTMLElement, heroTl: gsap.core.Timeline, enterA
       { clearProps: 'all' },
     );
   };
-  return { cleanup };
 }

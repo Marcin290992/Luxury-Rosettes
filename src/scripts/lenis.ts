@@ -1,13 +1,11 @@
 import Lenis from 'lenis';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { SMOOTH_WHEEL, SMOOTH_TOUCH, SMOOTH_TOUCH_COAST_MAX, SMOOTH_TOUCH_COAST_MS } from './settings';
+import { SMOOTH_WHEEL, SMOOTH_TOUCH } from './settings';
 import { scrollBox } from './scroller';
-import { dbg } from './debug-log';
 
 let lenis: Lenis | undefined;
 let tick: ((time: number) => void) | undefined;
-let removeTouchEnd: (() => void) | undefined;
 
 export function getLenis() {
   return lenis;
@@ -46,46 +44,6 @@ export function initLenis() {
     stopInertiaOnNavigate: true,
   });
   lenis.on('scroll', ScrollTrigger.update);
-  // The coasting after the finger leaves is our own (Lenis's grows as a power of the speed: a medium flick stopped dead, a hard one flew through sections).
-  // The release speed is measured here from the last touch moves; the page glides on for SMOOTH_TOUCH_COAST_MS of it, squeezed softly (tanh) to the maximum.
-  const touchTarget = box ?? window;
-  let trail: Array<[number, number]> = []; // [time ms, finger y]
-  const onTouchMove = (e: Event) => {
-    const t = (e as TouchEvent).touches[0];
-    if (!t) return;
-    const now = performance.now();
-    trail.push([now, t.clientY]);
-    while (trail.length > 2 && now - trail[0][0] > 100) trail.shift();
-  };
-  const onTouchStart = () => { trail = []; };
-  const onTouchEnd = () => {
-    const l = lenis;
-    const last = trail[trail.length - 1];
-    const first = trail[0];
-    trail = [];
-    if (!l || native || !SMOOTH_TOUCH_COAST_MAX || !last || !first) return;
-    const dt = last[0] - first[0];
-    // the finger had already stopped (or there is too little to measure): no coasting
-    const v = dt > 8 && performance.now() - last[0] < 80 ? (first[1] - last[1]) / dt : 0; // px/ms, positive = the page goes down
-    const coast = SMOOTH_TOUCH_COAST_MAX * Math.tanh((v * SMOOTH_TOUCH_COAST_MS) / SMOOTH_TOUCH_COAST_MAX);
-    l.scrollTo(l.animatedScroll + coast, { lerp: SMOOTH_TOUCH.syncTouchLerp, force: true, programmatic: false });
-  };
-  touchTarget.addEventListener('touchstart', onTouchStart, { passive: true });
-  touchTarget.addEventListener('touchmove', onTouchMove, { passive: true });
-  touchTarget.addEventListener('touchend', onTouchEnd, { passive: true });
-  removeTouchEnd = () => {
-    touchTarget.removeEventListener('touchstart', onTouchStart);
-    touchTarget.removeEventListener('touchmove', onTouchMove);
-    touchTarget.removeEventListener('touchend', onTouchEnd);
-  };
-  // ?debug=1: a page that jumps by itself. Every big step of Lenis's own position is logged with what drives it (smooth = its inertia or a scrollTo, native = the box
-  // was moved from outside, e.g. by a dive) and whether a finger is on the screen.
-  let loggedY = 0;
-  lenis.on('scroll', (l) => {
-    const y = l.animatedScroll;
-    if (Math.abs(y - loggedY) > 120) dbg(`lenis ${Math.round(loggedY)}>${Math.round(y)} v=${Math.round(l.velocity)} ${String(l.isScrolling)} finger=${l.isTouching}`);
-    loggedY = y;
-  });
   // On a phone Lenis smooths the scroll box itself (wrapper and content are the same fixed box), so nothing tells it when the page inside grows: the page
   // is built after the page transition (the spiral, the stacks, the images), and Lenis kept the first, shorter height as its limit: the finger stopped at
   // the old end of the page and the scenes were left half drawn. So the box's height is watched and Lenis measures again when it changes.
@@ -106,8 +64,6 @@ export function initLenis() {
 /** Stops the smooth scroll and its ticker (the page is being swapped out). */
 export function destroyLenis() {
   if (tick) gsap.ticker.remove(tick);
-  removeTouchEnd?.();
-  removeTouchEnd = undefined;
   lenis?.destroy();
   lenis = undefined;
   tick = undefined;

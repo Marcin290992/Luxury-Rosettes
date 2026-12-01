@@ -52,7 +52,11 @@ export const SMOOTH_TOUCH_COAST_MAX = tune('coastmax', 900); // px: the most the
 // ---- story stage: the timeline layout shared by the laptop and the phone versions -----------------------------------------
 export const PX_PER_SEC = 520; // higher = the whole sequence is spread over more scrolling (slower)
 export const ZOOM = 1.6; // zoom into the eye (was 2.4: it now ends sooner, so less scrolling is spent on it)
-export const WASH = 1.1; // cream wash starts (ends with the zoom)
+// The hero photo is only 2048 px wide and the dive enlarges it up to 4.5x, so past ~1.5x it is soft and past ~2.5x it shows its pixels: the cream wash
+// must cover it before that. It starts early (the photo is then 1.2x) and is nearly complete when the photo is about 3x (the zoom goes on to its end, unseen, under it).
+// (It used to start at 1.1, when the photo was 4.2x, and finish at 1.6: for 40% of the dive the pixelated photo was in plain view.)
+export const WASH = 0.45; // cream wash starts
+export const WASH_END = 0.95; // cream wash is complete (the zoom itself ends at ZOOM)
 export const INTRO = ZOOM + 0.25; // photos + text enter only once the screen is fully cream, never over the eye, in either direction
 export const FIRST_STEP = 3.4; // when step 01 > 02 starts (moved up with the zoom, so the gap after the entrance stays the same)
 export const STEP_GAP = 2.4; // distance between transitions
@@ -76,7 +80,7 @@ export const STAGE_DESKTOP = {
   textShift: 0.51, // share of the width the text and the progress line travel between the even and the odd layout
   diveScale: 4.5, // how far the hero photo is enlarged at the end of the dive (was 7)
   diveEase: 'power3.inOut',
-  washEase: 'power1.in',
+  washEase: 'sine.inOut',
   nextOverlap: '-100vh', // the section after the stage starts one screen early and slides over it
   coverParallax: { story: 0.22, dim: 0.5 }, // while it is covered: share of a screen the story drifts up, final dim opacity
   fillAt: 1.5, // after INTRO

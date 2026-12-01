@@ -8,7 +8,7 @@ import { initDive, isDiving } from './dive';
 import { getLenis } from '../lenis';
 import { getScrollY, onPageScroll } from '../scroller';
 import {
-  ZOOM, WASH, STAGE_PHONE as S, STEP_PHONE as STEP, MEDIA, CLIP, WORD_HIDDEN, RISE, ZOOM_IN, LAYER_ZOOM_IN, LEAVE,
+  ZOOM, WASH, WASH_END, STAGE_PHONE as S, STEP_PHONE as STEP, MEDIA, CLIP, WORD_HIDDEN, RISE, ZOOM_IN, LAYER_ZOOM_IN, LEAVE,
   SHAPE_EASE, INSTANT, EYE_FALLBACK,
 } from '../settings';
 
@@ -58,7 +58,7 @@ export function initMobile() {
       { scale, xPercent: () => 50 - eye().ox, yPercent: () => 50 - eye().oy, transformOrigin: origin, duration: ZOOM, ease: 'power3.inOut' },
       0,
     )
-      .fromTo(fade, { opacity: 0 }, { opacity: 1, duration: ZOOM - WASH, ease: 'power1.in' }, WASH)
+      .fromTo(fade, { opacity: 0 }, { opacity: 1, duration: WASH_END - WASH, ease: 'sine.inOut' }, WASH)
       .fromTo('.hero-content', { autoAlpha: 1, y: 0 }, { autoAlpha: 0, y: -RISE.leave, ...LEAVE }, 0);
     tl.set({}, {}, total); // the dive takes the first part of the pin; the entrance of the story the rest
 

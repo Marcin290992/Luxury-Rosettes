@@ -5,7 +5,7 @@ import { splitWords, wordDelays } from './text';
 import { readEye, originOf } from './eye';
 import { initDive } from './dive';
 import {
-  PX_PER_SEC, ZOOM, WASH, INTRO, FIRST_STEP, STEP_GAP, HOLD_END,
+  PX_PER_SEC, ZOOM, WASH, WASH_END, INTRO, FIRST_STEP, STEP_GAP, HOLD_END,
   STAGE_DESKTOP as S, STEP_DESKTOP as STEP, BOXES_DESKTOP, MEDIA, CLIP, WORD_HIDDEN, RISE, ZOOM_IN, LAYER_ZOOM_IN,
   LEAVE, SHAPE_EASE, INSTANT, EYE_FALLBACK,
 } from '../settings';
@@ -147,7 +147,7 @@ function build(stage: HTMLElement, story: HTMLElement) {
       ease: S.diveEase,
     },
     0,
-  ).fromTo(fade, { opacity: 0 }, { opacity: 1, duration: ZOOM - WASH, ease: S.washEase }, WASH);
+  ).fromTo(fade, { opacity: 0 }, { opacity: 1, duration: WASH_END - WASH, ease: S.washEase }, WASH);
 
   // the opening text and scroll cue leave as soon as the dive begins
   tl.fromTo('.hero-content', { autoAlpha: 1, y: 0 }, { autoAlpha: 0, y: -RISE.leave, ...LEAVE }, 0);

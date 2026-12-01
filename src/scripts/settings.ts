@@ -29,7 +29,7 @@ export const SMOOTH_WHEEL = { duration: 1.6, wheelMultiplier: 0.65 }; // Lenis: 
 // A finger: the page follows it 1:1 while it moves. After the finger leaves, Lenis's own coasting grows as a POWER of the release speed: a medium flick barely
 // coasted and a hard one flew 3x further (measured in a phone simulation) = "sometimes too weak, sometimes too strong". So lenis.ts replaces it with its own:
 // the page coasts for about SMOOTH_TOUCH_COAST_MS at the release speed (proportional: twice as fast = twice as far), squeezed softly to SMOOTH_TOUCH_COAST_MAX.
-export const SMOOTH_TOUCH = { syncTouch: true, syncTouchLerp: 0.15, touchInertiaExponent: 1, touchMultiplier: 1 };
+export const SMOOTH_TOUCH = { syncTouch: true, syncTouchLerp: 1, touchInertiaExponent: 1, touchMultiplier: 1 };
 export const SMOOTH_TOUCH_COAST_MS = 160; // ms of the release speed the page keeps travelling (more = a longer glide)
 export const SMOOTH_TOUCH_COAST_MAX = 650; // px: the most the page coasts after the finger leaves, however hard the flick (0 = Lenis's own coasting)
 

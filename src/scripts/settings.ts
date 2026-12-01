@@ -43,7 +43,7 @@ const tune = (name: string, fallback: number) => {
 export const SMOOTH_TOUCH = { syncTouch: true, syncTouchLerp: tune('lerp', 0.17), touchInertiaExponent: 1, touchMultiplier: 1 };
 // "Premium" feel: how much the page moves for a given finger movement depends on how fast the finger goes. A slow or normal swipe moves the page LESS than the finger
 // (heavy, in control); a fast one moves it MORE (it flies only when the user is fast). gain = base + slope * (finger speed in px/ms), at most max.
-export const SMOOTH_TOUCH_GAIN = { base: tune('gain', 0.35), slope: tune('gainslope', 0.15), max: 1.1 }; // the whole page has the hero dive's calm pace (about 200-350 px/s)
+export const SMOOTH_TOUCH_GAIN = { base: tune('gain', 0.68), slope: tune('gainslope', 0.08), max: 1.05 }; // the whole page has the hero dive's calm pace (about 200-350 px/s)
 // After the finger leaves, the page keeps going at the speed it had and slows down EXPONENTIALLY, like a real fling (friction): its speed falls by 63% every TAU ms
 // (so it has gone almost everywhere after ~4-5 TAU). A longer TAU = a longer, smoother glide. The distance it covers is (speed x TAU), softly capped at COAST_MAX.
 export const SMOOTH_TOUCH_COAST_TAU = tune('tau', 150); // ms

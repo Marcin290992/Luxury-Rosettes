@@ -1128,7 +1128,7 @@ export function initLuxuryBengalGallery(root: HTMLElement): () => void {
             if (!alive) return;
             window.clearTimeout(safety);
             safety = window.setTimeout(enterGrid, 11000);
-            s.play(() => (gridTimer = window.setTimeout(enterGrid, 1700)));
+            s.play(() => (gridTimer = window.setTimeout(enterGrid, 900)));
           });
         },
         enterGrid, // the photos or WebGL failed: the grid at once

@@ -1,16 +1,16 @@
-// The gallery intro: 21 paper sheets with the gallery's photos fly up out of the bottom of the screen along a spiral and pass the camera one
-// after another, each curling flat as it turns over. They start 0.2 s apart, so the whole flight takes about 6.5 s; play() calls back at 4.7 s,
-// when the page should start to bring in the grid.
+// The gallery intro: 16 paper sheets with the gallery's photos fly up out of the bottom of the screen along a spiral and pass the camera one
+// after another, each curling flat as it turns over. They start 0.1 s apart, so the whole flight takes about 3.5 s (it was 21 sheets, 0.2 s apart and
+// 6.5 s: too long a wait before the photos can be browsed); play() calls back at 2.7 s, when the page should start to bring in the grid.
 
 import * as THREE from 'three';
 import gsap from 'gsap';
 import { getLayer, loadTexture, textureRatio, coverWindow } from './luxurybengal-layer';
 import { createPictureSheet, createShadowSheet, type Sheet } from './luxurybengal-sheet';
 
-const COUNT = 21;
-const STAGGER = 0.2; // s between two sheets leaving
-const LIFE = 2.5; // s a sheet is on its way
-const CALLBACK_AT = 4.7; // s into the flight
+const COUNT = 16;
+const STAGGER = 0.1; // s between two sheets leaving
+const LIFE = 2; // s a sheet is on its way
+const CALLBACK_AT = 2.7; // s into the flight
 const SHEET_W = 1.5;
 const SHEET_H = 1.9;
 const SHADOW_GROW = 1.2;

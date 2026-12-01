@@ -109,6 +109,9 @@ export const STAGE_PHONE = {
   storyScreens: 2.4, // screens the story stays pinned: its steps follow the scroll (the finger)
   stepAt: [0.14, 0.58], // only for putting the picture right after a reload in the middle of the story: shares of the scroll at which step 02 and 03 are shown
   exitFlick: 30, // Lenis speed (px per frame) above which an upward swipe is leaving the story, not a step back (a gentle one is -2, a normal one -16, a hard flick -44)
+  settleIdleMs: 180, // the page has been still this long (and no finger is down): the story glides to the nearest step
+  settleLean: 0.25, // share of the way to the next step after which a stopped page goes on to it (below it, it goes back)
+  settleSecs: 1, // how long that glide takes
   stepPx: 28, // one scroll = one step: the page has moved this far in a direction (a light swipe is enough)
   burstIdleMs: 140, // a scroll ends when the page has been still for this long (or a new touch starts)
   playRate: 1.0, // seconds of real time per unit of the story's timeline: one step plays in about 1.9 s (was 1.7: 3.3 s of waiting)

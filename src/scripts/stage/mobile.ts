@@ -4,7 +4,9 @@ import { bigShapes, smallShapes } from './shapes';
 import { splitWords } from './text';
 import { stickIn, unstick } from './sticky';
 import { readEye, originOf } from './eye';
-import { initDive } from './dive';
+import { initDive, isDiving } from './dive';
+import { getLenis } from '../lenis';
+import { getScrollY, onPageScroll } from '../scroller';
 import {
   ZOOM, WASH, STAGE_PHONE as S, STEP_PHONE as STEP, MEDIA, CLIP, WORD_HIDDEN, RISE, ZOOM_IN, LAYER_ZOOM_IN, LEAVE,
   SHAPE_EASE, INSTANT, EYE_FALLBACK,
@@ -190,8 +192,45 @@ function buildStoryMobile(story: HTMLElement, heroTl: gsap.core.Timeline, enterA
   }
   tl.set({}, {}, end); // the last step rests before the page moves on
 
+  // Settling on a step. The scroll is plain (the picture follows it exactly); but when the page has stopped and no finger is on the screen, the picture is never
+  // left half-way between two steps: the page glides softly to the nearest step (the time on the timeline at which a step is at rest; never past the moment the
+  // next transition begins). Not at the edges of the story (there the page just goes on), not while a finger is down, not during the dive.
+  const rest = [0];
+  for (let k = 1; k <= last; k++) rest.push(S.first + (k - 1) * S.gap + (k < last ? Math.min(S.settled, S.gap - 0.02) : S.settled));
+  let settleT = 0;
+  let heading = 1; // the way the page was last going (1 = down)
+  let lastY = getScrollY();
+  const armSettle = () => {
+    window.clearTimeout(settleT);
+    settleT = window.setTimeout(() => {
+      const lenis = getLenis();
+      const st = tl.scrollTrigger;
+      if (!lenis || !st || isDiving()) return;
+      if (lenis.isTouching || lenis.isScrolling) return armSettle();
+      const y = getScrollY();
+      if (y <= st.start + 2 || y >= st.end - 2) return;
+      const total = tl.duration();
+      const t = ((y - st.start) / (st.end - st.start)) * total;
+      // the way the page was going decides: past a quarter of the way to the next step it goes on, past a quarter of the way back to the one before it goes back
+      const lo = [...rest].reverse().find((r) => r <= t) ?? 0;
+      const hi = rest.find((r) => r >= t) ?? lo;
+      const span = Math.max(1e-6, hi - lo);
+      const nearest = hi === lo ? lo : heading >= 0 ? ((t - lo) / span > S.settleLean ? hi : lo) : ((hi - t) / span > S.settleLean ? lo : hi);
+      if (Math.abs(nearest - t) < 0.03) return;
+      lenis.scrollTo(st.start + (nearest / total) * (st.end - st.start), { duration: S.settleSecs, easing: (u: number) => -(Math.cos(Math.PI * u) - 1) / 2 });
+    }, S.settleIdleMs);
+  };
+  const offSettle = onPageScroll(() => {
+    const y = getScrollY();
+    if (Math.abs(y - lastY) > 0.5) heading = y > lastY ? 1 : -1;
+    lastY = y;
+    armSettle();
+  });
+
   const cleanup = () => {
     ScrollTrigger.removeEventListener('refreshInit', onRefreshInit);
+    offSettle();
+    window.clearTimeout(settleT);
     tl.scrollTrigger?.kill();
     tl.kill();
     unstick(story, storyBox);

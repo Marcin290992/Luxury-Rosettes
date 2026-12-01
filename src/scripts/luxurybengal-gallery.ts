@@ -56,7 +56,16 @@ export function initLuxuryBengalGallery(root: HTMLElement): () => void {
   // lands the grid is there at once, its pictures blurring in, the numbers, the header and the zoom buttons with them
   const startGrid = root.dataset.start === 'grid';
   const introSources = (root.dataset.intro ?? '').split('|').filter(Boolean);
-  const waiting = startGrid && introSources.length > 0 && !matchMedia('(prefers-reduced-motion: reduce)').matches && WEBGL_ENABLED;
+  // The flight of the sheets is played once per visit: coming back to the gallery in the same session goes straight to the grid.
+  const INTRO_SEEN = 'lr-gallery-intro';
+  const introSeen = (() => {
+    try {
+      return sessionStorage.getItem(INTRO_SEEN) === '1';
+    } catch {
+      return false;
+    }
+  })();
+  const waiting = startGrid && introSources.length > 0 && !matchMedia('(prefers-reduced-motion: reduce)').matches && WEBGL_ENABLED && !introSeen;
 
   const desktopQuery = matchMedia('(min-width: 1024px)');
   const finePointer = matchMedia('(hover: hover) and (pointer: fine)');
@@ -1109,6 +1118,7 @@ export function initLuxuryBengalGallery(root: HTMLElement): () => void {
   let alive = true;
   let safety = 0;
   let gridTimer = 0;
+  let skipOff: (() => void) | undefined;
   let glideTimer = 0;
   let interactiveTimer = 0;
   const folds: Array<() => void> = [];
@@ -1129,6 +1139,27 @@ export function initLuxuryBengalGallery(root: HTMLElement): () => void {
             window.clearTimeout(safety);
             safety = window.setTimeout(enterGrid, 11000);
             s.play(() => (gridTimer = window.setTimeout(enterGrid, 900)));
+            try {
+              sessionStorage.setItem(INTRO_SEEN, '1');
+            } catch {
+              /* no storage: it plays every time */
+            }
+            // A touch, a key or the wheel while the sheets fly skips the rest of the flight: the grid comes in at once. (Not in the first moment: the tap that
+            // brought the user here must not skip it.)
+            const skipEvents = ['pointerdown', 'keydown', 'wheel'] as const;
+            const skip = () => {
+              stopSkipping();
+              window.clearTimeout(gridTimer);
+              window.clearTimeout(safety);
+              spiral?.dispose();
+              spiral = undefined;
+              enterGrid();
+            };
+            const stopSkipping = () => skipEvents.forEach((e) => window.removeEventListener(e, skip));
+            skipOff = stopSkipping;
+            window.setTimeout(() => {
+              if (alive && !revealOn) skipEvents.forEach((e) => window.addEventListener(e, skip, { passive: true }));
+            }, 700);
           });
         },
         enterGrid, // the photos or WebGL failed: the grid at once
@@ -1139,6 +1170,7 @@ export function initLuxuryBengalGallery(root: HTMLElement): () => void {
 
   return () => {
     alive = false;
+    skipOff?.();
     window.clearTimeout(safety);
     window.clearTimeout(gridTimer);
     window.clearTimeout(glideTimer);

@@ -256,12 +256,6 @@ const has = Astro.slots.has('default');
     z-index: 2; /* above the stage, so it can slide over it */
     width: 100%;
   }
-  /* phones: it starts sliding in over the end of the pinned section before it (half a screen earlier), so there is no empty stretch of scrolling between them */
-  @media (max-width: 1023px) {
-    .scroll-expand {
-      margin-top: -50lvh;
-    }
-  }
   .se-track {
     position: relative;
     width: 100%;

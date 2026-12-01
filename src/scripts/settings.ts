@@ -29,7 +29,7 @@ export const SMOOTH_WHEEL = { duration: 1.6, wheelMultiplier: 0.65 }; // Lenis: 
 // A finger: the page follows it 1:1 while it moves. After the finger leaves, Lenis's own coasting grows as a POWER of the release speed: a medium flick barely
 // coasted and a hard one flew 3x further (measured in a phone simulation) = "sometimes too weak, sometimes too strong". So lenis.ts replaces it with its own:
 // the page coasts for about SMOOTH_TOUCH_COAST_MS at the release speed (proportional: twice as fast = twice as far), squeezed softly to SMOOTH_TOUCH_COAST_MAX.
-export const SMOOTH_TOUCH = { syncTouch: true, syncTouchLerp: 1, touchInertiaExponent: 1, touchMultiplier: 1 };
+export const SMOOTH_TOUCH = { syncTouch: true, syncTouchLerp: 0.5, touchInertiaExponent: 1, touchMultiplier: 1 };
 export const SMOOTH_TOUCH_COAST_MS = 160; // ms of the release speed the page keeps travelling (more = a longer glide)
 export const SMOOTH_TOUCH_COAST_MAX = 650; // px: the most the page coasts after the finger leaves, however hard the flick (0 = Lenis's own coasting)
 
@@ -106,7 +106,7 @@ export const STAGE_PHONE = {
   pinScreens: 1.2, // screens of swiping (was 2: the same sequence over a shorter way, so it comes sooner): the dive takes about the first half, the entrance of the story the rest
   enterAfterZoom: 0, // the story starts at the very moment the screen is fully cream (a gap here was a blank cream screen)
   entranceLength: 1.55, // the hero timeline ends right after the entrance (the last bit of an ease-out is not visible)
-  storyScreens: 1.15, // screens the story stays pinned: step 02 and 03 come from one swipe each (the steps play on their own clock), so only a short way is needed after step 03 (was 3.2: five idle swipes on step 03)
+  storyScreens: 2.4, // screens the story stays pinned: its steps follow the scroll (the finger)
   stepAt: [0.14, 0.58], // only for putting the picture right after a reload in the middle of the story: shares of the scroll at which step 02 and 03 are shown
   exitFlick: 30, // Lenis speed (px per frame) above which an upward swipe is leaving the story, not a step back (a gentle one is -2, a normal one -16, a hard flick -44)
   stepPx: 28, // one scroll = one step: the page has moved this far in a direction (a light swipe is enough)

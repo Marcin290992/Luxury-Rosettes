@@ -4,9 +4,7 @@ import { bigShapes, smallShapes } from './shapes';
 import { splitWords } from './text';
 import { stickIn, unstick } from './sticky';
 import { readEye, originOf } from './eye';
-import { initDive, isDiving } from './dive';
-import { getLenis } from '../lenis';
-import { getScrollY } from '../scroller';
+import { initDive } from './dive';
 import {
   ZOOM, WASH, STAGE_PHONE as S, STEP_PHONE as STEP, MEDIA, CLIP, WORD_HIDDEN, RISE, ZOOM_IN, LAYER_ZOOM_IN, LEAVE,
   SHAPE_EASE, INSTANT, EYE_FALLBACK,
@@ -64,11 +62,11 @@ export function initMobile() {
 
     // the story is pinned in the same place and starts when this pin ends (created in page order; line widths do not
     // matter here, so no waiting for fonts)
-    const { cleanup: storyCleanup, next } = buildStoryMobile(storyEl, tl, enterAt, screens);
+    const { cleanup: storyCleanup } = buildStoryMobile(storyEl, tl, enterAt, screens);
     document.fonts.ready.then(() => ScrollTrigger.refresh());
     // one gesture plays the dive and the entrance of the story (the whole pin), so it never stops on the empty cream screen. The story's own steps
     // follow the finger (plain scroll): the stepper in dive.ts can take a list of stops (buildStoryMobile().stops) if they are ever to play on their own again.
-    const stopDive = initDive(() => [0, heroBox.offsetHeight - hero.offsetHeight], next);
+    const stopDive = initDive(() => [0, heroBox.offsetHeight - hero.offsetHeight]);
 
     return () => {
       stopDive();
@@ -154,11 +152,13 @@ function buildStoryMobile(story: HTMLElement, heroTl: gsap.core.Timeline, enterA
 
   // `last` steps means `last` transitions, the last one starting at S.first + S.gap * (last - 1); the timeline ends right after it settles
   const end = S.first + S.gap * (last - 1) + S.settled + S.endPad;
-  // The steps are NOT scrubbed by the scroll (the way a pinned story is done on a good phone site): the timeline is paused and the scroll only
-  // chooses WHICH step is wanted (see below); the timeline then plays to it on its own clock, whatever the speed of the swipe. A light swipe
-  // therefore never leaves two photos half-way over each other, and nothing takes the finger over or moves the page: Lenis is left alone.
-  const tl = gsap.timeline({ paused: true, defaults: { immediateRender: false } });
-  // the progress line follows the STEPS (it fills as the timeline plays from one step to the next), never the scroll position
+  // The steps follow the scroll (the finger): the timeline is scrubbed over the story's pinned stretch, with no smoothing of its own (Lenis is the only one).
+  // The page position is the picture's position, so there is no delay, nothing plays on its own and coming back is always a fresh entrance.
+  const tl = gsap.timeline({
+    defaults: { immediateRender: false },
+    scrollTrigger: { trigger: storyBox, start: () => heroTl.scrollTrigger!.end, end: 'bottom bottom', scrub: true, invalidateOnRefresh: true },
+  });
+  // the progress line is part of the same timeline: it fills as the steps change
   // (a number is tweened and written as the clip-path on every update: GSAP cannot tween the string, the browser shortens it, and the line jumped at the end)
   const fillEl = story.querySelector<HTMLElement>('.fill')!;
   const fillNow = { v: 0 };
@@ -190,115 +190,9 @@ function buildStoryMobile(story: HTMLElement, heroTl: gsap.core.Timeline, enterA
   }
   tl.set({}, {}, end); // the last step rests before the page moves on
 
-  // the time on the timeline at which each step is at rest (step 01 at 0): never past the moment the next transition begins (S.settled is longer
-  // than S.gap: the rest would land inside the next transition and the photo after next would already show through)
-  const rest = [0];
-  for (let k = 1; k <= last; k++) rest.push(S.first + (k - 1) * S.gap + (k < last ? Math.min(S.settled, S.gap - 0.02) : S.settled));
-
-  // The scroll chooses the step: each threshold (a share of the story's scroll) that the page has passed is one step further. Crossing one plays
-  // the timeline on to that step; crossing it back plays it back. A new threshold in the middle of a play simply turns the play to the new goal.
-  let want = 0;
-  let player: gsap.core.Tween | null = null;
-  const goTo = (step: number, instantly = false) => {
-    want = step;
-    player?.kill();
-    const dt = Math.abs(tl.time() - rest[step]);
-    if (instantly || dt < 1e-3) {
-      tl.time(rest[step]);
-      player = null;
-      return;
-    }
-    player = gsap.to(tl, { time: rest[step], duration: dt * S.playRate, ease: S.playEase, overwrite: true, onComplete: () => { player = null; } });
-  };
-  const stepAt = (st: ScrollTrigger) => {
-    const p = st.progress; // 0..1 across the story's scroll
-    let n = 0;
-    S.stepAt.forEach((t) => { if (p >= t) n++; });
-    return Math.min(last, n);
-  };
-  // ONE SCROLL = ONE STEP. A scroll is a burst of scroll events (the finger and the phone's own coasting after it) that ends when the page has been
-  // still for a moment, or a new touch starts. In a burst the page moving S.stepPx in a direction is one step that way, once: a hard flick that
-  // covers the whole story is still one step, and the next swipe is the next one. Where the page is on the scroll does not matter (only on a
-  // reload in the middle of the story, to put the picture where the scroll is).
-  let step = 0;
-  let anchor: number | null = null; // where the page was when this scroll began
-  let stepped = false; // this scroll has made its step
-  let idle = 0;
-  const endBurst = () => {
-    anchor = null;
-    stepped = false;
-  };
-  // the burst ends when the page has been still AND Lenis has no inertia left (a pause inside the coasting is not the end of the scroll)
-  const endWhenStill = () => {
-    if (getLenis()?.isScrolling) idle = window.setTimeout(endWhenStill, S.burstIdleMs);
-    else endBurst();
-  };
-  const onTouch = () => endBurst(); // a new finger is a new scroll (it also stops the coasting of the last one)
-  window.addEventListener('touchstart', onTouch, { capture: true, passive: true });
-  // Coming back above the story: it is put back to step 01 at the moment it is completely hidden (the hero's dive has faded it out), never while any of
-  // it is in view, and at once, not played: it is at the start whenever the user comes down to it again.
-  const resetToStart = () => {
-    step = 0;
-    goTo(0, true);
-  };
-  // (also forwards: at this point the story has no opacity yet, so whatever state it was left in - a step, words half out - is cleared before it fades in again)
-  heroTl.call(() => { if (step !== 0 || tl.time() > 0.001) resetToStart(); }, [], enterAt + 0.0001);
-  const driver = ScrollTrigger.create({
-    trigger: storyBox,
-    start: () => heroTl.scrollTrigger!.end, // the steps begin where the hero's pin ends
-    end: 'bottom bottom', // the sticky story lets go at the bottom of its box
-    invalidateOnRefresh: true,
-    onUpdate: (st) => {
-      // while a dive carries the page it is not the finger's scroll (it pulls the page across this trigger's start line, which looked like a swipe back)
-      if (isDiving()) {
-        anchor = null;
-        return;
-      }
-      const y = st.scroll();
-      if (anchor === null) anchor = y;
-      window.clearTimeout(idle);
-      idle = window.setTimeout(endWhenStill, S.burstIdleMs);
-      if (stepped) return;
-      const d = y - anchor;
-      if (Math.abs(d) < S.stepPx) return;
-      stepped = true;
-      // a hard flick UP is the user leaving the story, not asking for the step before: the steps are not played back in front of them (the story is put back
-      // to step 01 when it is hidden, so coming back is a fresh entrance)
-      if (d < 0 && Math.abs(getLenis()?.velocity ?? 0) > S.exitFlick) return;
-      const next = Math.max(0, Math.min(last, step + Math.sign(d)));
-      if (next !== step) {
-        step = next;
-        goTo(step);
-      }
-    },
-    // leaving through the bottom (a flick that went past the end): the story is left at its last step, never half told
-    // (put there at once, not played: a play would still be running, in view, when the user comes back)
-    onLeave: () => {
-      step = last;
-      goTo(last, true);
-    },
-    // coming back above the story (into the hero's pin): it waits at step 01
-    onLeaveBack: () => {
-      if (+gsap.getProperty(story, 'opacity') < 0.02) resetToStart();
-    },
-    // a reload in the middle of the story (or the page measured again): the picture is put where the scroll is, with no play
-    onRefresh: (st) => {
-      if (!player) {
-        step = stepAt(st);
-        goTo(step, true);
-      }
-    },
-  });
-  step = stepAt(driver);
-  goTo(step, true);
-
   const cleanup = () => {
     ScrollTrigger.removeEventListener('refreshInit', onRefreshInit);
-    player?.kill();
-    window.clearTimeout(idle);
-    window.removeEventListener('touchstart', onTouch, { capture: true } as EventListenerOptions);
-    driver.kill();
-    gsap.getTweensOf('.fill').forEach((t) => { t.scrollTrigger?.kill(); t.kill(); });
+    tl.scrollTrigger?.kill();
     tl.kill();
     unstick(story, storyBox);
     delete story.dataset.mobile;
@@ -307,15 +201,5 @@ function buildStoryMobile(story: HTMLElement, heroTl: gsap.core.Timeline, enterA
       { clearProps: 'all' },
     );
   };
-  // a swipe made while the dive was still playing: when it lands the story goes on to the next step
-  const next = () => {
-    step = Math.min(last, step + 1);
-    goTo(step);
-    // the finger that asked for this step may still be moving: that scroll has made its step, it must not make another
-    anchor = getScrollY();
-    stepped = true;
-    window.clearTimeout(idle);
-    idle = window.setTimeout(endWhenStill, S.burstIdleMs);
-  };
-  return { cleanup, next };
+  return { cleanup };
 }

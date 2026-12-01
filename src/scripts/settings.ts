@@ -46,7 +46,7 @@ export const SMOOTH_TOUCH = { syncTouch: true, syncTouchLerp: tune('lerp', 0.17)
 export const SMOOTH_TOUCH_GAIN = { base: tune('gain', 0.35), slope: tune('gainslope', 0.15), max: 1.1 }; // the whole page has the hero dive's calm pace (about 200-350 px/s)
 // After the finger leaves, the page keeps going at the speed it had and slows down EXPONENTIALLY, like a real fling (friction): its speed falls by 63% every TAU ms
 // (so it has gone almost everywhere after ~4-5 TAU). A longer TAU = a longer, smoother glide. The distance it covers is (speed x TAU), softly capped at COAST_MAX.
-export const SMOOTH_TOUCH_COAST_TAU = tune('tau', 300); // ms
+export const SMOOTH_TOUCH_COAST_TAU = tune('tau', 150); // ms
 export const SMOOTH_TOUCH_COAST_MAX = tune('coastmax', 900); // px: the most the page coasts after the finger leaves, however hard the flick (0 = Lenis's own coasting)
 
 // ---- story stage: the timeline layout shared by the laptop and the phone versions -----------------------------------------

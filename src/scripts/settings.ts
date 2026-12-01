@@ -41,6 +41,9 @@ const tune = (name: string, fallback: number) => {
 // grows as a POWER of the speed (a medium flick stopped dead, a hard one flew through sections).
 // lerp = how softly that coasting is eased (lower = a longer, softer glide; 0.5 and 0.3 stop within 200 ms = abrupt).
 export const SMOOTH_TOUCH = { syncTouch: true, syncTouchLerp: tune('lerp', 0.17), touchInertiaExponent: 1, touchMultiplier: 1 };
+// "Premium" feel: how much the page moves for a given finger movement depends on how fast the finger goes. A slow or normal swipe moves the page LESS than the finger
+// (heavy, in control); a fast one moves it MORE (it flies only when the user is fast). gain = base + slope * (finger speed in px/ms), at most max.
+export const SMOOTH_TOUCH_GAIN = { base: tune('gain', 0.55), slope: tune('gainslope', 0.5), max: 2.2 };
 export const SMOOTH_TOUCH_COAST_MS = tune('coast', 280); // ms of the release speed the page keeps travelling (more = a longer glide)
 export const SMOOTH_TOUCH_COAST_MAX = tune('coastmax', 900); // px: the most the page coasts after the finger leaves, however hard the flick (0 = Lenis's own coasting)
 

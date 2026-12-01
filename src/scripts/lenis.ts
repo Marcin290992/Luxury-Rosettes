@@ -1,7 +1,7 @@
 import Lenis from 'lenis';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { SMOOTH_WHEEL, SMOOTH_TOUCH, SMOOTH_TOUCH_COAST_MAX, SMOOTH_TOUCH_COAST_MS } from './settings';
+import { SMOOTH_WHEEL, SMOOTH_TOUCH, SMOOTH_TOUCH_COAST_MAX, SMOOTH_TOUCH_COAST_MS, SMOOTH_TOUCH_GAIN } from './settings';
 import { scrollBox } from './scroller';
 import { dbg } from './debug-log';
 
@@ -48,6 +48,7 @@ export function initLenis() {
   lenis.on('scroll', ScrollTrigger.update);
   // The coasting after the finger leaves is our own (Lenis's grows as a power of the speed: a medium flick stopped dead, a hard one flew through sections).
   // The release speed is measured here from the last touch moves; the page glides on for SMOOTH_TOUCH_COAST_MS of it, squeezed softly (tanh) to the maximum.
+  const gainFor = (speed: number) => Math.min(SMOOTH_TOUCH_GAIN.max, SMOOTH_TOUCH_GAIN.base + SMOOTH_TOUCH_GAIN.slope * speed);
   const touchTarget = box ?? window;
   let trail: Array<[number, number]> = []; // [time ms, finger y]
   const onTouchMove = (e: Event) => {
@@ -56,6 +57,14 @@ export function initLenis() {
     const now = performance.now();
     trail.push([now, t.clientY]);
     while (trail.length > 2 && now - trail[0][0] > 100) trail.shift();
+    // the gain follows the finger's speed over its last ~60 ms (Lenis reads it for the next move)
+    if (lenis && !native) {
+      const a = trail.find((r) => now - r[0] <= 60) ?? trail[0];
+      const dtv = now - a[0];
+      const speed = dtv > 4 ? Math.abs(t.clientY - a[1]) / dtv : 0;
+      // (Lenis's VirtualScroll keeps its own copy of the options: that is the one read for every touch move)
+      (lenis as unknown as { virtualScroll: { options: { touchMultiplier: number } } }).virtualScroll.options.touchMultiplier = gainFor(speed);
+    }
   };
   const onTouchStart = () => { trail = []; };
   const onTouchEnd = () => {
@@ -67,7 +76,7 @@ export function initLenis() {
     const dt = last[0] - first[0];
     // the finger had already stopped (or there is too little to measure): no coasting
     const v = dt > 8 && performance.now() - last[0] < 80 ? (first[1] - last[1]) / dt : 0; // px/ms, positive = the page goes down
-    const coast = SMOOTH_TOUCH_COAST_MAX * Math.tanh((v * SMOOTH_TOUCH_COAST_MS) / SMOOTH_TOUCH_COAST_MAX);
+    const coast = SMOOTH_TOUCH_COAST_MAX * Math.tanh((v * gainFor(Math.abs(v)) * SMOOTH_TOUCH_COAST_MS) / SMOOTH_TOUCH_COAST_MAX);
     l.scrollTo(l.animatedScroll + coast, { lerp: SMOOTH_TOUCH.syncTouchLerp, force: true, programmatic: false });
   };
   touchTarget.addEventListener('touchstart', onTouchStart, { passive: true });

@@ -241,7 +241,8 @@ function buildStoryMobile(story: HTMLElement, heroTl: gsap.core.Timeline, enterA
     step = 0;
     goTo(0, true);
   };
-  heroTl.call(() => { if (heroTl.scrollTrigger && heroTl.scrollTrigger.direction < 0) resetToStart(); }, [], enterAt + 0.0001);
+  // (also forwards: at this point the story has no opacity yet, so whatever state it was left in - a step, words half out - is cleared before it fades in again)
+  heroTl.call(() => { if (step !== 0 || tl.time() > 0.001) resetToStart(); }, [], enterAt + 0.0001);
   const driver = ScrollTrigger.create({
     trigger: storyBox,
     start: () => heroTl.scrollTrigger!.end, // the steps begin where the hero's pin ends
@@ -261,6 +262,9 @@ function buildStoryMobile(story: HTMLElement, heroTl: gsap.core.Timeline, enterA
       const d = y - anchor;
       if (Math.abs(d) < S.stepPx) return;
       stepped = true;
+      // a hard flick UP is the user leaving the story, not asking for the step before: the steps are not played back in front of them (the story is put back
+      // to step 01 when it is hidden, so coming back is a fresh entrance)
+      if (d < 0 && Math.abs(getLenis()?.velocity ?? 0) > S.exitFlick) return;
       const next = Math.max(0, Math.min(last, step + Math.sign(d)));
       if (next !== step) {
         step = next;

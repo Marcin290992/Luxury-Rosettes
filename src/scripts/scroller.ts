@@ -30,10 +30,10 @@ if (typeof window !== 'undefined' && innerScroll()) {
   window.addEventListener('scroll', (e) => { if ((e.target as HTMLElement)?.id === 'scroll-root') keepLeft(); }, { passive: true, capture: true });
   document.addEventListener('astro:after-swap', keepLeft);
 
-  // ---- one layer of smoothing, and resets that nobody sees (phones) ------------------------------------------------------------------------------
-  // 1) Every scrub that trails the scroll by some seconds (scrub: 0.5, 1 ...) becomes a plain one (scrub: true): the picture is exactly where the page is, and
-  //    nothing "catches up" in front of the user after a fast scroll (Lenis is the only smoothing left).
-  // 2) A section that plays when it arrives ('play none none reverse') used to play BACK the moment its start line was crossed upwards, in view and while
+  // ---- resets that nobody sees (phones) ----------------------------------------------------------------------------------------------------------
+  // (the scrubs keep their own smoothing: with it off the whole page - the hero, the parallax, the rows - followed the finger in steps and lost its fluidity.
+  // Only the story and the expand photo follow the scroll exactly, and they say so themselves.)
+  // A section that plays when it arrives ('play none none reverse') used to play BACK the moment its start line was crossed upwards, in view and while
   //    the user was already looking at it. Now it is not played back at all: it is put at its start at once, when it is completely off the screen below, so
   //    scrolling back down always shows it from the beginning.
   type Trigger = ScrollTrigger & { scrubDuration?: (v: number | boolean) => void };
@@ -47,11 +47,6 @@ if (typeof window !== 'undefined' && innerScroll()) {
       }
     });
     live.forEach((st) => {
-      const scrub = st.vars.scrub;
-      if (typeof scrub === 'number' && scrub > 0 && st.scrubDuration) {
-        st.vars.scrub = true;
-        st.scrubDuration(true);
-      }
       const anim = st.animation as (gsap.core.Animation & { __phoneReset?: boolean }) | undefined;
       const actions = typeof st.vars.toggleActions === 'string' ? st.vars.toggleActions.split(/\s+/) : [];
       if (!anim || !st.trigger || watched.has(st) || actions[3] !== 'reverse') return;

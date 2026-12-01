@@ -110,7 +110,8 @@ export const STAGE_PHONE = {
   entranceLength: 1.55, // the hero timeline ends right after the entrance (the last bit of an ease-out is not visible)
   storyScreens: 2.4, // screens the story stays pinned: its steps follow the scroll (the finger)
   settleIdleMs: 180, // the page has been still this long (and no finger is down): the story glides to the nearest step
-  settleSecs: tune('settle', 1.2), // how long that glide takes
+  settleSecs: tune('settle', 2.4), // the longest the glide to a step takes
+  settleTempo: tune('tempo', 1.0), // seconds per unit of the story's timeline: a step plays at the same tempo whatever the length of the swipe (the hero's dive: ~1.5)
   settleLean: 0.25, // share of the way to the next step after which a stopped page goes on to it (below it, it goes back)
   eyeFallbackWidth: 0.12, // share of the screen width, when the hero could not measure the eye
   eyeFill: 0.65, // the eye should fill this much of the short side of the screen (was 0.9)

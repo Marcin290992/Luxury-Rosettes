@@ -216,14 +216,38 @@ function buildStoryMobile(story: HTMLElement, heroTl: gsap.core.Timeline, enterA
     const nearest = hi === lo ? lo : dir >= 0 ? ((t - lo) / span > S.settleLean ? hi : lo) : ((hi - t) / span > S.settleLean ? lo : hi);
     return { t, nearest, y: st.start + (nearest / total) * (st.end - st.start) };
   };
-  const glideTo = (y: number) => {
+  // `speed` is how fast the page was going (px/s) when the glide begins. The tempo is the story's own (seconds per unit of its timeline), so a step plays at the
+  // same pace whatever the swipe; but never slower than the finger was going: a glide that starts slower than the page's own speed is felt as "it slows down".
+  const glideTo = (y: number, speed = 0) => {
     const lenis = getLenis();
-    if (!lenis) return;
+    const st = tl.scrollTrigger;
+    if (!lenis || !st) return;
     const dist = Math.abs(y - lenis.animatedScroll);
-    lenis.scrollTo(y, { duration: Math.min(S.settleSecs, Math.max(0.45, dist / 550)), easing: glideEase });
+    const tempoSecs = dist * (tl.duration() / (st.end - st.start)) * S.settleTempo;
+    const matchSecs = speed > 50 ? ((Math.PI / 2) * dist) / speed : Infinity; // a sine-out glide starts at PI/2 times its average speed
+    lenis.scrollTo(y, { duration: Math.min(S.settleSecs, Math.max(0.35, Math.min(tempoSecs, matchSecs))), easing: glideEase });
   };
   // the finger has just left: ONE motion from here to the step (the coasting and the settling are the same movement, nothing waits for the page to stop)
+  // the finger's own speed (px/s) over its last 100 ms: Lenis has already zeroed its own by the time the finger is up
+  let trail: Array<[number, number]> = [];
+  const onMove = (e: TouchEvent) => {
+    const t = e.touches[0];
+    if (!t) return;
+    const now = performance.now();
+    trail.push([now, t.clientY]);
+    while (trail.length > 2 && now - trail[0][0] > 100) trail.shift();
+  };
+  const onDown = () => { trail = []; };
+  const fingerSpeed = () => {
+    const a = trail[0];
+    const b = trail[trail.length - 1];
+    trail = [];
+    return a && b && b[0] - a[0] > 8 && performance.now() - b[0] < 80 ? (Math.abs(a[1] - b[1]) / (b[0] - a[0])) * 1000 : 0;
+  };
+  window.addEventListener('touchstart', onDown, { passive: true });
+  window.addEventListener('touchmove', onMove, { passive: true });
   const onRelease = () => {
+    const speed = fingerSpeed();
     const lenis = getLenis();
     const st = tl.scrollTrigger;
     if (!lenis || !st || isDiving()) return;
@@ -232,7 +256,7 @@ function buildStoryMobile(story: HTMLElement, heroTl: gsap.core.Timeline, enterA
     const dir = from - lenis.animatedScroll;
     const r = restFor(from, Math.abs(dir) < 1 ? heading : Math.sign(dir));
     if (Math.abs(r.nearest - r.t) < 0.03) return;
-    glideTo(r.y);
+    glideTo(r.y, speed);
   };
   window.addEventListener('touchend', onRelease, { passive: true });
   // a page that stopped without a finger (a scrollbar, a jump): the same glide, once it has been still for a moment
@@ -261,6 +285,8 @@ function buildStoryMobile(story: HTMLElement, heroTl: gsap.core.Timeline, enterA
     ScrollTrigger.removeEventListener('refreshInit', onRefreshInit);
     offSettle();
     window.removeEventListener('touchend', onRelease);
+    window.removeEventListener('touchstart', onDown);
+    window.removeEventListener('touchmove', onMove);
     window.clearTimeout(settleT);
     tl.scrollTrigger?.kill();
     tl.kill();

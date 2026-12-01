@@ -24,14 +24,16 @@ export function initLenis() {
   // on touch devices the page scrolls inside #scroll-root (scripts/scroller.ts): Lenis smooths that box instead of the window
   const box = scrollBox();
 
-  // To compare on a real phone: open any page with ?native=1 and the finger scrolls the page natively (the phone's own momentum, Lenis does not take the
-  // touch over); ?native=0 puts the smooth finger back. The choice is kept for the session.
-  let native = false;
+  // The finger scrolls the page NATIVELY by default (the phone's own momentum, run by the system at the screen's full refresh rate, not by JavaScript): Lenis does not
+  // take the touch over, it only smooths the mouse wheel and drives programmatic scrolls. This is how a site that feels premium on a phone does it (belgradearbor.rs
+  // creates Lenis with smoothTouch: false). To compare: ?native=0 puts the emulated finger (Lenis syncTouch, with the gain and coasting of settings.ts) back,
+  // ?native=1 returns to the native one. The choice is kept for the session.
+  let native = true;
   try {
     const q = new URLSearchParams(location.search).get('native');
-    if (q === '1') sessionStorage.setItem('lr-native', '1');
-    if (q === '0') sessionStorage.removeItem('lr-native');
-    native = sessionStorage.getItem('lr-native') === '1';
+    if (q === '1') sessionStorage.removeItem('lr-native');
+    if (q === '0') sessionStorage.setItem('lr-native', '0');
+    native = sessionStorage.getItem('lr-native') !== '0';
   } catch {
     /* no storage: the default */
   }

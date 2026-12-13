@@ -238,9 +238,9 @@ export const CATS = {
   },
 };
 export const CATS_PHONE = {
-  screensPerCat: 0.95, // screens of swiping per cat: easier to move through while keeping the photos legible
+  screensPerCat: 0.5, // screens of swiping per cat: a phone is about twice as tall as wide, so half a screen of swiping moves the row one screen sideways, at the speed of the finger (0.95 moved it at half the speed: it felt heavy)
   endHold: 0.5, // screens of swiping the last cat rests for, so the page cannot be flung past it
-  scrub: 0.65, // a little catch-up keeps the row and its photos smooth without pulling against the finger
+  scrub: 0.35, // a little catch-up keeps the row and its photos smooth without pulling against the finger (0.65 lagged behind it)
   photoScale: 1.12, // the photos are simply there (no mask, no zoom)
   drift: 5, // % the photo drifts against its card
   driftSpan: 2, // in screens

@@ -4,9 +4,6 @@ import { bigShapes, smallShapes } from './shapes';
 import { splitWords } from './text';
 import { stickIn, unstick } from './sticky';
 import { readEye, originOf } from './eye';
-import { initDive, isDiving } from './dive';
-import { getLenis } from '../lenis';
-import { getScrollY, onPageScroll } from '../scroller';
 import {
   ZOOM, WASH, WASH_END, STAGE_PHONE as S, STEP_PHONE as STEP, MEDIA, CLIP, WORD_HIDDEN, RISE, ZOOM_IN, LAYER_ZOOM_IN, LEAVE,
   SHAPE_EASE, INSTANT, EYE_FALLBACK,
@@ -17,8 +14,7 @@ gsap.registerPlugin(ScrollTrigger);
 /**
  * Phones and tablets: the hero is pinned (CSS sticky) with the story's entrance, then the story's three steps.
  *
- * The story's pinned layout is made for wide screens, so below 1024px only the HERO is pinned: its whole sequence stays
- * (the dive into the eye, the cream wash, the opening text leaving) and then hands over to the story in a portrait layout.
+ * The hero and the portrait story are each sticky; their timelines follow the same page scroll as the rest of the site.
  * The wash ends on the page colour, so the hand-over has no seam.
  */
 export function initMobile() {
@@ -66,11 +62,7 @@ export function initMobile() {
     // matter here, so no waiting for fonts)
     const storyCleanup = buildStoryMobile(storyEl, tl, enterAt, screens);
     document.fonts.ready.then(() => ScrollTrigger.refresh());
-    // one gesture plays the dive and the entrance of the story (the whole pin), so it never stops on the empty cream screen
-    const stopDive = initDive(() => heroBox.offsetHeight - hero.offsetHeight);
-
     return () => {
-      stopDive();
       storyCleanup();
       unstick(hero, heroBox);
       tl.scrollTrigger?.kill();
@@ -194,100 +186,8 @@ function buildStoryMobile(story: HTMLElement, heroTl: gsap.core.Timeline, enterA
   }
   tl.set({}, {}, end); // the last step rests before the page moves on
 
-  // Settling on a step. The scroll is plain (the picture follows it exactly); but when the page has stopped and no finger is on the screen, the picture is never
-  // left half-way between two steps: the page glides softly to the nearest step (the time on the timeline at which a step is at rest; never past the moment the
-  // next transition begins), leaning the way the page was going. Not at the edges of the story, not while a finger is down, not during the dive.
-  const rest = [0];
-  for (let k = 1; k <= last; k++) rest.push(S.first + (k - 1) * S.gap + (k < last ? Math.min(S.settled, S.gap - 0.02) : S.settled));
-  let settleT = 0;
-  let heading = 1; // the way the page was last going (1 = down)
-  let lastY = getScrollY();
-  // the glide starts at the speed the page already has (an ease-OUT: it begins fast and slows down; an ease-in-out started from a standstill = a pause); a sine
-  // curve is the softest of them (it starts only ~1.6x faster than the average speed, a quadratic one 2x)
-  const glideEase = (u: number) => Math.sin((u * Math.PI) / 2);
-  // Where the page would come to rest `from` (px), and which step that leans to: the way it was going decides (see settleLean)
-  const restFor = (from: number, dir: number) => {
-    const st = tl.scrollTrigger!;
-    const total = tl.duration();
-    const t = ((from - st.start) / (st.end - st.start)) * total;
-    const lo = [...rest].reverse().find((r) => r <= t) ?? 0;
-    const hi = rest.find((r) => r >= t) ?? lo;
-    const span = Math.max(1e-6, hi - lo);
-    const nearest = hi === lo ? lo : dir >= 0 ? ((t - lo) / span > S.settleLean ? hi : lo) : ((hi - t) / span > S.settleLean ? lo : hi);
-    return { t, nearest, y: st.start + (nearest / total) * (st.end - st.start) };
-  };
-  // `speed` is how fast the page was going (px/s) when the glide begins. The tempo is the story's own (seconds per unit of its timeline), so a step plays at the
-  // same pace whatever the swipe; but never slower than the finger was going: a glide that starts slower than the page's own speed is felt as "it slows down".
-  const glideTo = (y: number, speed = 0) => {
-    const lenis = getLenis();
-    const st = tl.scrollTrigger;
-    if (!lenis || !st) return;
-    const dist = Math.abs(y - lenis.animatedScroll);
-    const tempoSecs = dist * (tl.duration() / (st.end - st.start)) * S.settleTempo;
-    const matchSecs = speed > 50 ? ((Math.PI / 2) * dist) / speed : Infinity; // a sine-out glide starts at PI/2 times its average speed
-    lenis.scrollTo(y, { duration: Math.min(S.settleSecs, Math.max(0.35, Math.min(tempoSecs, matchSecs))), easing: glideEase });
-  };
-  // the finger has just left: ONE motion from here to the step (the coasting and the settling are the same movement, nothing waits for the page to stop)
-  // the finger's own speed (px/s) over its last 100 ms: Lenis has already zeroed its own by the time the finger is up
-  let trail: Array<[number, number]> = [];
-  const onMove = (e: TouchEvent) => {
-    const t = e.touches[0];
-    if (!t) return;
-    const now = performance.now();
-    trail.push([now, t.clientY]);
-    while (trail.length > 2 && now - trail[0][0] > 100) trail.shift();
-  };
-  const onDown = () => { trail = []; };
-  const fingerSpeed = () => {
-    const a = trail[0];
-    const b = trail[trail.length - 1];
-    trail = [];
-    return a && b && b[0] - a[0] > 8 && performance.now() - b[0] < 80 ? (Math.abs(a[1] - b[1]) / (b[0] - a[0])) * 1000 : 0;
-  };
-  window.addEventListener('touchstart', onDown, { passive: true });
-  window.addEventListener('touchmove', onMove, { passive: true });
-  const onRelease = () => {
-    const speed = fingerSpeed();
-    const lenis = getLenis();
-    const st = tl.scrollTrigger;
-    if (!lenis || !st || isDiving()) return;
-    const from = lenis.targetScroll; // where lenis.ts's coasting is taking the page
-    if (from <= st.start + 2 || from >= st.end - 2) return;
-    const dir = from - lenis.animatedScroll;
-    const r = restFor(from, Math.abs(dir) < 1 ? heading : Math.sign(dir));
-    if (Math.abs(r.nearest - r.t) < 0.03) return;
-    glideTo(r.y, speed);
-  };
-  window.addEventListener('touchend', onRelease, { passive: true });
-  // a page that stopped without a finger (a scrollbar, a jump): the same glide, once it has been still for a moment
-  const armSettle = () => {
-    window.clearTimeout(settleT);
-    settleT = window.setTimeout(() => {
-      const lenis = getLenis();
-      const st = tl.scrollTrigger;
-      if (!lenis || !st || isDiving()) return;
-      if (lenis.isTouching || lenis.isScrolling) return armSettle();
-      const y = getScrollY();
-      if (y <= st.start + 2 || y >= st.end - 2) return;
-      const r = restFor(y, heading);
-      if (Math.abs(r.nearest - r.t) < 0.03) return;
-      glideTo(r.y);
-    }, S.settleIdleMs);
-  };
-  const offSettle = onPageScroll(() => {
-    const y = getScrollY();
-    if (Math.abs(y - lastY) > 0.5) heading = y > lastY ? 1 : -1;
-    lastY = y;
-    armSettle();
-  });
-
   return () => {
     ScrollTrigger.removeEventListener('refreshInit', onRefreshInit);
-    offSettle();
-    window.removeEventListener('touchend', onRelease);
-    window.removeEventListener('touchstart', onDown);
-    window.removeEventListener('touchmove', onMove);
-    window.clearTimeout(settleT);
     tl.scrollTrigger?.kill();
     tl.kill();
     unstick(story, storyBox);

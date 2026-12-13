@@ -1,6 +1,6 @@
-# Scroll na telefonie i tablecie: jeden gest = jeden krok
+# Scroll na telefonie i tablecie
 
-Jak działa otwarcie strony głównej (hero → manifest) i sekcja Selected work na ekranach dotykowych, dlaczego tak, i czego nie ruszać. Uzupełnia `WORKFLOW.md` (Lenis) i `BUGS.md` (historia błędów).
+Aktualne zachowanie hero i Story opisuje sekcja „Zbliżenie w oko na hero” poniżej. Pozostałe uwagi o „jeden gest = jeden krok” dotyczą wcześniejszego projektu i nie opisują obecnej strony głównej.
 
 ## Zasada
 
@@ -106,17 +106,10 @@ Ten sam mechanizm (`workStage.ts`, bez zmian) prowadzi listę projektów na tele
 
 ## Zbliżenie w oko na hero (`stage/dive.ts`)
 
-Hero (desktop i telefon) ma własny mechanizm, osobny od scen powyżej. Od góry strony do `endY()` (zbliżenie w oko plus wejście pierwszego kroku historii) strona **nie przesuwa się o tyle, o ile przeciągnięto**: pierwszy gest w dół odgrywa całość sam, na zegarze (`DIVE.ms`), w tym samym tempie na każdym urządzeniu. Gest w górę odgrywa to samo do tyłu, do samej góry. Zrobiono to prostym `gsap.to` po obiekcie `proxy.y`, który co klatkę ustawia pozycję strony (`setScrollY`) i woła `ScrollTrigger.update()`. Zegar startuje od razu po preloaderze (czeka tylko preloader, nie otwarcie hero), a zaczyna się od pierwszego ruchu palca (`DIVE.swipePx` = 6 px) lub pierwszego zdarzenia kółka.
+Na telefonie i tablecie hero oraz Story podążają za zwykłym przewijaniem Lenisa: ruch palca ma stały mnożnik 1:1, a po puszczeniu działa ta sama bezwładność co na pozostałej części strony. Hero nie przejmuje gestu, a Story nie przewija automatycznie do najbliższego kroku. Animacje pozostają powiązane z pozycją scrolla.
 
-**Tempo należy do użytkownika, nic nie blokuje.** Zbliżenie ma spokojne tempo własne (`DIVE.ms`, krzywa `sine.inOut`). Jeśli użytkownik skroluje dalej w tę samą stronę *w trakcie*, tempo rośnie z siłą skrolu (`push(k)` ustawia `tween.timeScale` do `DIVE.hurry` razy; na telefonie k to prędkość palca w px/ms, na kółku `|deltaY| / 100`), a gdy wejście ustaje, tempo łagodnie wraca do spokojnego (`settle` na tickerze GSAP, bez zatrzymania). Delikatny skrol zostawia je spokojne, mocny flick robi je szybkie. Gest w przeciwną stronę odwraca zbliżenie od razu, bez czekania na koniec. Klawisze: nowe naciśnięcie (nie `repeat`) przyspiesza na maksa.
+Na desktopie z myszą hero nadal używa `stage/dive.ts`: pierwszy gest odgrywa zbliżenie i wejście Story na zegarze (`DIVE.ms`), a kolejne gesty mogą je przyspieszyć lub odwrócić. Wygładzanie scruba jest wyłączane na czas tego przejazdu i przywracane po jego zakończeniu.
 
-**Po zakończeniu strona jest znów palca / kółka od razu.** Dwie rzeczy trzymały wcześniej blokadę za długo:
-- *Dotyk:* przy palcu trzymanym przez całe zbliżenie `touchmove` był połykany (`preventDefault` + `stopPropagation`) aż do puszczenia palca. Teraz, gdy zegar się skończy, a palec jest dalej na ekranie, `onTouchMove` zwalnia blokadę. Lenis nie widział ruchów palca z tego czasu, więc dostaje **sztuczny `touchstart` w miejscu palca** (`new TouchEvent` + `new Touch`), inaczej pierwszy ruch byłby skokiem o cały dystans od pierwotnego dotknięcia.
-- *Kółko i trackpad:* `swallowing` (ogon gestu, który uruchomił zbliżenie) kończył się dopiero po pauzie >160 ms. Teraz `onComplete` zeruje go natychmiast.
-
-Podczas zbliżenia **wygładzanie scruba jest zdjęte** (`instant(true)`: `scrubDuration(true)` na wszystkich triggerach z `scrub` liczbowym) i przywracane na końcu, bo inaczej opóźnienie 0,7–1 s między gestem a obrazem wyglądałoby jak lag. Pozycja strony jest ruszana bezpośrednio (`setScrollY`), a nie `lenis.scrollTo` na każdą klatkę: każde wywołanie wysyła `scrollend`, router zapisuje wtedy pozycję do historii, a przeglądarka po 100 zapisach w 10 s odmawia (zbliżenie się psuło). Lenis dostaje jedno `scrollTo(..., immediate)` na początku (żeby jego inercja nie ciągnęła strony wstecz) i jedno na końcu. **Lenisa nie zatrzymywać** na czas zbliżenia: zatrzymany ustawia `overflow: clip` i strony nie da się ruszyć z kodu.
-
-Przewijanie wstecz z następnej sekcji (`onPageScroll`): gdy strona wjedzie w zakres zbliżenia w górę, a ostatnie wejście szło w górę (`lastUp`, do 2,5 s po palcu, bo inercja flicka trwa długo), zbliżenie jest cofane do góry tak, jakby gest był zrobiony w nim. Przeciąganie paska przewijania, linki i skoki kotwic zostają w spokoju.
 
 ## Pułapki (nie wracać do tego)
 

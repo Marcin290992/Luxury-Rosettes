@@ -1,7 +1,7 @@
 import Lenis from 'lenis';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { SMOOTH_WHEEL, SMOOTH_TOUCH, SMOOTH_TOUCH_COAST_MAX, SMOOTH_TOUCH_COAST_TAU, SMOOTH_TOUCH_GAIN, SMOOTH_TOUCH_GAIN_AFTER_EXPAND } from './settings';
+import { SMOOTH_WHEEL, SMOOTH_TOUCH, SMOOTH_TOUCH_COAST_MAX, SMOOTH_TOUCH_COAST_TAU } from './settings';
 import { scrollBox } from './scroller';
 import { dbg } from './debug-log';
 
@@ -48,16 +48,6 @@ export function initLenis() {
   lenis.on('scroll', ScrollTrigger.update);
   // The coasting after the finger leaves is our own (Lenis's grows as a power of the speed: a medium flick stopped dead, a hard one flew through sections).
   // The release speed is measured here from the last touch moves; the page glides on at that speed, slowing down exponentially (SMOOTH_TOUCH_COAST_TAU), softly capped (tanh).
-  const expand = document.querySelector<HTMLElement>('[data-scroll-expand]');
-  const gainFor = (speed: number) => {
-    const progress = expand && window.innerWidth < 1024
-      ? Math.min(1, Math.max(0, 1 - expand.getBoundingClientRect().top / window.innerHeight))
-      : 0;
-    const base = SMOOTH_TOUCH_GAIN.base + (Math.max(SMOOTH_TOUCH_GAIN.base, SMOOTH_TOUCH_GAIN_AFTER_EXPAND) - SMOOTH_TOUCH_GAIN.base) * progress;
-    return Math.min(SMOOTH_TOUCH_GAIN.max, base + SMOOTH_TOUCH_GAIN.slope * speed);
-  };
-  // Lenis's VirtualScroll keeps its own copy of the multiplier.
-  const touchOptions = (lenis as unknown as { virtualScroll: { options: { touchMultiplier: number } } }).virtualScroll.options;
   const touchTarget = box ?? window;
   let trail: Array<[number, number]> = []; // [time ms, finger y]
   const onTouchMove = (e: Event) => {
@@ -66,17 +56,9 @@ export function initLenis() {
     const now = performance.now();
     trail.push([now, t.clientY]);
     while (trail.length > 2 && now - trail[0][0] > 100) trail.shift();
-    // the gain follows the finger's speed over its last ~60 ms (Lenis reads it for the next move)
-    if (lenis && !native) {
-      const a = trail.find((r) => now - r[0] <= 60) ?? trail[0];
-      const dtv = now - a[0];
-      const speed = dtv > 4 ? Math.abs(t.clientY - a[1]) / dtv : 0;
-      touchOptions.touchMultiplier = gainFor(speed);
-    }
   };
   const onTouchStart = () => {
     trail = [];
-    if (!native) touchOptions.touchMultiplier = gainFor(0);
   };
   const onTouchEnd = () => {
     const l = lenis;
@@ -87,8 +69,7 @@ export function initLenis() {
     const dt = last[0] - first[0];
     // the finger had already stopped (or there is too little to measure): no coasting
     const v = dt > 8 && performance.now() - last[0] < 80 ? (first[1] - last[1]) / dt : 0; // px/ms, positive = the page goes down
-    // the page's own speed at this moment (px/ms): the finger's, times the gain it was moving the page with
-    const vPage = v * gainFor(Math.abs(v));
+    const vPage = v * SMOOTH_TOUCH.touchMultiplier;
     // exponential slowing: position approaches its target as 1 - exp(-t / TAU), starting at exactly vPage (distance = vPage x TAU); Lenis's lerp is 1 / (60 x TAU)
     const coast = SMOOTH_TOUCH_COAST_MAX * Math.tanh((vPage * SMOOTH_TOUCH_COAST_TAU) / SMOOTH_TOUCH_COAST_MAX);
     l.scrollTo(l.animatedScroll + coast, { lerp: 1 / (60 * (SMOOTH_TOUCH_COAST_TAU / 1000)), force: true, programmatic: false });

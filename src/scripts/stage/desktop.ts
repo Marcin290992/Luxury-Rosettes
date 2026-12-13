@@ -4,7 +4,6 @@ import { bigShapes, smallShapes } from './shapes';
 import { splitWords, wordDelays } from './text';
 import { readEye, originOf } from './eye';
 import { initDive } from './dive';
-import { innerScroll } from '../scroller';
 import {
   PX_PER_SEC, ZOOM, WASH, WASH_END, INTRO, FIRST_STEP, STEP_GAP, HOLD_END,
   STAGE_DESKTOP as S, STEP_DESKTOP as STEP, BOXES_DESKTOP, MEDIA, CLIP, WORD_HIDDEN, RISE, ZOOM_IN, LAYER_ZOOM_IN,
@@ -226,7 +225,7 @@ function build(stage: HTMLElement, story: HTMLElement) {
       .fromTo('.stage-dim', { opacity: 0 }, { opacity: S.coverParallax.dim, ease: 'none' }, 0);
   }
 
-  const stopDive = innerScroll() ? () => {} : initDive(() => FIRST_STEP * PX_PER_SEC);
+  const stopDive = initDive(() => FIRST_STEP * PX_PER_SEC); // one gesture plays the dive AND the entrance of the first step (never stops on the empty cream screen)
   return () => {
     stopDive();
     ScrollTrigger.removeEventListener('refreshInit', onRefreshInit);

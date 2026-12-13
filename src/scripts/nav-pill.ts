@@ -145,7 +145,7 @@
     let go = 0;
     const leave = (href: string, link: HTMLElement) => {
       if (link === logo && window.matchMedia('(max-width: 1023px)').matches) {
-        document.documentElement.classList.add('logo-pending');
+        document.documentElement.classList.add('logo-transition');
       }
       // everything that is still animating in the menu (the letters of a hover, the links coming in one after another) finishes at once, in
       // its final state, so that the picture of the old page is never taken with a half-done animation; the chosen link shows its finished hover
@@ -157,7 +157,7 @@
       giveUp = window.setTimeout(() => {
         nav.classList.remove('leaving');
         link.classList.remove('chosen');
-        document.documentElement.classList.remove('logo-pending');
+        document.documentElement.classList.remove('logo-transition');
         setOpen(false);
       }, 6000);
       // a touch screen has no hover to have been seen: the chosen link plays it now (the letters slide up, the gold copy comes in), and the page

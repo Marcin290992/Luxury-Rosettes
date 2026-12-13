@@ -158,7 +158,12 @@ const jsonLd = [business, ...schema];
   };
   const idle = (window as unknown as { requestIdleCallback?: (f: () => void) => void }).requestIdleCallback;
   const later = () => (idle ? idle(warm) : setTimeout(warm, 1500));
-  document.addEventListener('astro:page-load', later);
+  // The home page is the logo's target, and the logo is on every page: it is fetched at once, not when the browser is idle (Safari has no
+  // requestIdleCallback, so that meant 1.5 s), so a tap on the logo starts the transition without waiting for the network.
+  document.addEventListener('astro:page-load', () => {
+    if (location.pathname !== '/') prefetch('/', { ignoreSlowConnection: true });
+    later();
+  });
 
   initDebug(); // only does anything when the page is opened with ?debug=1
   setupScrollRestore(); // going back returns to the section the reader left; any other way in opens a page at its top
@@ -409,14 +414,6 @@ const jsonLd = [business, ...schema];
   }
   ::view-transition-new(root) {
     animation: 1300ms linear both vt-in;
-  }
-  @media (max-width: 1023px) {
-    html.logo-transition::view-transition-old(root) {
-      animation-duration: 520ms;
-    }
-    html.logo-transition::view-transition-new(root) {
-      animation-duration: 750ms;
-    }
   }
   /* the dimming is opacity over the dark frame behind the pages (a filter on two page-sized pictures would be heavy on a phone) */
   @keyframes vt-out {

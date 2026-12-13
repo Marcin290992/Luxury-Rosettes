@@ -115,6 +115,7 @@
       // (closed to nothing: a photo that has only just entered at the bottom of the screen must not show even a sliver)
       const SLIT = 'inset(0% 50% 0% 50%)';
       const scenes = gsap.utils.toArray<HTMLElement>('.why-scene', section);
+      const grownPaths: SVGPathElement[] = [];
       scenes.forEach((scene) => {
         const spot = scene.querySelector<HTMLElement>('.why-spot')!;
         const fig = scene.querySelector<HTMLElement>('.why-fig')!;
@@ -141,7 +142,9 @@
         const shape = scene.querySelector<HTMLElement>('.why-shape')!;
         const clipPath = document.querySelector<SVGPathElement>(`#${shape.dataset.clip} path`);
         const ringPath = scene.querySelector<SVGPathElement>('.why-ring path');
-        const grow = { p: 0 };
+        if (clipPath) grownPaths.push(clipPath);
+        if (ringPath) grownPaths.push(ringPath);
+        const grow = { p: scene === firstScene ? 1 : 0 };
         const applyGrow = () => {
           const sx = (K.startWidth + (100 - K.startWidth) * grow.p) / 100;
           const sy = (K.startHeight + (100 - K.startHeight) * grow.p) / 100;
@@ -153,14 +156,13 @@
 
         if (scene === firstScene) {
           // on the pinned stage: it opens in place, after the heading, as part of the main timeline
-          // it lives on the pinned stage from the first moment of the chapter, so it is hidden until its turn (a small spot would hang over the
-          // chapter's photo and the word); the timeline shows it at the label, and hides it again when scrolled back past it
-          gsap.set(fig, { autoAlpha: 0 });
+          // Scaling the figure itself keeps the entrance smooth even where animated SVG clip paths are not repainted reliably.
+          gsap.set(fig, { autoAlpha: 0, scale: 0.06, transformOrigin: '50% 50%' });
+          gsap.set(ring, { scale: 0.06, transformOrigin: '50% 50%' });
           tl.addLabel('photo');
-          tl.to(fig, { autoAlpha: 1, duration: 0.01 }, 'photo');
-          tl.fromTo(grow, { p: 0 }, { p: 1, duration: 1.4, ease: 'power2.inOut', immediateRender: false, onUpdate: applyGrow }, 'photo');
+          tl.to(fig, { autoAlpha: 1, scale: 1, duration: 1.6, ease: 'power2.inOut' }, 'photo');
           tl.fromTo(pic, { scale: 1.3 * K.mediaZoom, yPercent: -6 }, { scale: 1.1, yPercent: 3, duration: 1.8, ease: 'power2.out', immediateRender: false }, 'photo');
-          tl.to(ring, { autoAlpha: 1, duration: 1, ease: 'power2.out' }, 'photo+=0.6');
+          tl.to(ring, { autoAlpha: 1, scale: 1, duration: 1.6, ease: 'power2.inOut' }, 'photo');
           tl.to(words, { yPercent: 0, duration: 1, stagger: 0.05, ease: 'power3.out' }, 'photo+=0.7');
           tl.to(line, { clipPath: OPEN, duration: 1, ease: 'power3.inOut' }, 'photo+=1.4');
           tl.to(by, { autoAlpha: 1, y: 0, duration: 0.8, ease: 'power2.out' }, 'photo+=1.6');
@@ -239,6 +241,7 @@
       return () => {
         if (firstScene) more0.prepend(firstScene);
         more0.prepend(copy);
+        grownPaths.forEach((path) => path.removeAttribute('transform'));
         ScrollTrigger.removeEventListener('refresh', place);
         delete section.dataset.live;
       };

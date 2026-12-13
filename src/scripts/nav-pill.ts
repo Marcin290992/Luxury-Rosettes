@@ -19,6 +19,9 @@
     const logo = nav.querySelector<HTMLElement>('.nav-logo')!;
     const header = nav.querySelector<HTMLElement>('.nav-header')!;
 
+    // The logo is always available, even when the menu has never been opened.
+    if (location.pathname !== '/') prefetch('/', { ignoreSlowConnection: true });
+
     // The glass layer (see .nav-glass) is as tall as the open pill and only revealed down to the pill's height. The refraction at its edge
     // (Chromium only, see glass-surface.ts) follows the shape that is revealed now: the closed pill or the open one.
     const glass = glassSurface(nav.querySelector<HTMLElement>('.nav-glass')!);
@@ -141,6 +144,9 @@
     let giveUp = 0;
     let go = 0;
     const leave = (href: string, link: HTMLElement) => {
+      if (link === logo && window.matchMedia('(max-width: 1023px)').matches) {
+        document.documentElement.classList.add('logo-transition');
+      }
       // everything that is still animating in the menu (the letters of a hover, the links coming in one after another) finishes at once, in
       // its final state, so that the picture of the old page is never taken with a half-done animation; the chosen link shows its finished hover
       nav.classList.add('leaving');
@@ -151,12 +157,14 @@
       giveUp = window.setTimeout(() => {
         nav.classList.remove('leaving');
         link.classList.remove('chosen');
+        document.documentElement.classList.remove('logo-transition');
         setOpen(false);
       }, 6000);
       // a touch screen has no hover to have been seen: the chosen link plays it now (the letters slide up, the gold copy comes in), and the page
       // transition starts when it has finished. With a mouse the hover has been on the link already, so the transition starts at once.
       const plays = !window.matchMedia('(hover: hover)').matches && link.querySelector('.nav-char');
-      go = window.setTimeout(() => navigate(href), plays ? TAP_MS : 0);
+      if (plays) go = window.setTimeout(() => navigate(href), TAP_MS);
+      else void navigate(href);
     };
     const onLinkClick = (e: MouseEvent) => {
       const link = (e.target as Element).closest('a'); // a click on an icon inside a link counts as the link
@@ -204,6 +212,7 @@
       if (u.origin === location.origin && u.pathname !== location.pathname) prefetch(u.pathname + u.search, { ignoreSlowConnection: true });
     };
     panel.addEventListener('pointerdown', onLinkDown);
+    logo.addEventListener('pointerdown', onLinkDown);
     logo.addEventListener('click', onLinkClick);
     nav.addEventListener('click', onNavClick);
     const offScroll = onPageScroll(onScroll);
@@ -217,6 +226,7 @@
       document.removeEventListener('keydown', onKeydown);
       panel.removeEventListener('click', onLinkClick);
       panel.removeEventListener('pointerdown', onLinkDown);
+      logo.removeEventListener('pointerdown', onLinkDown);
       logo.removeEventListener('click', onLinkClick);
       window.clearTimeout(rollTimer);
       window.clearTimeout(giveUp);

@@ -169,10 +169,18 @@ const jsonLd = [business, ...schema];
   if (typeof document.startViewTransition === 'function') {
     const start = document.startViewTransition.bind(document);
     document.startViewTransition = ((callback?: () => void | Promise<void>) => {
+      const logoTransition = document.documentElement.classList.contains('logo-transition');
       const transition = start(async () => {
         await callback?.();
+        if (logoTransition) document.documentElement.classList.add('logo-transition');
         settleLayout();
       });
+      if (logoTransition) {
+        void transition.finished.then(
+          () => document.documentElement.classList.remove('logo-transition'),
+          () => document.documentElement.classList.remove('logo-transition'),
+        );
+      }
       // pages with an intro (the gallery's) wait for this before they start it: see transitionDone() in scripts/lifecycle.ts
       (window as unknown as { __lrVT?: Promise<unknown> }).__lrVT = Promise.race([
         transition.ready.then(() => new Promise((r) => setTimeout(r, matchMedia('(prefers-reduced-motion: reduce)').matches ? 150 : 760))), // the new page stands in place at 0.87 s of 1.3: only its last growing is left
@@ -401,6 +409,14 @@ const jsonLd = [business, ...schema];
   }
   ::view-transition-new(root) {
     animation: 1300ms linear both vt-in;
+  }
+  @media (max-width: 1023px) {
+    html.logo-transition::view-transition-old(root) {
+      animation-duration: 520ms;
+    }
+    html.logo-transition::view-transition-new(root) {
+      animation-duration: 750ms;
+    }
   }
   /* the dimming is opacity over the dark frame behind the pages (a filter on two page-sized pictures would be heavy on a phone) */
   @keyframes vt-out {

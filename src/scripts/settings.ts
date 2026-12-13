@@ -44,7 +44,7 @@ export const SMOOTH_TOUCH = { syncTouch: true, syncTouchLerp: tune('lerp', 0.17)
 // "Premium" feel: how much the page moves for a given finger movement depends on how fast the finger goes. A slow or normal swipe moves the page LESS than the finger
 // (heavy, in control); a fast one moves it MORE (it flies only when the user is fast). gain = base + slope * (finger speed in px/ms), at most max.
 export const SMOOTH_TOUCH_GAIN = { base: tune('gain', 0.68), slope: tune('gainslope', 0.08), max: 1.05 }; // the whole page has the hero dive's calm pace (about 200-350 px/s)
-export const SMOOTH_TOUCH_GAIN_AFTER_EXPAND = 0.9; // lighter touch from the home page's expanding photo onward
+export const SMOOTH_TOUCH_GAIN_AFTER_EXPAND = 0.98; // lighter touch from the home page's expanding photo onward
 // After the finger leaves, the page keeps going at the speed it had and slows down EXPONENTIALLY, like a real fling (friction): its speed falls by 63% every TAU ms
 // (so it has gone almost everywhere after ~4-5 TAU). A longer TAU = a longer, smoother glide. The distance it covers is (speed x TAU), softly capped at COAST_MAX.
 export const SMOOTH_TOUCH_COAST_TAU = tune('tau', 150); // ms
@@ -238,9 +238,9 @@ export const CATS = {
   },
 };
 export const CATS_PHONE = {
-  screensPerCat: 1.15, // screens of swiping per cat: a calm, deliberate pace on a phone
+  screensPerCat: 0.95, // screens of swiping per cat: easier to move through while keeping the photos legible
   endHold: 0.5, // screens of swiping the last cat rests for, so the page cannot be flung past it
-  scrub: 0.8, // a little catch-up keeps the row and its photos smooth without pulling against the finger
+  scrub: 0.65, // a little catch-up keeps the row and its photos smooth without pulling against the finger
   photoScale: 1.12, // the photos are simply there (no mask, no zoom)
   drift: 5, // % the photo drifts against its card
   driftSpan: 2, // in screens

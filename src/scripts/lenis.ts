@@ -1,7 +1,7 @@
 import Lenis from 'lenis';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { SMOOTH_WHEEL, SMOOTH_TOUCH, SMOOTH_TOUCH_COAST_MAX, SMOOTH_TOUCH_COAST_TAU, SMOOTH_TOUCH_GAIN } from './settings';
+import { SMOOTH_WHEEL, SMOOTH_TOUCH, SMOOTH_TOUCH_COAST_MAX, SMOOTH_TOUCH_COAST_TAU, SMOOTH_TOUCH_GAIN, SMOOTH_TOUCH_GAIN_AFTER_EXPAND } from './settings';
 import { scrollBox } from './scroller';
 import { dbg } from './debug-log';
 
@@ -48,7 +48,16 @@ export function initLenis() {
   lenis.on('scroll', ScrollTrigger.update);
   // The coasting after the finger leaves is our own (Lenis's grows as a power of the speed: a medium flick stopped dead, a hard one flew through sections).
   // The release speed is measured here from the last touch moves; the page glides on at that speed, slowing down exponentially (SMOOTH_TOUCH_COAST_TAU), softly capped (tanh).
-  const gainFor = (speed: number) => Math.min(SMOOTH_TOUCH_GAIN.max, SMOOTH_TOUCH_GAIN.base + SMOOTH_TOUCH_GAIN.slope * speed);
+  const expand = document.querySelector<HTMLElement>('[data-scroll-expand]');
+  const gainFor = (speed: number) => {
+    const progress = expand && window.innerWidth < 1024
+      ? Math.min(1, Math.max(0, 1 - expand.getBoundingClientRect().top / window.innerHeight))
+      : 0;
+    const base = SMOOTH_TOUCH_GAIN.base + (Math.max(SMOOTH_TOUCH_GAIN.base, SMOOTH_TOUCH_GAIN_AFTER_EXPAND) - SMOOTH_TOUCH_GAIN.base) * progress;
+    return Math.min(SMOOTH_TOUCH_GAIN.max, base + SMOOTH_TOUCH_GAIN.slope * speed);
+  };
+  // Lenis's VirtualScroll keeps its own copy of the multiplier.
+  const touchOptions = (lenis as unknown as { virtualScroll: { options: { touchMultiplier: number } } }).virtualScroll.options;
   const touchTarget = box ?? window;
   let trail: Array<[number, number]> = []; // [time ms, finger y]
   const onTouchMove = (e: Event) => {
@@ -62,11 +71,13 @@ export function initLenis() {
       const a = trail.find((r) => now - r[0] <= 60) ?? trail[0];
       const dtv = now - a[0];
       const speed = dtv > 4 ? Math.abs(t.clientY - a[1]) / dtv : 0;
-      // (Lenis's VirtualScroll keeps its own copy of the options: that is the one read for every touch move)
-      (lenis as unknown as { virtualScroll: { options: { touchMultiplier: number } } }).virtualScroll.options.touchMultiplier = gainFor(speed);
+      touchOptions.touchMultiplier = gainFor(speed);
     }
   };
-  const onTouchStart = () => { trail = []; };
+  const onTouchStart = () => {
+    trail = [];
+    if (!native) touchOptions.touchMultiplier = gainFor(0);
+  };
   const onTouchEnd = () => {
     const l = lenis;
     const last = trail[trail.length - 1];

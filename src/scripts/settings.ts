@@ -113,11 +113,11 @@ export const BOXES_DESKTOP = {
 // ---- story stage on phones -------------------------------------------------------------------------------------------
 export const STAGE_PHONE = {
   scrubHero: 0.7,
-  scrubStory: 0.7, // the animation eases towards the finger: how far you scroll is how far the story goes
+  scrubStory: 0.85, // a short, soft catch-up keeps the photos and words moving like one composed scene
   pinScreens: 1.2, // screens of swiping (was 2: the same sequence over a shorter way, so it comes sooner): the dive takes about the first half, the entrance of the story the rest
   enterAfterZoom: 0, // the story starts at the very moment the screen is fully cream (a gap here was a blank cream screen)
   entranceLength: 1.55, // the hero timeline ends right after the entrance (the last bit of an ease-out is not visible)
-  storyScreens: 2.4, // screens the story stays pinned: its steps follow the scroll (the finger)
+  storyScreens: 4.8, // give each mobile story step room to breathe instead of rushing through the photos and words
   settleIdleMs: 180, // the page has been still this long (and no finger is down): the story glides to the nearest step
   settleSecs: tune('settle', 2.4), // the longest the glide to a step takes
   settleTempo: tune('tempo', 1.0), // seconds per unit of the story's timeline: a step plays at the same tempo whatever the length of the swipe (the hero's dive: ~1.5)
@@ -199,8 +199,8 @@ export const STEP_PHONE: StepTiming = {
   wordsOutStagger: 0.012,
   extrasOut: 0.35,
   hideAt: 0.55,
-  showAt: 0.05,
-  wordsInAt: 0.7,
+  showAt: 0.62,
+  wordsInAt: 0.76,
   wordsIn: 0.8,
   wordsInStagger: 0.03,
   extrasInAt: 1.1,
@@ -237,9 +237,9 @@ export const CATS = {
   },
 };
 export const CATS_PHONE = {
-  screensPerCat: 0.75, // screens of swiping per cat
+  screensPerCat: 1.15, // screens of swiping per cat: a calm, deliberate pace on a phone
   endHold: 0.5, // screens of swiping the last cat rests for, so the page cannot be flung past it
-  scrub: 0.6, // the row follows the finger; no snapping, which tugs the scroll while the finger is still moving
+  scrub: 0.8, // a little catch-up keeps the row and its photos smooth without pulling against the finger
   photoScale: 1.12, // the photos are simply there (no mask, no zoom)
   drift: 5, // % the photo drifts against its card
   driftSpan: 2, // in screens

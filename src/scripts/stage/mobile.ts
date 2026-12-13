@@ -160,7 +160,7 @@ function buildStoryMobile(story: HTMLElement, heroTl: gsap.core.Timeline, enterA
       start: () => heroTl.scrollTrigger!.end, // the steps begin where the hero's pin ends
       end: 'bottom bottom', // the sticky story lets go at the bottom of its box
       invalidateOnRefresh: true,
-      scrub: true, // no smoothing of its own: the page position is the picture's position (Lenis is the only smoothing)
+      scrub: S.scrubStory,
     },
   });
   // the progress line is part of the same timeline and fills as the steps change (a number is tweened and written as the clip-path on every update)

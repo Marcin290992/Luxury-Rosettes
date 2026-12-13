@@ -933,9 +933,13 @@ export function initLuxuryBengalGallery(root: HTMLElement): () => void {
     preload.decode().then(apply, apply);
   };
 
-  // the mouse wheel over the opened picture: a picture for every notch (about 90 px of wheel), as many as the person turns, with no end (after the last comes the first)
+  // The wheel over the opened picture changes one photo at a time. Different mice and trackpads emit very different
+  // delta sizes and event rates, so normalize them and keep a short, consistent interval between changes.
+  const WHEEL_STEP = 90;
+  const WHEEL_STEP_INTERVAL = 220;
   let wheelAcc = 0;
   let wheelAt = 0;
+  let lastWheelStepAt = 0;
   const onBoxWheel = (event: WheelEvent) => {
     if (!lightboxOpen) return;
     if ((event.target as Element | null)?.closest('.lg-strip')) return; // over the strip the wheel scrolls the strip itself
@@ -943,21 +947,15 @@ export function initLuxuryBengalGallery(root: HTMLElement): () => void {
     const unit = event.deltaMode === 1 ? 40 : event.deltaMode === 2 ? window.innerHeight : 1;
     const now = performance.now();
     const delta = event.deltaY * unit;
-    let steps = 0;
-    if (Math.abs(delta) >= 60) {
-      // a notch of a wheel: exactly one picture (or one for every 100 px, if the wheel sends bigger steps)
-      steps = Math.sign(delta) * Math.max(1, Math.round(Math.abs(delta) / 100));
-      wheelAcc = 0;
-    } else {
-      // a trackpad's small movements add up (the sum starts again after a pause or a change of direction)
-      if (now - wheelAt > 250 || Math.sign(delta) !== Math.sign(wheelAcc)) wheelAcc = 0;
-      wheelAcc += delta;
-      steps = Math.trunc(wheelAcc / 90);
-      wheelAcc -= steps * 90;
-    }
+    // A pause starts a fresh gesture; reversing direction must never use the previous gesture's remainder.
+    if (now - wheelAt > 250 || (wheelAcc && Math.sign(delta) !== Math.sign(wheelAcc))) wheelAcc = 0;
+    wheelAcc += Math.sign(delta) * Math.min(Math.abs(delta), WHEEL_STEP);
     wheelAt = now;
-    if (!steps) return;
-    jumpTo(navIndex + steps);
+    if (Math.abs(wheelAcc) < WHEEL_STEP || now - lastWheelStepAt < WHEEL_STEP_INTERVAL) return;
+    const direction = Math.sign(wheelAcc);
+    wheelAcc = 0;
+    lastWheelStepAt = now;
+    jumpTo(navIndex + direction);
   };
   box.addEventListener('wheel', onBoxWheel, { passive: false });
   // a vertical swipe over the opened picture does the same on a touch screen

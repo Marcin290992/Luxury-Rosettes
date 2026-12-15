@@ -3,16 +3,19 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { bigShapes, smallShapes } from './shapes';
 import { splitWords, wordDelays } from './text';
 import { readEye, originOf } from './eye';
-import { initDive } from './dive';
 import {
-  PX_PER_SEC, ZOOM, WASH, WASH_END, INTRO, FIRST_STEP, STEP_GAP, HOLD_END,
+  PX_PER_SEC, ZOOM, WASH, WASH_END, INTRO, DIVE_SPEED, FIRST_STEP, STEP_GAP, HOLD_END,
   STAGE_DESKTOP as S, STEP_DESKTOP as STEP, BOXES_DESKTOP, MEDIA, CLIP, WORD_HIDDEN, RISE, ZOOM_IN, LAYER_ZOOM_IN,
   LEAVE, SHAPE_EASE, INSTANT, EYE_FALLBACK,
 } from '../settings';
 
 gsap.registerPlugin(ScrollTrigger);
 
-/** The pinned stage for laptops and wider: hero and story in one scroll-scrubbed timeline. */
+/**
+ * The pinned stage for laptops and wider: hero and story in one scroll-scrubbed timeline, like belgradearbor.rs: nothing takes the scroll over,
+ * everything follows the page (smoothed once, by Lenis). The opening (the dive into the eye, the cream wash and the entrance of step 01) is a
+ * timeline of its own, played DIVE_SPEED times faster than the steps, so it takes under two screens of scrolling.
+ */
 export function initDesktop() {
   const mm = gsap.matchMedia();
   mm.add(MEDIA.laptop, () => {
@@ -134,8 +137,11 @@ function build(stage: HTMLElement, story: HTMLElement) {
     },
   });
 
+  // The opening, in its own units (scaled into the stage timeline below)
+  const head = gsap.timeline({ defaults: { immediateRender: false } });
+
   // 1. Zoom into the eye, then the screen turns cream
-  tl.fromTo(
+  head.fromTo(
     heroImg,
     { scale: 1, xPercent: 0, yPercent: 0, transformOrigin: origin },
     {
@@ -150,36 +156,35 @@ function build(stage: HTMLElement, story: HTMLElement) {
   ).fromTo(fade, { opacity: 0 }, { opacity: 1, duration: WASH_END - WASH, ease: S.washEase }, WASH);
 
   // the opening text and scroll cue leave as soon as the dive begins
-  tl.fromTo('.hero-content', { autoAlpha: 1, y: 0 }, { autoAlpha: 0, y: -RISE.leave, ...LEAVE }, 0);
+  head.fromTo('.hero-content', { autoAlpha: 1, y: 0 }, { autoAlpha: 0, y: -RISE.leave, ...LEAVE }, 0);
 
   // 2. Entrance: masks open, images settle from a slow zoom, heading rises line by line
   const E = S.entrance;
   const wordsAt = INTRO + E.wordsAt;
-  tl.fromTo(bigLayers[0], { clipPath: CLIP.closedX }, { clipPath: CLIP.open, duration: E.bigMask, ease: 'power3.out' }, INTRO)
+  head.fromTo(bigLayers[0], { clipPath: CLIP.closedX }, { clipPath: CLIP.open, duration: E.bigMask, ease: 'power3.out' }, INTRO)
     .fromTo(firstImgs[0], { scale: ZOOM_IN }, { scale: 1, duration: E.bigImg, ease: 'power2.out' }, INTRO)
     .fromTo(smallLayers[0], { clipPath: CLIP.closedY }, { clipPath: CLIP.open, duration: E.smallMask, ease: 'power3.out' }, INTRO + E.smallDelay)
     .fromTo(firstImgs[1], { scale: ZOOM_IN }, { scale: 1, duration: E.smallImg, ease: 'power2.out' }, INTRO + E.smallDelay)
     .fromTo(extras[0][0], { autoAlpha: 0, y: RISE.text }, { autoAlpha: 1, y: 0, duration: E.eyebrowDur }, INTRO + E.eyebrowAt);
   const intro = wordDelays(words[0], E.lineDelay);
   words[0].forEach((w, i) =>
-    tl.fromTo(w, { yPercent: WORD_HIDDEN }, { yPercent: 0, duration: E.wordsDur, ease: 'power3.out' }, wordsAt + intro.delays[i]),
+    head.fromTo(w, { yPercent: WORD_HIDDEN }, { yPercent: 0, duration: E.wordsDur, ease: 'power3.out' }, wordsAt + intro.delays[i]),
   );
-  tl.fromTo(
+  head.fromTo(
     extras[0][1],
     { autoAlpha: 0, y: RISE.text },
     { autoAlpha: 1, y: 0, duration: E.buttonDur, ease: 'power3.out' },
     wordsAt + intro.lines * E.lineDelay + E.buttonAfterWords,
   ).fromTo('.progress', { autoAlpha: 0 }, { autoAlpha: 1, duration: S.progressFade, ease: 'none' }, INTRO + S.progressAt);
 
-  // progress line fills across all steps
-  tl.fromTo(
-    '.fill',
-    { clipPath: CLIP.closedX },
-    { clipPath: CLIP.open, duration: HOLD_END - (INTRO + S.fillAt), ease: 'none' },
-    INTRO + S.fillAt,
-  );
+  tl.add(head.timeScale(DIVE_SPEED), 0);
 
-  // 3. Step transitions 01>02>03: text swaps, photos cross-fade, shapes morph, counter flips
+  // progress line fills across all steps
+  const fillFrom = (INTRO + S.fillAt) / DIVE_SPEED;
+  tl.fromTo('.fill', { clipPath: CLIP.closedX }, { clipPath: CLIP.open, duration: HOLD_END - fillFrom, ease: 'none' }, fillFrom);
+
+  // 3. Step transitions 01>02>03 (scrubbed): text swaps, photos are wiped in by a mask (never two half-faded photos on top of each other),
+  //    shapes morph, counter flips
   for (let i = 0; i < last; i++) {
     const s = FIRST_STEP + i * STEP_GAP;
     const next = i + 1;
@@ -190,11 +195,19 @@ function build(stage: HTMLElement, story: HTMLElement) {
       .fromTo(steps[next], { autoAlpha: 0 }, { autoAlpha: 1, duration: INSTANT }, s + STEP.showAt)
       .fromTo(words[next], { yPercent: WORD_HIDDEN }, { yPercent: 0, duration: STEP.wordsIn, stagger: STEP.wordsInStagger, ease: 'power3.out' }, s + STEP.wordsInAt)
       .fromTo(extras[next], { autoAlpha: 0, y: RISE.text }, { autoAlpha: 1, y: 0, duration: STEP.extrasIn, stagger: STEP.extrasInStagger }, s + STEP.extrasInAt);
-    // photos
+    // photos: the new one is wiped in over the old one from the side the shapes travel towards, settling from a slight zoom; the old one
+    // stays whole underneath, drifting in a little, and is hidden once it is covered
     const arriving = STEP.duration - STEP.layerShorter;
-    [bigLayers, smallLayers].forEach((layers) => {
-      tl.fromTo(layers[i], { autoAlpha: 1 }, { autoAlpha: 0, duration: STEP.layerOut, ease: 'power1.inOut' }, s)
-        .fromTo(layers[next], { autoAlpha: 0, scale: LAYER_ZOOM_IN }, { autoAlpha: 1, scale: 1, duration: arriving, ease: 'power2.out' }, s);
+    const toOddWipe = next % 2 === 1;
+    const wipeFrom = toOddWipe ? CLIP.closedFromRight : CLIP.closedX;
+    [bigLayers, smallLayers].forEach((layers, k) => {
+      const at = s + (k === 0 ? 0 : (STEP.smallWipeDelay ?? 0));
+      const oldImg = layers[i].querySelector('img')!;
+      const newImg = layers[next].querySelector('img')!;
+      tl.fromTo(layers[next], { autoAlpha: 1, clipPath: wipeFrom }, { autoAlpha: 1, clipPath: CLIP.open, duration: arriving, ease: STEP.wipeEase ?? 'power3.inOut' }, at)
+        .fromTo(newImg, { scale: LAYER_ZOOM_IN }, { scale: 1, duration: arriving, ease: 'power2.out' }, at)
+        .fromTo(oldImg, { scale: 1 }, { scale: STEP.oldDrift ?? 1, duration: arriving, ease: 'power1.in' }, at)
+        .fromTo(layers[i], { autoAlpha: 1 }, { autoAlpha: 0, duration: INSTANT }, at + arriving);
     });
     tl.fromTo(bigPath, { attr: { d: bigShapes[i] } }, { attr: { d: bigShapes[next] }, duration: arriving, ease: SHAPE_EASE }, s)
       .fromTo(smallPath, { attr: { d: smallShapes[i] } }, { attr: { d: smallShapes[next] }, duration: arriving, ease: SHAPE_EASE }, s);
@@ -225,9 +238,7 @@ function build(stage: HTMLElement, story: HTMLElement) {
       .fromTo('.stage-dim', { opacity: 0 }, { opacity: S.coverParallax.dim, ease: 'none' }, 0);
   }
 
-  const stopDive = initDive(() => FIRST_STEP * PX_PER_SEC); // one gesture plays the dive AND the entrance of the first step (never stops on the empty cream screen)
   return () => {
-    stopDive();
     ScrollTrigger.removeEventListener('refreshInit', onRefreshInit);
   };
 }

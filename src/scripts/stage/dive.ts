@@ -139,7 +139,11 @@ export function initDive(endY: () => number) {
       if (tween && Math.abs(e.deltaY) >= 0.5) {
         if (Math.sign(e.deltaY) !== heading) {
           if (fresh) take(Math.sign(e.deltaY));
-        } else push(Math.abs(e.deltaY) / 100);
+        } else {
+          // the rest of the gesture that started the dive (a trackpad's glide, a wheel still turning) leaves the pace calm; only a new gesture hurries it
+          if (fresh) swallowing = false;
+          if (!swallowing) push(Math.abs(e.deltaY) / 100);
+        }
       }
       e.preventDefault();
       e.stopPropagation();
@@ -209,8 +213,8 @@ export function initDive(endY: () => number) {
         if (take(dy < 0 ? 1 : -1)) done = true;
         else live = false;
       }
-    } else if (tween && (dy < 0 ? 1 : -1) === heading && Math.abs(dy) > DIVE.swipePx) {
-      push(speed / 1.5); // the finger's speed (px/ms) sets the pace
+    } else if (tween && !done && (dy < 0 ? 1 : -1) === heading && Math.abs(dy) > DIVE.swipePx) {
+      push(speed / 1.5); // a new touch, not the one that started the dive // the finger's speed (px/ms) sets the pace
     }
     if (live && e.cancelable) {
       e.preventDefault();

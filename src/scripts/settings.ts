@@ -14,13 +14,14 @@ export const CLIP = {
   open: 'inset(0% 0% 0% 0%)',
   closedX: 'inset(0% 100% 0% 0%)', // opens from the left towards the right
   closedY: 'inset(100% 0% 0% 0%)', // opens from the bottom upwards
+  closedFromRight: 'inset(0% 0% 0% 100%)', // opens from the right towards the left
 };
 export const WORD_HIDDEN = 115; // yPercent of a heading word waiting below (or gone above) its mask
 export const RISE = { text: 16, block: 24, card: 28, count: 12, leave: 40 }; // px things travel while fading in or out
 export const ZOOM_IN = 1.3; // scale a photo starts at before it settles to 1
 export const LAYER_ZOOM_IN = 1.12; // same, for a layer arriving in a step transition
 export const LEAVE = { duration: 0.9, ease: 'power2.in' }; // the hero's opening text going away
-export const SMOOTH_WHEEL = { duration: 1.6, wheelMultiplier: 0.65 }; // Lenis: how long one wheel notch glides, and how far (shorter and less far = more control; longer = a heavier page)
+export const SMOOTH_WHEEL = { duration: 1.6, wheelMultiplier: 0.65 }; // Lenis on the wheel: how long one notch glides, and how far. Heavy and slow on purpose: the whole page is tuned to it (lerp 0.1 / multiplier 1, like belgradearbor.rs, made every section race)
 // a finger (phones, tablets): Lenis follows the finger with this much lag. Lower = heavier (its default is 0.075); touchMultiplier < 1 = the page moves less than the finger.
 // It used to be as heavy as the wheel (0.05 and 0.8) and felt stiff under a finger: the page lagged behind it and moved less than it. Now it follows the finger
 // closely (a finger wants the page right under it) and keeps only a little softness. For the native feel of the phone's own scrolling: syncTouch: false.
@@ -51,31 +52,35 @@ export const SMOOTH_TOUCH_COAST_TAU = tune('tau', 150); // ms
 export const SMOOTH_TOUCH_COAST_MAX = tune('coastmax', 900); // px: the most the page coasts after the finger leaves, however hard the flick (0 = Lenis's own coasting)
 
 // ---- story stage: the timeline layout shared by the laptop and the phone versions -----------------------------------------
-export const PX_PER_SEC = 520; // higher = the whole sequence is spread over more scrolling (slower)
+export const PX_PER_SEC = 860; // laptops: px of scrolling per timeline unit of the story steps. Like belgradearbor.rs: a step transition takes ~1.5 screens, a whole step with its rest ~2.3 (was 420: transitions in 0.7 of a screen, the photos and words jumped). Higher = slower.
 export const ZOOM = 1.6; // zoom into the eye (was 2.4: it now ends sooner, so less scrolling is spent on it)
 // The hero photo is only 2048 px wide and the dive enlarges it up to 4.5x, so past ~1.5x it is soft and past ~2.5x it shows its pixels: the cream wash
 // must cover it before that. It starts early (the photo is then 1.2x) and is nearly complete when the photo is about 3x (the zoom goes on to its end, unseen, under it).
 // (It used to start at 1.1, when the photo was 4.2x, and finish at 1.6: for 40% of the dive the pixelated photo was in plain view.)
 export const WASH = 0.45; // cream wash starts
 export const WASH_END = 0.95; // cream wash is complete (the zoom itself ends at ZOOM)
-export const INTRO = ZOOM + 0.25; // photos + text enter only once the screen is fully cream, never over the eye, in either direction
-export const FIRST_STEP = 3.4; // when step 01 > 02 starts (moved up with the zoom, so the gap after the entrance stays the same)
-export const STEP_GAP = 2.4; // distance between transitions
+export const INTRO = WASH + 0.45; // laptops: photos + text start entering just before the cream has covered the eye: a small overlap, no empty cream screen (0.3 started too early; ZOOM + 0.25 left ~0.9 units of plain cream)
+export const DIVE_SPEED = 0.9; // laptops: the opening (dive into the eye, wash, entrance of step 01) plays this many times as fast as the steps. Lower = slower dive (1.8 was much too fast: the zoom took ~12 wheel notches; now ~24)
+export const DIVE_END = (INTRO + 1.55) / DIVE_SPEED; // laptops: where the opening ends (entrance of step 01 done), in stage units
+export const STEP_REST = 1.2; // laptops: units of scrolling each step rests, finished, before the next transition (about as long as a transition, like belgradearbor.rs; was 0.8)
+export const FIRST_STEP = DIVE_END + STEP_REST; // when step 01 > 02 starts
+export const STEP_GAP = 1.6 + STEP_REST; // distance between step transitions: the transition (STEP_DUR) + the rest
 export const STEP_DUR = 1.6;
-export const HOLD_END = 8.2; // step 03 stays until here; the last screen of the pin is the next section covering it
+export const HOLD_END = FIRST_STEP + STEP_GAP + STEP_DUR + STEP_REST; // step 03 stays until here; the last screen of the pin is the next section covering it
 
-// ---- the dive into the eye: one gesture plays it ------------------------------------------------------------------------
+// ---- the dive into the eye: one gesture plays it, on a clock ------------------------------------------------------------------------
 export const DIVE = {
   phoneMs: 4900, // phones: the same gesture plays in this many ms
   ms: 4800, // how long the one first gesture takes to play the dive and the entrance of the first step (the same on every device)
   ease: 'sine.inOut', // a soft start and a soft landing, the movement spread evenly over the time (power2.out did most of it in the first third: the zoom was over in about 0.7 s)
-  hurry: 4, // scrolling the same way while the dive plays speeds it up to this many times the calm pace, by how hard the scroll is
+  hurry: 1, // 1 = the dive always plays at its calm pace, whatever the input. Higher = a new gesture the same way speeds it up to this many times
+  // (was 4, then 1.8: every separate wheel notch counted as a new gesture, so the same dive was calm one time and much too fast the next)
   swipePx: 6, // the finger has moved this far in the first direction: the dive starts at once (that first move decides the way)
 };
 
 // ---- story stage on laptops ------------------------------------------------------------------------------------------
 export const STAGE_DESKTOP = {
-  scrub: 1, // how long the animation trails behind the scroll position
+  scrub: true, // follows the page exactly: Lenis already smooths the scroll (was 1: a second, 1 s trail on top, so the stage kept moving after the wheel stopped)
   navHeight: 122, // px reserved at the top for the nav pill
   bottomPad: 28, // px kept free at the bottom
   textShift: 0.51, // share of the width the text and the progress line travel between the even and the odd layout
@@ -171,6 +176,9 @@ export interface StepTiming {
   extrasInStagger: number;
   layerOut: number;
   layerShorter: number; // the incoming layer and the morph run this much shorter than the transition
+  wipeEase?: string; // laptops: how the mask wipes the new photo in
+  smallWipeDelay?: number; // laptops: the small photo's wipe starts this much after the big one's
+  oldDrift?: number; // laptops: the covered photo zooms in this far while it is being wiped over
   countOut: number;
   countIn: number;
   countInAt: number;
@@ -182,14 +190,17 @@ export const STEP_DESKTOP: StepTiming = {
   extrasOut: 0.35,
   hideAt: 0.6,
   showAt: 0.05,
-  wordsInAt: 1,
+  wordsInAt: 0.75, // the new heading starts rising while the photos are halfway across (was 1: half a screen with no words at all)
   wordsIn: 0.9,
   wordsInStagger: 0.04,
-  extrasInAt: 1.5,
+  extrasInAt: 1.15, // (was 1.5)
   extrasIn: 0.8,
   extrasInStagger: 0.1,
   layerOut: 0.9,
   layerShorter: 0.3,
+  wipeEase: 'power3.inOut',
+  smallWipeDelay: 0.15,
+  oldDrift: 1.08,
   countOut: 0.4,
   countIn: 0.5,
   countInAt: 0.2,
@@ -219,7 +230,7 @@ export const INSTANT = 0.01; // a visibility flip: effectively instant, but stil
 // ---- cats row (chapter 4) --------------------------------------------------------------------------------------------
 export const CATS = {
   smooth: 1.2, // scrub lag on laptops: same "cinematic" feel as the stage before it
-  hold: 0.5, // screens of scrolling spent resting on the last cat, so the row doesn't end abruptly
+  hold: 0.3, // (was 0.5) screens of scrolling spent resting on the last cat, so the row doesn't end abruptly
   arrivalExit: { stage: 0.18, dim: 0.7 }, // the photo behind the arriving sheet: share of a screen it drifts up, final dim
   photoDrift: 4.5, // % the photos drift against their card while the row slides
   firstShare: 0.55, // share of the arrival after which the cats already on screen play
@@ -256,7 +267,7 @@ export const CATS_PHONE = {
 // ---- photo corridor --------------------------------------------------------------------------------------------------
 export const CORRIDOR_SPACING = 600; // depth between photos, in px
 export const CORRIDOR_LEAD = 2;
-export const CORRIDOR_PX_PER_STEP = { laptop: 560, phone: 400 }; // page scroll per photo
+export const CORRIDOR_PX_PER_STEP = { laptop: 420, phone: 400 }; // page scroll per photo (laptop was 560: a shorter home page)
 
 // ---- expanding photo -------------------------------------------------------------------------------------------------
 export const EXPAND_PHONE = {
@@ -318,7 +329,7 @@ export const CORRIDOR = {
 // ---- scroll stack (the "Before you decide" steps: cards that arrive over each other) -----------------------------------------
 export const SCROLL_STACK = {
   variant: 'stack' as const, // 'stack' | 'deck' | 'fade' | 'flip' | 'zoom' | 'reveal': 'stack' slides each card up from the bottom over the last ('reveal' opens it in place with a clip-path, which looks like it morphs)
-  scrollLength: 1, // screens of scrolling given to each card
+  scrollLength: 0.7, // screens of scrolling given to each card (was 1: a shorter home page)
   peek: 26, // px a covered card slides up so its edge shows above the next one
   scaleStep: 0.07, // how much a covered card shrinks per step
   blur: 3, // px, covered cards
@@ -342,7 +353,7 @@ export const TILE_REVEAL = {
   overlap: 0.6, // how much of the last flight the zoom overlaps
   zoom: 2.4, // how big the grid grows before the tiles part
   spread: 0.4, // minimum travel of a tile when it steps aside (share of its own size)
-  scrollLength: 2, // screens of scrolling the whole sequence takes
+  scrollLength: 1.5, // screens of scrolling the whole sequence takes (was 2: a shorter home page)
   smooth: 0.18, // seconds the picture takes to catch up with the scroll
   contentGap: 28, // px between the headline and the text under it
 };

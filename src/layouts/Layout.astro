@@ -186,8 +186,8 @@ const jsonLd = [business, ...schema];
           () => document.documentElement.classList.remove('logo-transition'),
         );
       }
-      // the sections below the first screen of the new page are built once the transition is moving (see mount() in scripts/lifecycle.ts)
-      (window as unknown as { __lrReady?: Promise<unknown> }).__lrReady = transition.ready;
+      // the sections below the first screen of the new page are built once the transition has finished (see mount() in scripts/lifecycle.ts)
+      (window as unknown as { __lrReady?: Promise<unknown> }).__lrReady = transition.finished;
       // pages with an intro (the gallery's) wait for this before they start it: see transitionDone() in scripts/lifecycle.ts
       (window as unknown as { __lrVT?: Promise<unknown> }).__lrVT = Promise.race([
         transition.ready.then(() => new Promise((r) => setTimeout(r, matchMedia('(prefers-reduced-motion: reduce)').matches ? 150 : 760))), // the new page stands in place at 0.87 s of 1.3: only its last growing is left
@@ -423,7 +423,9 @@ const jsonLd = [business, ...schema];
       transform: scale(1);
       border-radius: 0;
       opacity: 1;
-      animation-timing-function: cubic-bezier(0.86, 0, 0.07, 1);
+      /* the old page starts shrinking at the tap and lands softly (an in-out quint here stood still for the first ~150 ms: the transition
+         seemed to start late, on a phone most of all) */
+      animation-timing-function: cubic-bezier(0.25, 0.1, 0.15, 1);
     }
     50% {
       transform: scale(0.85);

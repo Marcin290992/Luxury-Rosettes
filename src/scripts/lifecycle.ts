@@ -11,36 +11,50 @@ export function transitionDone(): Promise<unknown> {
   return (window as unknown as { __lrVT?: Promise<unknown> }).__lrVT ?? Promise.resolve();
 }
 
-// `only`: a selector of the element the setup is for; on a page without it the setup is skipped (a swap to another page, e.g. the awards,
-// used to run every component of the home page there and throw)
 // A page transition does not start moving until the new page is built (the browser holds the old picture until then), so on a click
-// through only the sections on the first screen are built before it starts; the rest are built while the pages slide (they are below the
-// screen, so the picture of the new page is the same), then the scroll triggers are sorted and measured again. On a phone this took the
-// start of the transition from ~1 s to a fraction of it. Going back/forward builds everything at once: that page opens at the section
-// the reader left, which must be built before its picture is taken.
+// through only the sections on the first screen are built before it starts; the rest are built right after it has finished, one by one
+// (they are below the screen, so nothing visible changes). Not during it: the transition animates the corners of the pages, which runs on
+// the main thread, and building sections at the same time made it stutter. Then the scroll triggers are sorted and measured again. Going
+// back/forward builds everything at once: that page opens at the section the reader left, which must be built before its picture is taken.
 const W = window as unknown as { __lrReady?: Promise<unknown> };
 let navType = 'push';
 let swapGen = 0;
 let later: Array<() => void> = [];
+let building = false; // from a swap until the sections it put off are built: a page's own scripts that arrive in that time (its first visit) wait too
 document.addEventListener('astro:before-preparation', (e) => {
   navType = (e as Event & { navigationType?: string }).navigationType ?? 'push';
 });
 document.addEventListener('astro:before-swap', () => {
   swapGen++;
   later = [];
+  // The picture of the old page has been taken by now, and the old page is about to be thrown away: hidden first, its teardown (unpinning,
+  // clearing styles) does not make the browser lay out the whole long page again after every step. On a phone this was ~0.3 s of the wait
+  // before a transition from the home page started. (Registered before any component's own teardown, so it runs first.)
+  const root = document.getElementById('scroll-root');
+  if (root) root.style.display = 'none';
 });
 document.addEventListener('astro:after-swap', () => {
   const gen = swapGen;
-  // runs after the other after-swap listeners (registered first, so it queues the flush before any `run` has been queued: fine, the
-  // flush waits for the transition to start anyway)
+  building = true;
+  // registered before the components' own listeners, so this runs before they queue anything: the flush waits for the end of the
+  // transition anyway
   (W.__lrReady ?? Promise.resolve())
     .catch(() => {})
     .then(() => new Promise((r) => setTimeout(r, 0)))
     .then(async () => {
-      if (gen !== swapGen || !later.length) return;
-      const jobs = later;
-      later = [];
-      jobs.forEach((job) => job());
+      if (gen !== swapGen) return;
+      if (!later.length) {
+        building = false;
+        return;
+      }
+      // one section at a time, each in its own task, so the page never freezes for long (a first swipe right after the transition stays smooth)
+      while (later.length) {
+        const job = later.shift()!;
+        job();
+        await new Promise((r) => setTimeout(r, 0));
+        if (gen !== swapGen) return;
+      }
+      building = false;
       const { ScrollTrigger } = await import('gsap/ScrollTrigger');
       if (gen !== swapGen) return;
       ScrollTrigger.sort();
@@ -49,6 +63,8 @@ document.addEventListener('astro:after-swap', () => {
 });
 const belowFirstScreen = (el: Element) => navType !== 'traverse' && el.getBoundingClientRect().top > window.innerHeight;
 
+// `only`: a selector of the element the setup is for; on a page without it the setup is skipped (a swap to another page, e.g. the awards,
+// used to run every component of the home page there and throw)
 export function mount(init: () => Destroy | void, only?: string) {
   let destroy: Destroy | void;
   const run = () => {
@@ -61,7 +77,9 @@ export function mount(init: () => Destroy | void, only?: string) {
     destroy?.();
     destroy = undefined;
   };
-  run();
+  const first = only && building ? document.querySelector(only) : null;
+  if (first && belowFirstScreen(first)) later.push(run);
+  else run();
   document.addEventListener('astro:before-swap', stop);
   document.addEventListener('astro:after-swap', () => {
     const el = only ? document.querySelector(only) : null;

@@ -9,7 +9,7 @@
 
   const BORDERS = 2; // px: the pill's top and bottom border
   const AT_TOP = 40; // px: scrolled less than this counts as the top of the page
-  const TAP_MS = 440; // on a touch screen (no hover) the chosen link plays its hover (see .chosen below) before the page transition starts: a letter's slide plus the longest stagger
+  const TAP_MS = 0; // on a touch screen the transition used to wait for the chosen link to play its hover (440 ms): the start of every page change from the menu felt late on a phone. Now it starts at once, the link shown with its hover finished (.leaving)
 
   mount(() => {
     const nav = document.getElementById('main-nav')!;

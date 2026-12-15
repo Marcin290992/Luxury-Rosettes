@@ -59,7 +59,7 @@ const SHAPES = [spots[1], spots[0], spots[3]];
   import { gsap } from 'gsap';
   import { ScrollTrigger } from 'gsap/ScrollTrigger';
   import { SplitText } from 'gsap/SplitText';
-  import { mount } from '../scripts/lifecycle';
+  import { mount, requestRefresh } from '../scripts/lifecycle';
   import { WORD_HIDDEN } from '../scripts/settings';
 
   gsap.registerPlugin(ScrollTrigger, SplitText);
@@ -128,7 +128,7 @@ const SHAPES = [spots[1], spots[0], spots[3]];
         // the rest of the scrolling (a hold, then the stripes) is empty time at the end of the timeline
         if (wrap) tl.to({}, { duration: tl.duration() * (1 / share - 1) }, '>');
 
-        ScrollTrigger.refresh();
+        requestRefresh(ScrollTrigger);
       });
 
       return () => {

@@ -1,4 +1,5 @@
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { pageSettled } from './lifecycle';
 
 // After a click through to another page (the router swaps the page, there is no real "load" event) ScrollTrigger measures everything while the page is
 // still being built: the images are not in yet, the fonts are not in, the other scenes of the page have not made their pins. Its measures stay stale (a
@@ -13,7 +14,20 @@ export function refreshWhenSettled(): () => void {
     lastScroll = performance.now();
   };
   document.addEventListener('scroll', onScroll, { capture: true, passive: true });
+  // Nothing is measured while the page transition runs or while the sections put off by it are being built (scripts/lifecycle.ts): that
+  // ends with a full measure anyway, and one in the middle is a dropped frame of the transition. A kick in that time waits for the end.
+  let open = false;
+  let waiting = false;
+  let gone = false;
+  pageSettled().then(() => {
+    open = true;
+    if (waiting && !gone) kick();
+  });
   const kick = () => {
+    if (!open) {
+      waiting = true;
+      return;
+    }
     window.clearTimeout(timer);
     timer = window.setTimeout(function run() {
       if (performance.now() - lastScroll < 400) {
@@ -36,6 +50,7 @@ export function refreshWhenSettled(): () => void {
   window.addEventListener('load', kick, { once: true });
 
   return () => {
+    gone = true;
     window.clearTimeout(timer);
     timers.forEach((t) => window.clearTimeout(t));
     pending.forEach((img) => img.removeEventListener('load', kick));

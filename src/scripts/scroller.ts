@@ -27,7 +27,21 @@ if (typeof window !== 'undefined' && innerScroll()) {
     const box = document.querySelector<HTMLElement>(SCROLL_ROOT);
     if (box && box.scrollLeft !== 0) box.scrollLeft = 0;
   };
-  window.addEventListener('scroll', (e) => { if ((e.target as HTMLElement)?.id === 'scroll-root') keepLeft(); }, { passive: true, capture: true });
+  // Not on every scroll event: reading scrollLeft there, right after the scrubs have written their styles, made the browser lay out the whole
+  // page again in the middle of the frame, several times a frame (~140 ms of a single swipe on a slow phone). It is checked at most every
+  // 100 ms, in a task of its own, when the layout is already done.
+  let leftCheck = 0;
+  window.addEventListener(
+    'scroll',
+    (e) => {
+      if ((e.target as HTMLElement)?.id !== 'scroll-root' || leftCheck) return;
+      leftCheck = window.setTimeout(() => {
+        leftCheck = 0;
+        keepLeft();
+      }, 100);
+    },
+    { passive: true, capture: true },
+  );
   document.addEventListener('astro:after-swap', keepLeft);
 
   // ---- resets that nobody sees (phones) ----------------------------------------------------------------------------------------------------------

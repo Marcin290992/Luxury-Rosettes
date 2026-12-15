@@ -19,8 +19,39 @@ export function transitionDone(): Promise<unknown> {
 const W = window as unknown as { __lrReady?: Promise<unknown> };
 let navType = 'push';
 let swapGen = 0;
-let later: Array<() => void> = [];
+type Job = { run: () => void; el: Element };
+let later: Job[] = [];
 let building = false; // from a swap until the sections it put off are built: a page's own scripts that arrive in that time (its first visit) wait too
+let settle: () => void = () => {};
+let settled: Promise<void> = Promise.resolve();
+
+// Resolves once the page that came in is complete: the transition is over, the sections put off are built and everything is measured again
+// (at once on a first load). Whatever measures the page again by itself (refresh-when-settled.ts) waits for this: a measure in the middle of
+// the transition or of the building is a dropped frame, and is done again at the end anyway.
+export function pageSettled(): Promise<void> {
+  return settled;
+}
+
+// A setup that has changed the page's heights asks for the scroll triggers to be measured again through this. While the page is coming in
+// (the transition, then the building of the sections it put off) the measure is done once, at the end, instead of in the middle of it.
+let refreshWanted = false;
+export function requestRefresh(st: { refresh: () => void }) {
+  if (building) refreshWanted = true;
+  else st.refresh();
+}
+
+// The visitor's scroll: a section is built only while nothing scrolls, so that the frames it costs never fall into a moving page.
+let lastInput = -Infinity;
+const onInput = () => {
+  lastInput = performance.now();
+};
+['scroll', 'wheel', 'touchstart', 'touchmove', 'keydown'].forEach((t) =>
+  document.addEventListener(t, onInput, { capture: true, passive: true }),
+);
+const QUIET_MS = 250; // nothing scrolled for this long: the page stands still
+const MAX_WAIT_MS = 2000; // after this the sections are built even under a scroll that never stops
+const NEAR = 1.5; // ...and a section is built at once when it comes this many screens close to the view
+
 document.addEventListener('astro:before-preparation', (e) => {
   navType = (e as Event & { navigationType?: string }).navigationType ?? 'push';
 });
@@ -36,6 +67,19 @@ document.addEventListener('astro:before-swap', () => {
 document.addEventListener('astro:after-swap', () => {
   const gen = swapGen;
   building = true;
+  settled = new Promise<void>((r) => (settle = r));
+  const done = async (measured: boolean) => {
+    building = false;
+    const wanted = refreshWanted && !measured;
+    refreshWanted = false;
+    if (wanted) {
+      const { ScrollTrigger } = await import('gsap/ScrollTrigger');
+      if (gen !== swapGen) return;
+      ScrollTrigger.refresh();
+    }
+    settle();
+  };
+  const frame = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
   // registered before the components' own listeners, so this runs before they queue anything: the flush waits for the end of the
   // transition anyway
   (W.__lrReady ?? Promise.resolve())
@@ -44,21 +88,29 @@ document.addEventListener('astro:after-swap', () => {
     .then(async () => {
       if (gen !== swapGen) return;
       if (!later.length) {
-        building = false;
+        void done(false);
         return;
       }
-      // one section at a time, each in its own task, so the page never freezes for long (a first swipe right after the transition stays smooth)
+      const start = performance.now();
+      // one section at a time, each in its own task after a frame, so the page never freezes for long; and only while nothing scrolls,
+      // unless the section is about to come into view (or the scroll never stops)
       while (later.length) {
-        const job = later.shift()!;
-        job();
-        await new Promise((r) => setTimeout(r, 0));
+        const now = performance.now();
+        const near = later[0].el.getBoundingClientRect().top < window.innerHeight * NEAR;
+        if (!near && now - lastInput < QUIET_MS && now - start < MAX_WAIT_MS) {
+          await new Promise((r) => setTimeout(r, 60));
+          if (gen !== swapGen) return;
+          continue;
+        }
+        later.shift()!.run();
+        await frame();
         if (gen !== swapGen) return;
       }
-      building = false;
       const { ScrollTrigger } = await import('gsap/ScrollTrigger');
       if (gen !== swapGen) return;
       ScrollTrigger.sort();
       ScrollTrigger.refresh();
+      void done(true);
     });
 });
 const belowFirstScreen = (el: Element) => navType !== 'traverse' && el.getBoundingClientRect().top > window.innerHeight;
@@ -78,12 +130,12 @@ export function mount(init: () => Destroy | void, only?: string) {
     destroy = undefined;
   };
   const first = only && building ? document.querySelector(only) : null;
-  if (first && belowFirstScreen(first)) later.push(run);
+  if (first && belowFirstScreen(first)) later.push({ run, el: first });
   else run();
   document.addEventListener('astro:before-swap', stop);
   document.addEventListener('astro:after-swap', () => {
     const el = only ? document.querySelector(only) : null;
-    if (el && belowFirstScreen(el)) later.push(run);
+    if (el && belowFirstScreen(el)) later.push({ run, el });
     else run();
   });
 }
@@ -102,7 +154,7 @@ export function mountLazy(load: (root: HTMLElement) => Promise<(root: HTMLElemen
       destroy = init(root);
       const { ScrollTrigger } = await import('gsap/ScrollTrigger');
       ScrollTrigger.sort();
-      ScrollTrigger.refresh();
+      requestRefresh(ScrollTrigger);
     });
     return () => {
       cancelled = true;

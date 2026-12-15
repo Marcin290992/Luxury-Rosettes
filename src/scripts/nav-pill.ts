@@ -198,7 +198,22 @@
       document.dispatchEvent(new CustomEvent('open-contact-modal'));
     };
     // Stronger glass once the page scrolls (readability over light sections)
-    const onScroll = () => nav.classList.toggle('is-scrolled', getScrollY() > SCROLLED_AT);
+    // The position comes from Lenis (a number it keeps), not from the page: reading the page's scroll on every scroll event, right after the
+    // scenes have written their styles, made the browser lay the whole page out again each time (~150 ms of one swipe on a slow phone).
+    // Once a frame at most, and the class only changes when the state does.
+    let scrolled: boolean | null = null;
+    let queued = 0;
+    const update = () => {
+      queued = 0;
+      const y = getLenis()?.scroll ?? getScrollY();
+      const now = y > SCROLLED_AT;
+      if (now === scrolled) return;
+      scrolled = now;
+      nav.classList.toggle('is-scrolled', now);
+    };
+    const onScroll = () => {
+      if (!queued) queued = requestAnimationFrame(update);
+    };
 
     btn.addEventListener('click', onToggle);
     document.addEventListener('click', onOutsideClick);
@@ -216,7 +231,7 @@
     logo.addEventListener('click', onLinkClick);
     nav.addEventListener('click', onNavClick);
     const offScroll = onPageScroll(onScroll);
-    onScroll();
+    update();
 
     return () => {
       window.removeEventListener('resize', measureOpen);
@@ -234,6 +249,7 @@
       window.clearTimeout(warmTimer);
       nav.removeEventListener('click', onNavClick);
       offScroll();
+      cancelAnimationFrame(queued);
       lockScroll(false);
     };
   });

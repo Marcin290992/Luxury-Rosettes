@@ -25,7 +25,7 @@ const { stripes = 5, pin = 0.6, from = 0 } = Astro.props;
 <script>
   import { ScrollTrigger } from 'gsap/ScrollTrigger';
   import gsap from 'gsap';
-  import { mount } from '../scripts/lifecycle';
+  import { mount, requestRefresh } from '../scripts/lifecycle';
   import { drawStripes } from '../scripts/stripes';
 
   gsap.registerPlugin(ScrollTrigger);
@@ -51,7 +51,7 @@ const { stripes = 5, pin = 0.6, from = 0 } = Astro.props;
         onUpdate: (self) => draw(self.progress),
         onRefresh: (self) => draw(self.progress),
       });
-      ScrollTrigger.refresh();
+      requestRefresh(ScrollTrigger);
       return () => {
         trigger.kill();
         stripes.forEach((s) => s.removeAttribute('style'));

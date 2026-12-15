@@ -4,11 +4,10 @@ import { bigShapes, smallShapes } from './shapes';
 import { splitWords } from './text';
 import { stickIn, unstick } from './sticky';
 import { readEye, originOf } from './eye';
-import { initDive, isDiving } from './dive';
 import { getLenis } from '../lenis';
 import { getScrollY, onPageScroll } from '../scroller';
 import {
-  ZOOM, WASH, WASH_END, STAGE_PHONE as S, STEP_PHONE as STEP, MEDIA, CLIP, WORD_HIDDEN, RISE, ZOOM_IN, LAYER_ZOOM_IN, LEAVE,
+  ZOOM, WASH, WASH_END, INTRO, STAGE_PHONE as S, STEP_PHONE as STEP, MEDIA, CLIP, WORD_HIDDEN, RISE, ZOOM_IN, LAYER_ZOOM_IN, LEAVE,
   SHAPE_EASE, INSTANT, EYE_FALLBACK,
 } from '../settings';
 
@@ -30,7 +29,7 @@ export function initMobile() {
     const storyEl = document.getElementById('story')!;
     // One pin for the dive AND the story's entrance. The story is pinned in the very same place from the start (hidden under
     // the zoom), so it never travels in from below: the cream wash completes, then its content arrives where it stands.
-    const enterAt = ZOOM + S.enterAfterZoom;
+    const enterAt = INTRO; // as on a laptop: step 01 starts arriving just before the cream has covered the eye (overlap, no empty cream screen)
     const total = enterAt + S.entranceLength;
     const screens = 1 + S.pinScreens;
     const heroBox = stickIn(hero, screens);
@@ -66,11 +65,9 @@ export function initMobile() {
     // matter here, so no waiting for fonts)
     const storyCleanup = buildStoryMobile(storyEl, tl, enterAt, screens);
     document.fonts.ready.then(() => ScrollTrigger.refresh());
-    // one gesture plays the dive and the entrance of the story (the whole pin), so it never stops on the empty cream screen
-    const stopDive = initDive(() => heroBox.offsetHeight - hero.offsetHeight);
+    // as on a laptop: nothing takes the scroll over, the dive follows the finger
 
     return () => {
-      stopDive();
       storyCleanup();
       unstick(hero, heroBox);
       tl.scrollTrigger?.kill();
@@ -178,9 +175,16 @@ function buildStoryMobile(story: HTMLElement, heroTl: gsap.core.Timeline, enterA
       .fromTo(steps[n], { autoAlpha: 0 }, { autoAlpha: 1, duration: INSTANT }, s + STEP.showAt)
       .fromTo(words[n], { yPercent: WORD_HIDDEN }, { yPercent: 0, duration: STEP.wordsIn, stagger: STEP.wordsInStagger, ease: 'power3.out' }, s + STEP.wordsInAt)
       .fromTo(extras[n], { autoAlpha: 0, y: RISE.text }, { autoAlpha: 1, y: 0, duration: STEP.extrasIn, stagger: STEP.extrasInStagger }, s + STEP.extrasInAt);
-    [bigLayers, smallLayers].forEach((layers) => {
-      tl.fromTo(layers[i], { autoAlpha: 1 }, { autoAlpha: 0, duration: STEP.layerOut, ease: 'power1.inOut' }, s)
-        .fromTo(layers[n], { autoAlpha: 0, scale: LAYER_ZOOM_IN }, { autoAlpha: 1, scale: 1, duration: arriving, ease: 'power2.out' }, s);
+    // as on a laptop: the new photo is wiped in over the old one (no double exposure), from alternate sides; the old one drifts in a touch
+    const wipeFrom = n % 2 === 1 ? CLIP.closedFromRight : CLIP.closedX;
+    [bigLayers, smallLayers].forEach((layers, k) => {
+      const at = s + (k === 0 ? 0 : (STEP.smallWipeDelay ?? 0));
+      const oldImg = layers[i].querySelector('img')!;
+      const newImg = layers[n].querySelector('img')!;
+      tl.fromTo(layers[n], { autoAlpha: 1, clipPath: wipeFrom }, { autoAlpha: 1, clipPath: CLIP.open, duration: arriving, ease: STEP.wipeEase ?? 'power3.inOut' }, at)
+        .fromTo(newImg, { scale: LAYER_ZOOM_IN }, { scale: 1, duration: arriving, ease: 'power2.out' }, at)
+        .fromTo(oldImg, { scale: 1 }, { scale: STEP.oldDrift ?? 1, duration: arriving, ease: 'power1.in' }, at)
+        .fromTo(layers[i], { autoAlpha: 1 }, { autoAlpha: 0, duration: INSTANT }, at + arriving);
     });
     tl.fromTo(fillNow, { v: i / last }, { v: n / last, duration: STEP.duration, ease: 'none', onUpdate: paintFill }, s);
     const glide = { duration: STEP.duration, ease: SHAPE_EASE };
@@ -206,15 +210,21 @@ function buildStoryMobile(story: HTMLElement, heroTl: gsap.core.Timeline, enterA
   // curve is the softest of them (it starts only ~1.6x faster than the average speed, a quadratic one 2x)
   const glideEase = (u: number) => Math.sin((u * Math.PI) / 2);
   // Where the page would come to rest `from` (px), and which step that leans to: the way it was going decides (see settleLean)
+  // each step is at rest from the moment it has settled until its next transition begins (the rest is long, as on a laptop): a page stopped
+  // anywhere in there stays put; only a page stopped half-way through a transition glides to one of its two ends
+  const starts = Array.from({ length: last }, (_, k) => S.first + k * S.gap); // transition k > k + 1 begins
   const restFor = (from: number, dir: number) => {
     const st = tl.scrollTrigger!;
     const total = tl.duration();
     const t = ((from - st.start) / (st.end - st.start)) * total;
-    const lo = [...rest].reverse().find((r) => r <= t) ?? 0;
-    const hi = rest.find((r) => r >= t) ?? lo;
+    const yAt = (u: number) => st.start + (u / total) * (st.end - st.start);
+    const k = starts.findIndex((a, j) => t > a && t < rest[j + 1]);
+    if (k < 0) return { t, nearest: t, y: from }; // on a step at rest
+    const lo = starts[k];
+    const hi = rest[k + 1];
     const span = Math.max(1e-6, hi - lo);
-    const nearest = hi === lo ? lo : dir >= 0 ? ((t - lo) / span > S.settleLean ? hi : lo) : ((hi - t) / span > S.settleLean ? lo : hi);
-    return { t, nearest, y: st.start + (nearest / total) * (st.end - st.start) };
+    const nearest = dir >= 0 ? ((t - lo) / span > S.settleLean ? hi : lo) : ((hi - t) / span > S.settleLean ? lo : hi);
+    return { t, nearest, y: yAt(nearest) };
   };
   // `speed` is how fast the page was going (px/s) when the glide begins. The tempo is the story's own (seconds per unit of its timeline), so a step plays at the
   // same pace whatever the swipe; but never slower than the finger was going: a glide that starts slower than the page's own speed is felt as "it slows down".
@@ -250,7 +260,7 @@ function buildStoryMobile(story: HTMLElement, heroTl: gsap.core.Timeline, enterA
     const speed = fingerSpeed();
     const lenis = getLenis();
     const st = tl.scrollTrigger;
-    if (!lenis || !st || isDiving()) return;
+    if (!lenis || !st) return;
     const from = lenis.targetScroll; // where lenis.ts's coasting is taking the page
     if (from <= st.start + 2 || from >= st.end - 2) return;
     const dir = from - lenis.animatedScroll;
@@ -265,7 +275,7 @@ function buildStoryMobile(story: HTMLElement, heroTl: gsap.core.Timeline, enterA
     settleT = window.setTimeout(() => {
       const lenis = getLenis();
       const st = tl.scrollTrigger;
-      if (!lenis || !st || isDiving()) return;
+      if (!lenis || !st) return;
       if (lenis.isTouching || lenis.isScrolling) return armSettle();
       const y = getScrollY();
       if (y <= st.start + 2 || y >= st.end - 2) return;

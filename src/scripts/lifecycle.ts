@@ -13,6 +13,42 @@ export function transitionDone(): Promise<unknown> {
 
 // `only`: a selector of the element the setup is for; on a page without it the setup is skipped (a swap to another page, e.g. the awards,
 // used to run every component of the home page there and throw)
+// A page transition does not start moving until the new page is built (the browser holds the old picture until then), so on a click
+// through only the sections on the first screen are built before it starts; the rest are built while the pages slide (they are below the
+// screen, so the picture of the new page is the same), then the scroll triggers are sorted and measured again. On a phone this took the
+// start of the transition from ~1 s to a fraction of it. Going back/forward builds everything at once: that page opens at the section
+// the reader left, which must be built before its picture is taken.
+const W = window as unknown as { __lrReady?: Promise<unknown> };
+let navType = 'push';
+let swapGen = 0;
+let later: Array<() => void> = [];
+document.addEventListener('astro:before-preparation', (e) => {
+  navType = (e as Event & { navigationType?: string }).navigationType ?? 'push';
+});
+document.addEventListener('astro:before-swap', () => {
+  swapGen++;
+  later = [];
+});
+document.addEventListener('astro:after-swap', () => {
+  const gen = swapGen;
+  // runs after the other after-swap listeners (registered first, so it queues the flush before any `run` has been queued: fine, the
+  // flush waits for the transition to start anyway)
+  (W.__lrReady ?? Promise.resolve())
+    .catch(() => {})
+    .then(() => new Promise((r) => setTimeout(r, 0)))
+    .then(async () => {
+      if (gen !== swapGen || !later.length) return;
+      const jobs = later;
+      later = [];
+      jobs.forEach((job) => job());
+      const { ScrollTrigger } = await import('gsap/ScrollTrigger');
+      if (gen !== swapGen) return;
+      ScrollTrigger.sort();
+      ScrollTrigger.refresh();
+    });
+});
+const belowFirstScreen = (el: Element) => navType !== 'traverse' && el.getBoundingClientRect().top > window.innerHeight;
+
 export function mount(init: () => Destroy | void, only?: string) {
   let destroy: Destroy | void;
   const run = () => {
@@ -27,7 +63,11 @@ export function mount(init: () => Destroy | void, only?: string) {
   };
   run();
   document.addEventListener('astro:before-swap', stop);
-  document.addEventListener('astro:after-swap', run);
+  document.addEventListener('astro:after-swap', () => {
+    const el = only ? document.querySelector(only) : null;
+    if (el && belowFirstScreen(el)) later.push(run);
+    else run();
+  });
 }
 
 // Like mount, for a setup that lives in a heavy module (three.js, ~500 KB): the module is fetched as a separate file, after the page's own

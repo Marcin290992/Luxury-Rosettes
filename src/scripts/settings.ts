@@ -118,12 +118,11 @@ export const BOXES_DESKTOP = {
 
 // ---- story stage on phones -------------------------------------------------------------------------------------------
 export const STAGE_PHONE = {
-  scrubHero: 0.7,
-  scrubStory: 0.85, // a short, soft catch-up keeps the photos and words moving like one composed scene
-  pinScreens: 1.2, // screens of swiping (was 2: the same sequence over a shorter way, so it comes sooner): the dive takes about the first half, the entrance of the story the rest
-  enterAfterZoom: 0, // the story starts at the very moment the screen is fully cream (a gap here was a blank cream screen)
+  scrubHero: true, // as on a laptop: the dive follows the finger exactly, nothing plays on its own (was 0.7 plus a one-gesture auto-dive)
+  scrubStory: true, // as on a laptop: no catch-up lag (was 0.85)
+  pinScreens: 2, // screens of swiping for the dive and the entrance of step 01 (was 1.2 when one gesture played it on its own; now the finger drives it)
   entranceLength: 1.55, // the hero timeline ends right after the entrance (the last bit of an ease-out is not visible)
-  storyScreens: 4.8, // give each mobile story step room to breathe instead of rushing through the photos and words
+  storyScreens: 5.5, // (was 4.8; the gap grew from 1.8 to 2.4) // give each mobile story step room to breathe instead of rushing through the photos and words
   settleIdleMs: 180, // the page has been still this long (and no finger is down): the story glides to the nearest step
   settleSecs: tune('settle', 2.4), // the longest the glide to a step takes
   settleTempo: tune('tempo', 1.0), // seconds per unit of the story's timeline: a step plays at the same tempo whatever the length of the swipe (the hero's dive: ~1.5)
@@ -134,7 +133,7 @@ export const STAGE_PHONE = {
   scaleMax: 5,
   storyZ: 2,
   first: 0.15, // the first transition starts almost at once: no stretch of scrolling where nothing happens
-  gap: 1.8,
+  gap: 2.4, // transition (1.4) + a rest of 1 unit on each step, as on a laptop (was 1.8)
   duration: 1.4,
   settled: 1.9, // after this many time units a step's words and button are all in place
   endPad: 0.15,
@@ -211,8 +210,8 @@ export const STEP_PHONE: StepTiming = {
   wordsOutStagger: 0.012,
   extrasOut: 0.35,
   hideAt: 0.55,
-  showAt: 0.62,
-  wordsInAt: 0.76,
+  showAt: 0.05,
+  wordsInAt: 0.65, // the new words start rising while the photos are still wiping in (was 0.76 with the step shown at 0.62: an empty gap under the photos)
   wordsIn: 0.8,
   wordsInStagger: 0.03,
   extrasInAt: 1.1,
@@ -220,6 +219,9 @@ export const STEP_PHONE: StepTiming = {
   extrasInStagger: 0.1,
   layerOut: 0.8,
   layerShorter: 0.2,
+  wipeEase: 'power3.inOut', // photos: a mask wipe as on a laptop (was an opacity crossfade)
+  smallWipeDelay: 0.15,
+  oldDrift: 1.08,
   countOut: 0.4,
   countIn: 0.5,
   countInAt: 0.2,

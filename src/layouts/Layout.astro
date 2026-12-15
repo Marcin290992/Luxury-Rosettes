@@ -459,6 +459,54 @@ const jsonLd = [business, ...schema];
       opacity: 1;
     }
   }
+  /* Phones: only transform and opacity are animated, which the GPU does by itself (the animated corners had the two full-screen pictures
+     repainted on every frame: on a phone the slide stuttered). The corners are round the whole time instead, which does not show at full
+     size, under the screen's own rounder corners. Desktops keep the animated corners. */
+  @media (hover: none) and (pointer: coarse) and (prefers-reduced-motion: no-preference) {
+    ::view-transition-old(root),
+    ::view-transition-new(root) {
+      border-radius: 28px;
+    }
+    ::view-transition-old(root) {
+      animation-name: vt-out-gpu;
+    }
+    ::view-transition-new(root) {
+      animation-name: vt-in-gpu;
+    }
+  }
+  @keyframes vt-out-gpu {
+    0% {
+      transform: scale(1);
+      opacity: 1;
+      animation-timing-function: cubic-bezier(0.25, 0.1, 0.15, 1);
+    }
+    50% {
+      transform: scale(0.85);
+      opacity: 0.8;
+      animation-timing-function: cubic-bezier(0.86, 0, 0.07, 1);
+    }
+    100% {
+      transform: translateY(-100%) scale(0.85);
+      opacity: 0.45;
+    }
+  }
+  @keyframes vt-in-gpu {
+    0%,
+    33.333% {
+      transform: translateY(100%) scale(0.85);
+      opacity: 0.55;
+      animation-timing-function: cubic-bezier(0.86, 0, 0.07, 1);
+    }
+    66.667% {
+      transform: translateY(0) scale(0.85);
+      opacity: 0.9;
+      animation-timing-function: cubic-bezier(0.86, 0, 0.07, 1);
+    }
+    100% {
+      transform: translateY(0) scale(1);
+      opacity: 1;
+    }
+  }
   @keyframes vt-fade-out {
     to {
       opacity: 0;

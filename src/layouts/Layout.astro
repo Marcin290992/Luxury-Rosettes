@@ -190,7 +190,7 @@ const jsonLd = [business, ...schema];
       (window as unknown as { __lrReady?: Promise<unknown> }).__lrReady = transition.finished;
       // pages with an intro (the gallery's) wait for this before they start it: see transitionDone() in scripts/lifecycle.ts
       (window as unknown as { __lrVT?: Promise<unknown> }).__lrVT = Promise.race([
-        transition.ready.then(() => new Promise((r) => setTimeout(r, matchMedia('(prefers-reduced-motion: reduce)').matches ? 150 : 700))), // the new page is nearly in place at 0.7 s of 1: only its soft landing is left
+        transition.ready.then(() => new Promise((r) => setTimeout(r, matchMedia('(prefers-reduced-motion: reduce)').matches ? 150 : 760))), // the new page stands in place at 0.87 s of 1.3: only its last growing is left
         transition.finished,
       ]).catch(() => {});
       return transition;
@@ -377,12 +377,11 @@ const jsonLd = [business, ...schema];
     display: none;
   }
 
-  /* ---- page transition ----
-     One movement, like a card laid on a stack: the new page rises from below over the old one (1000ms), while the old one sinks back a
-     little (smaller, slower, darker) into the dark frame. The two move at different speeds, which gives the depth. The nav pill has its own
-     layer and stays where it is the whole time (it crossfades into the new page's pill), so the site feels like one place, not page after
-     page. Only transform and opacity are animated, which the GPU does by itself (no stutter while the new page is being set up). With
-     reduced motion it is a short crossfade. */
+  /* ---- page transition (after codegrid's View Transition demo) ----
+     The old page shrinks to 85% and slides up and out (900ms) while it dims; the new one waits below the screen, slides up at 85% and grows to the
+     full screen (1300ms), brightening as it lands. Both are cards with rounded corners while they are small (square again at full size). With
+     reduced motion it is a short crossfade. Only transforms are animated, so it runs on the GPU. The nav pill has no layer of its own: it is part of
+     the page and moves with it. The dark background is the frame seen around the shrunken pages. */
   ::view-transition {
     background: #0d0b09;
   }
@@ -413,49 +412,100 @@ const jsonLd = [business, ...schema];
     }
   }
   ::view-transition-old(root) {
-    animation: 1000ms cubic-bezier(0.33, 0, 0.2, 1) both vt-sink;
+    animation: 900ms linear both vt-out;
   }
   ::view-transition-new(root) {
-    animation: 1000ms cubic-bezier(0.7, 0, 0.15, 1) both vt-rise;
-    box-shadow: 0 -24px 60px rgba(0, 0, 0, 0.45); /* the edge of the page coming over the other one */
+    animation: 1300ms linear both vt-in;
   }
-  /* the old page: it starts moving at the tap (an ease that is under way at once) and settles back */
-  @keyframes vt-sink {
-    from {
+  /* the dimming is opacity over the dark frame behind the pages (a filter on two page-sized pictures would be heavy on a phone) */
+  @keyframes vt-out {
+    0% {
+      transform: scale(1);
+      border-radius: 0;
+      opacity: 1;
+      /* the old page starts shrinking at the tap and lands softly (an in-out quint here stood still for the first ~150 ms: the transition
+         seemed to start late, on a phone most of all) */
+      animation-timing-function: cubic-bezier(0.25, 0.1, 0.15, 1);
+    }
+    50% {
+      transform: scale(0.85);
+      border-radius: 28px;
+      opacity: 0.8;
+      animation-timing-function: cubic-bezier(0.86, 0, 0.07, 1);
+    }
+    100% {
+      transform: translateY(-100%) scale(0.85);
+      border-radius: 28px;
+      opacity: 0.45;
+    }
+  }
+  @keyframes vt-in {
+    0%,
+    33.333% {
+      transform: translateY(100%) scale(0.85);
+      border-radius: 28px;
+      opacity: 0.55;
+      animation-timing-function: cubic-bezier(0.86, 0, 0.07, 1);
+    }
+    66.667% {
+      transform: translateY(0) scale(0.85);
+      border-radius: 28px;
+      opacity: 0.9;
+      animation-timing-function: cubic-bezier(0.86, 0, 0.07, 1);
+    }
+    100% {
+      transform: translateY(0) scale(1);
+      border-radius: 0;
+      opacity: 1;
+    }
+  }
+  /* Phones: only transform and opacity are animated, which the GPU does by itself (the animated corners had the two full-screen pictures
+     repainted on every frame: on a phone the slide stuttered). The corners are round the whole time instead, which does not show at full
+     size, under the screen's own rounder corners. Desktops keep the animated corners. */
+  @media (hover: none) and (pointer: coarse) and (prefers-reduced-motion: no-preference) {
+    ::view-transition-old(root),
+    ::view-transition-new(root) {
+      border-radius: 28px;
+    }
+    ::view-transition-old(root) {
+      animation-name: vt-out-gpu;
+    }
+    ::view-transition-new(root) {
+      animation-name: vt-in-gpu;
+    }
+  }
+  @keyframes vt-out-gpu {
+    0% {
+      transform: scale(1);
+      opacity: 1;
+      animation-timing-function: cubic-bezier(0.25, 0.1, 0.15, 1);
+    }
+    50% {
+      transform: scale(0.85);
+      opacity: 0.8;
+      animation-timing-function: cubic-bezier(0.86, 0, 0.07, 1);
+    }
+    100% {
+      transform: translateY(-100%) scale(0.85);
+      opacity: 0.45;
+    }
+  }
+  @keyframes vt-in-gpu {
+    0%,
+    33.333% {
+      transform: translateY(100%) scale(0.85);
+      opacity: 0.55;
+      animation-timing-function: cubic-bezier(0.86, 0, 0.07, 1);
+    }
+    66.667% {
+      transform: translateY(0) scale(0.85);
+      opacity: 0.9;
+      animation-timing-function: cubic-bezier(0.86, 0, 0.07, 1);
+    }
+    100% {
       transform: translateY(0) scale(1);
       opacity: 1;
     }
-    to {
-      transform: translateY(-14%) scale(0.92);
-      opacity: 0.35; /* the dimming is opacity over the dark frame (a filter on page-sized pictures would be heavy on a phone) */
-    }
-  }
-  /* the new page: from below the screen to its place, fast in the middle and with a long, soft landing */
-  @keyframes vt-rise {
-    from {
-      transform: translateY(100%);
-    }
-    to {
-      transform: translateY(0);
-    }
-  }
-  /* the nav pill: its own layer, it does not move; the old pill fades into the new one (an open menu folds into the pill as it shrinks) */
-  .nav-pill {
-    view-transition-name: nav;
-  }
-  ::view-transition-group(nav) {
-    animation-duration: 700ms;
-    animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
-    overflow: hidden;
-    border-radius: 34px;
-  }
-  ::view-transition-old(nav),
-  ::view-transition-new(nav) {
-    animation-duration: 700ms;
-    animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
-    height: 100%;
-    object-fit: cover;
-    object-position: top;
   }
   @keyframes vt-fade-out {
     to {

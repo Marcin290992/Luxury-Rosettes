@@ -66,8 +66,8 @@ const SHAPES = [spots[1], spots[0], spots[3]];
 
   // ---------- the numbers ----------
   const WORD = { stagger: 0.05, duration: 1.3 }; // the letters of the huge word rising out of their windows (the same as the hero's name)
-  const SPOTS = { pause: 0.25, stagger: 0.45, duration: 1.5 }; // the spots growing from their centres, one after another (`pause`: seconds the finished word stands alone before the first one starts)
-  const ENTRANCE = 0.65; // inside a StripeCover (the section is pinned and scrubbed by the scroll): the share of the scrolling the entrance takes
+  const SPOTS = { after: 0.6, stagger: 0.45, duration: 1.5 }; // the spots growing from their centres, one after another (`after`: the share of the word's arrival done when the first one starts)
+  const ENTRANCE = 0.75; // inside a StripeCover (the section is pinned and scrubbed by the scroll): the share of the scrolling the entrance takes (was 0.65: a still screen before the stripes)
   const FOLLOW = [0.09, 0.06, 0.035]; // how much each photo follows the mouse (front, top, right)
 
   mount(() => {
@@ -112,10 +112,11 @@ const SHAPES = [spots[1], spots[0], spots[3]];
         const touch = matchMedia('(pointer: coarse)').matches;
         // The word starts as the section comes up into the screen (top 65%), not once it has reached the top: until then the screen scrolled
         // through a whole empty dark section.
-        const share = touch ? 0.6 : ENTRANCE; // a touch screen: more empty scrolling at the end, so the finished section can be seen before the stripes
+        const share = touch ? 0.7 : ENTRANCE; // a touch screen: more empty scrolling at the end, so the finished section can be seen before the stripes
         const wrap = root.closest<HTMLElement>('[data-stripe-cover]');
-        // the photos wait until the last letter of the word has landed (and a pause on top), so the word is seen whole first
-        const spotsAt = WORD.duration + (huge.chars.length - 1) * WORD.stagger + SPOTS.pause;
+        // the photos start growing while the last letters are still rising (they used to wait for the whole word and a pause: most of a
+        // screen of the word alone on the dark page)
+        const spotsAt = SPOTS.after * (WORD.duration + (huge.chars.length - 1) * WORD.stagger);
         const tl = gsap
           .timeline({
             defaults: { ease: 'power3.out' },

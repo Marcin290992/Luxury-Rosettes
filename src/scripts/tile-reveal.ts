@@ -38,12 +38,14 @@ export function initTileReveal(root: HTMLElement, o: TileRevealOptions) {
   const mid = (cols - 1) / 2;
   const lengths = Array.from({ length: cols }, (_, c) => Math.floor((count - c + cols - 1) / cols));
   const longest = Math.max(0, ...lengths);
-  const flyEnd = longest > 0 ? 1 + (longest - 1) * o.stagger : 0;
+  const FLY = 0.8; // the flight of one tile (was 1)
+  const flyEnd = longest > 0 ? FLY + (longest - 1) * o.stagger : 0;
   const zoomStart = Math.max(0, flyEnd - o.overlap);
   const splitStart = zoomStart + 0.5;
-  // the headline comes in once the tiles have mostly parted, the text and buttons follow it
-  const headStart = zoomStart + 0.8;
-  const contentStart = headStart + 0.3;
+  // the headline comes in while the tiles are still parting, the text and buttons right after it (it used to wait until they had gone:
+  // a nearly empty screen)
+  const headStart = zoomStart + 0.6;
+  const contentStart = headStart + 0.25;
   const total = Math.max(zoomStart + 1, contentStart + 0.3, 0.001);
   const rows = Math.ceil(count / cols);
   const plan = tiles.map((_, i) => {
@@ -88,7 +90,9 @@ export function initTileReveal(root: HTMLElement, o: TileRevealOptions) {
 
     tiles.forEach((node, i) => {
       const t = plan[i];
-      const fly = inOut(clamp(u - t.start, 0, 1), 1);
+      // ease-out: a tile is on the screen at once and settles into its place (a linear flight showed only edges for the first stretch, a
+      // nearly empty screen right after the stripes)
+      const fly = 1 - Math.pow(1 - clamp((u - t.start) / FLY, 0, 1), 2);
       const flyY = t.dir * flyDistance * (1 - fly);
       const pushX = t.lateral * clearX((t.col - mid) * pitchX) * z;
       const pushY = t.vertical * clearY((t.row - rowMid) * pitchY) * s;

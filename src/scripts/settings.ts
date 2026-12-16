@@ -371,7 +371,7 @@ export const TILE_REVEAL = {
   overlap: 0.6, // how much of the last flight the zoom overlaps
   zoom: 2.4, // how big the grid grows before the tiles part
   spread: 0.4, // minimum travel of a tile when it steps aside (share of its own size)
-  scrollLength: 1.5, // screens of scrolling the whole sequence takes (was 2: a shorter home page)
+  scrollLength: 1.3, // screens of scrolling the whole sequence takes (was 2, then 1.5: a shorter home page)
   smooth: 0.18, // seconds the picture takes to catch up with the scroll
   contentGap: 28, // px between the headline and the text under it
 };

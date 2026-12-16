@@ -89,9 +89,8 @@
       tl.to({}, { duration: 0.4 }); // a beat on the finished word
       tl.addLabel('cover');
       tl.to(cover, { p: 1, duration: 2, onUpdate: () => drawStripes(stripes, cover.p) }, 'cover');
-      // The pinned chapter ends on a full dark screen, and the heading that follows is pulled up into its last stretch (see .why-more: a
-      // negative margin), so there is never an empty dark screen between the stripes and the heading. The stripes must be closed before the
-      // heading's block starts to rise over the stage, so the timeline gets a short tail of the same length in scrolling.
+      // The pinned chapter ends on the heading over the dark stripes, and the scenes that follow are pulled up into its last stretch (see
+      // .why-more: a negative margin), so the first photo is already rising while the heading arrives.
       const more = section.querySelector<HTMLElement>('.why-more')!;
       const pullUp = -parseFloat(getComputedStyle(more).marginTop) || 0;
       const scrollLen = Math.max(1, track.offsetHeight - stage.clientHeight);
@@ -101,8 +100,12 @@
       // two words one after the other, each rising and fading in over a long stretch of scrolling.
       tl.fromTo(eyebrow, { autoAlpha: 0, y: 12 }, { autoAlpha: 1, y: 0, duration: 0.8, ease: 'power2.out', immediateRender: false }, 'cover+=1.7');
       tl.fromTo(headLines, { yPercent: 115, autoAlpha: 0 }, { yPercent: 0, autoAlpha: 1, duration: 1.5, stagger: 0.35, ease: 'power2.out', immediateRender: false }, 'cover+=1.8');
-      tl.to({}, { duration: 0.3 }); // a beat on the finished heading before the first photo rises
-      tl.to({}, { duration: (tl.duration() * share) / (1 - share) });
+      // The first scene rises while the heading is still arriving (it used to wait for a whole beat after it: about a screen of the heading
+      // alone on the dark page). Only the stripes must be closed before the block of scenes comes over the stage, so the timeline gets
+      // just enough tail for that.
+      const closed = (tl.labels.cover ?? 0) + 2;
+      const need = closed / (1 - share);
+      if (need > tl.duration()) tl.to({}, { duration: need - tl.duration() });
 
       // 6. the long scroll. Each scene is a photo cut to the shape of a spot of the coat, beside one trait. The spot grows
       //    from a small spot in the middle of its frame to its full size as the scene arrives (as on the Available kittens page); the spot drifts against the page while it passes

@@ -607,7 +607,7 @@ const colours = [
 
   /* ---- pinned sequence (the script sets data-live) ---- */
   .why[data-live] .why-track {
-    --screens: 5.2; /* how many screens of scrolling the pinned part lasts (was 6.8: a shorter home page) */
+    --screens: 4.5; /* how many screens of scrolling the pinned part lasts (was 6.8, then 5.2: a shorter home page) */
     height: calc(100vh * var(--screens));
     height: calc(100lvh * var(--screens)); /* lvh: constant when the mobile address bar slides away */
     padding: 0;
@@ -705,10 +705,13 @@ const colours = [
     position: relative;
     z-index: 3;
     padding-top: 0;
-    /* the heading (its top padding, its eyebrow and its two lines are added up here) is pulled up into the last screen of the pinned
-       chapter, so it is on screen as the stripes close and no empty dark screen is scrolled through */
-    margin-top: -12vh;
-    margin-top: -12lvh;
+    /* the scenes are pulled up into the last half screen of the pinned chapter: the first photo rises while the heading is still arriving,
+       so no dark screen with the heading alone is scrolled through (was 12vh). The script keeps the stripes closed before this block arrives. */
+    margin-top: -50vh;
+    margin-top: -50lvh;
+    /* the part pulled up lies over the pinned stage, which is dark there (the stripes are closed): it lets the heading on the stage show through */
+    background: linear-gradient(to bottom, transparent 50vh, var(--ink-warm) 50vh);
+    background: linear-gradient(to bottom, transparent 50lvh, var(--ink-warm) 50lvh);
   }
   /* the heading sits on the pinned stage, over the stripes (the script moves it here), at the left, in the middle of the screen */
   .why[data-live] .why-stage > .why-copy {
@@ -743,6 +746,7 @@ const colours = [
     }
     .why[data-live] .why-more {
       margin-top: 0;
+      background: var(--ink-warm);
     }
     .why[data-live] .why-stage > .why-scene {
       position: absolute;

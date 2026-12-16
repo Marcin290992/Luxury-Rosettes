@@ -116,14 +116,17 @@ const SHAPES = [spots[1], spots[0], spots[3]];
         const wrap = root.closest<HTMLElement>('[data-stripe-cover]');
         // the photos start growing while the last letters are still rising (they used to wait for the whole word and a pause: most of a
         // screen of the word alone on the dark page)
-        const spotsAt = SPOTS.after * (WORD.duration + (huge.chars.length - 1) * WORD.stagger);
+        // Phones and tablets: the word is a narrow line at the top and the screen under it is empty, so the photos start even sooner and open
+        // with an ease-out (visibly there at once, then settling), as the first photo of Why Bengals does there
+        const narrow = window.innerWidth < 1024;
+        const spotsAt = (narrow ? 0.25 : SPOTS.after) * (WORD.duration + (huge.chars.length - 1) * WORD.stagger);
         const tl = gsap
           .timeline({
             defaults: { ease: 'power3.out' },
             scrollTrigger: wrap ? { trigger: wrap, start: 'top 65%', end: 'bottom bottom', scrub: touch ? 1.5 : 1.1 } : { trigger, start: 'top 60%', once: true },
           })
           .from(huge.chars, { yPercent: WORD_HIDDEN, ...WORD, ease: 'power3.out' }, 0)
-          .from([2, 1, 3].map((n) => root.querySelector(`#rt-spot-${n} path`)!), { scale: 0, svgOrigin: '0.5 0.5', stagger: SPOTS.stagger, duration: SPOTS.duration, ease: 'power2.inOut' }, spotsAt)
+          .from([2, 1, 3].map((n) => root.querySelector(`#rt-spot-${n} path`)!), { scale: 0, svgOrigin: '0.5 0.5', stagger: SPOTS.stagger, duration: SPOTS.duration, ease: narrow ? 'power3.out' : 'power2.inOut' }, spotsAt)
           .from(text.words, { yPercent: 110, duration: 0.9, stagger: 0.05 }, spotsAt + 1.2)
           .from(root.querySelector('.rt-btn')!, { opacity: 0, y: 20, duration: 0.8 }, spotsAt + 1.8);
         // the rest of the scrolling (a hold, then the stripes) is empty time at the end of the timeline

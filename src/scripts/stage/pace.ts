@@ -148,6 +148,29 @@ export function pacedScroll(
     window.clearTimeout(idle);
     idle = window.setTimeout(settle, DIVE_PACE.settleIdleMs);
   };
+  // A finger (follow 'exact', a phone): when it leaves the screen inside a move, the page does not coast freely (a flick flew through the whole
+  // dive in half a second) but goes in ONE glide to the end of the move the way it was going (or back to its start), at the move's tempo,
+  // starting at the page's own speed so nothing brakes under the finger. (Registered after lenis.ts's own touchend, so this glide replaces its
+  // coasting; before the story's, which then sees the page heading for the end of this pin and leaves it alone.)
+  const onRelease = () => {
+    const lenis = getLenis();
+    if (!lenis) return;
+    const y = lenis.animatedScroll;
+    if (y <= st.start + 1 || y >= st.end - 1) return;
+    const t = timeAt(y);
+    const seg = segments().find((g) => t > g.from && t < g.to);
+    if (!seg) return;
+    const way = lenis.targetScroll - y; // where lenis.ts's coasting was taking it
+    const dir = Math.abs(way) > 2 ? Math.sign(way) : heading;
+    const to = dir > 0 ? seg.to : seg.from;
+    const dist = Math.abs(yAt(to) - y);
+    const secs = Math.max(0.4, (Math.abs(to - t) / (seg.to - seg.from)) * seg.minSecs);
+    const v0 = Math.abs(lenis.velocity) * 60; // px per second
+    const p = Math.min(4, Math.max(1.2, (v0 * secs) / Math.max(1, dist)));
+    lenis.scrollTo(yAt(to), { duration: secs, easing: (u: number) => 1 - Math.pow(1 - u, p) });
+  };
+  if (follow === 'exact') window.addEventListener('touchend', onRelease, { passive: true });
+
   const offScroll = onPageScroll(() => {
     const y = getScrollY();
     if (Math.abs(y - lastY) > 0.5) heading = y > lastY ? 1 : -1;
@@ -158,6 +181,7 @@ export function pacedScroll(
   return {
     st,
     kill: () => {
+      window.removeEventListener('touchend', onRelease);
       offScroll();
       window.clearTimeout(idle);
       gsap.ticker.remove(tick);

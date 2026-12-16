@@ -238,9 +238,12 @@ function buildStoryMobile(story: HTMLElement, heroTl: gsap.core.Timeline, heroEn
     const st = tl.scrollTrigger;
     if (!lenis || !st) return;
     const dist = Math.abs(y - lenis.animatedScroll);
-    const tempoSecs = dist * (tl.duration() / (st.end - st.start)) * S.settleTempo;
-    const matchSecs = speed > 50 ? ((Math.PI / 2) * dist) / speed : Infinity; // a sine-out glide starts at PI/2 times its average speed
-    lenis.scrollTo(y, { duration: Math.min(S.settleSecs, Math.max(0.35, Math.min(tempoSecs, matchSecs))), easing: glideEase });
+    // always the story's own tempo, however hard the flick (it used to shorten to the finger's speed: a flick played a change of step in 0.35 s).
+    // The glide still starts at the finger's speed, so nothing brakes under it: an ease-out whose first slope is that speed, which then slows
+    // down over the rest of the time
+    const secs = Math.min(S.settleSecs, Math.max(0.5, dist * (tl.duration() / (st.end - st.start)) * S.settleTempo));
+    const p = speed > 50 ? Math.min(4, Math.max(1.2, (speed * secs) / Math.max(1, dist))) : 0;
+    lenis.scrollTo(y, { duration: secs, easing: p ? (u: number) => 1 - Math.pow(1 - u, p) : glideEase });
   };
   // the finger has just left: ONE motion from here to the step (the coasting and the settling are the same movement, nothing waits for the page to stop)
   // the finger's own speed (px/s) over its last 100 ms: Lenis has already zeroed its own by the time the finger is up

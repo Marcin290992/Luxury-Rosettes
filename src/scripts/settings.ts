@@ -140,8 +140,8 @@ export const STAGE_PHONE = {
   scaleMin: 2.4,
   scaleMax: 5,
   storyZ: 2,
-  first: 0.15, // the first transition starts almost at once: no stretch of scrolling where nothing happens
-  gap: 2.1, // transition (1.4) + the words and button settling (to 1.9) + a short rest; a page stopped half-way glides to a step anyway (was 2.4)
+  first: 0, // the first change starts right where step 01 is complete (the end of the hero's pin): a swipe either way answers at once (0.15 was a stretch where nothing moved)
+  gap: 1.9, // = settled: a step is complete exactly where the next change begins, no rest between (the page glides to a step and stays there anyway). A rest was a stretch of swiping where nothing answered, the first swipe on a step seemed lost (was 2.1)
   duration: 1.4,
   settled: 1.9, // after this many time units a step's words and button are all in place
   endPad: 0.15,

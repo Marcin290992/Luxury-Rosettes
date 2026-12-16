@@ -274,3 +274,22 @@ Te wartości są dobrze dobrane i nie należy ich ruszać bez powodu. Wszystko j
 **Gdyby wracało:** za ciężko na myszy → `duration` niżej (np. 1,3). Za daleko po jednym kliknięciu → `wheelMultiplier` niżej (0,55). Telefon za ciężki → `syncTouchLerp` wyżej (0,2) albo `syncTouch: false`. Zmiany `wheelMultiplier` zmieniają tempo wszystkich scen spiętych ze scrollem (intro, opowieść, lista nagród), więc po zmianie przejść stronę główną i Awards.
 
 **Galeria na telefonie była cięższa niż reszta strony:** po puszczeniu palca zatrzymywała się natychmiast, a Lenis (`syncTouch`) niesie stronę jeszcze chwilę. Naprawa: `scrollGestures` w `src/scripts/luxurybengal-scroll.ts` liczy prędkość palca i po `touchend` dosyła dodatkowy ruch (`velocity * touchInertia`, max 2500 px), tylko jeśli palec ruszał się w ostatnich 80 ms. Galeria ustawia `touchInertia: 350` w `luxurybengal-gallery.ts` (domyślnie 0, inne użycia bez zmian). Za daleko po machnięciu → 250; za blisko → 500.
+
+## Hero i opowieść na telefonie: brak powrotu do hero, za szybkie tempo, puste przesunięcie na zdjęciu 02
+
+**Objaw (telefon, palec):** z drugiej sekcji (opowieść, kroki 01–03) nie dało się wrócić do hero. Tempo przejść było bardzo szybkie. Na zdjęciu 02 pierwsze przesunięcie palcem nic nie robiło, strona reagowała dopiero na drugie. W emulacji kółkiem (iframe 430 px) tego nie było widać, bo problem robią wybieg palca po puszczeniu i dociąganie.
+
+**Przyczyny:**
+1. **Puste odcinki.** Opowieść zaczynała pierwszą zmianę dopiero po `STAGE_PHONE.first = 0.15`, a między końcem kroku (`settled = 1.9`) a początkiem następnej zmiany (`gap = 2.1`) było 0,2 jednostki postoju (około 120 px strony, około 170 px palca). Strona po dociągnięciu stała na początku takiego postoju, więc pierwsze przesunięcie przewijało pustkę.
+2. **Wolny wybieg w oku.** Po puszczeniu palca w trakcie wjazdu w oko (hero, tryb `exact`) Lenis niósł stronę swoim wybiegiem (`lenis.ts`, do 900 px). Animacja szła 1:1 za stroną, więc machnięcie przelatywało cały wjazd w pół sekundy albo wyrzucało za hero.
+3. **Dociąganie dopasowane do palca.** `glideTo` w opowieści skracało czas do prędkości palca (`matchSecs`), nawet do 0,35 s na całą zmianę kroku.
+4. Powrót w górę lądował na `starts[0] = 0.15`, czyli w pustym odcinku nad końcem hero, i tam się zatrzymywał.
+
+**Poprawka:**
+1. `src/scripts/settings.ts`, `STAGE_PHONE`: `first: 0` (było 0,15) i `gap: 1.9` (było 2,1, teraz równe `settled`). Krok jest pełny dokładnie tam, gdzie zaczyna się następna zmiana, więc każdy ruch palcem od razu coś zmienia. Strona zawsze dociąga do pełnego kroku, więc postój nie jest potrzebny.
+2. `src/scripts/stage/pace.ts`, `onRelease` (tylko `follow === 'exact'`, czyli telefon): na `touchend` w środku ruchu strona robi jeden ruch `lenis.scrollTo` do końca ruchu w kierunku palca (dalej do kroku 01 albo z powrotem na górę hero). Kierunek bierze z `lenis.targetScroll − animatedScroll`. Czas to część `minSecs` (tempo wjazdu, `DIVE_PACE.minSecs` = 3 s), minimum 0,4 s. Krzywa to `1 − (1 − u)^p`, gdzie `p = v0 · czas / dystans` (ograniczone do 1,2–4), więc ruch zaczyna się z prędkością strony pod palcem i nic nie hamuje. Nasłuch jest na `window` i jest dodany po nasłuchu `lenis.ts` (na pudełku), więc jego `scrollTo` zastępuje wybieg. Jest też przed nasłuchem opowieści, która widzi `targetScroll` w hero i nic nie robi. Usuwany w `kill()`.
+3. `src/scripts/stage/mobile.ts`, `glideTo`: czas zawsze z tempa opowieści (`dystans × tl.duration/(st.end − st.start) × settleTempo`, minimum 0,5 s, maksimum `settleSecs`), bez skracania do palca. Przy machnięciu (prędkość > 50 px/s) krzywa to `1 − (1 − u)^p` z `p` dopasowanym do prędkości palca (1,2–4), bez machnięcia zostaje `glideEase`.
+
+Sprawdzone na telefonie przez właściciela: działa. Commit `2373326`.
+
+**Gdyby wracało:** za szybko/za wolno w opowieści → `?tempo=1.3` w adresie (`STAGE_PHONE.settleTempo`). Wjazd w oko → `?divesecs=3.5` (`DIVE_PACE.minSecs`). Znów puste przesunięcie → sprawdzić, czy `gap` nie jest większe niż `settled` i czy `first` jest 0. Nie przywracać `matchSecs` w `glideTo`, bo to on dawał 0,35 s na zmianę kroku.

@@ -104,19 +104,15 @@ Ten sam mechanizm (`workStage.ts`, bez zmian) prowadzi listę projektów na tele
 - **Dół sceny musi schodzić dokładnie do koloru strony** (`--c-bg`, nie do czystej czerni z przezroczystością), inaczej nad sekcją CTA zostaje twarda krawędź zdjęcia.
 - **Nie blurować tekstu na zdjęciu, które się zmienia** (drogie na telefonie): wiersze zmieniają tylko opacity i przesunięcie.
 
-## Zbliżenie w oko na hero (`stage/dive.ts`)
+## Zbliżenie w oko na hero i opowieść (`stage/pace.ts`)
 
-Hero (desktop i telefon) ma własny mechanizm, osobny od scen powyżej. Od góry strony do `endY()` (zbliżenie w oko plus wejście pierwszego kroku historii) strona **nie przesuwa się o tyle, o ile przeciągnięto**: pierwszy gest w dół odgrywa całość sam, na zegarze (`DIVE.ms`), w tym samym tempie na każdym urządzeniu. Gest w górę odgrywa to samo do tyłu, do samej góry. Zrobiono to prostym `gsap.to` po obiekcie `proxy.y`, który co klatkę ustawia pozycję strony (`setScrollY`) i woła `ScrollTrigger.update()`. Zegar startuje od razu po preloaderze (czeka tylko preloader, nie otwarcie hero), a zaczyna się od pierwszego ruchu palca (`DIVE.swipePx` = 6 px) lub pierwszego zdarzenia kółka.
+Wspólny mechanizm desktopu i telefonu to `pacedScroll(tl, trigger, segments, pastEnd, follow)` w `src/scripts/stage/pace.ts`. Wołają go `stage/desktop.ts` (hero i kroki opowieści) i `stage/mobile.ts` (hero). ScrollTrigger ze `scrub: true` prowadzi obiekt pośredni (proxy), a ticker GSAP co klatkę przesuwa prawdziwą oś czasu w jego stronę. Oś jest podzielona na **ruchy** (`Segment = { from, to, minSecs, calm? }`): wjazd w oko i każda zmiana kroku.
 
-**Tempo należy do użytkownika, nic nie blokuje.** Zbliżenie ma spokojne tempo własne (`DIVE.ms`, krzywa `sine.inOut`). Jeśli użytkownik skroluje dalej w tę samą stronę *w trakcie*, tempo rośnie z siłą skrolu (`push(k)` ustawia `tween.timeScale` do `DIVE.hurry` razy; na telefonie k to prędkość palca w px/ms, na kółku `|deltaY| / 100`), a gdy wejście ustaje, tempo łagodnie wraca do spokojnego (`settle` na tickerze GSAP, bez zatrzymania). Delikatny skrol zostawia je spokojne, mocny flick robi je szybkie. Gest w przeciwną stronę odwraca zbliżenie od razu, bez czekania na koniec. Klawisze: nowe naciśnięcie (nie `repeat`) przyspiesza na maksa.
+**Desktop (`follow: 'paced'`):** wewnątrz ruchu prędkość jest ograniczona do `(to − from) / minSecs`. Jeśli strona ucieka dalej niż zakres `calm`, ograniczenie rośnie (`hurry`). Między ruchami oś goni stronę wykładniczo (`catchUpSecs`), ale zatrzymuje się na krawędzi następnego ruchu. Gdy strona stanie w środku ruchu (mała prędkość, bez palca, po `settleIdleMs`), `settle()` dociąga ją `lenis.scrollTo` do końca ruchu w kierunku przewijania. Nigdy nie zostaje pół-zbudowany ekran.
 
-**Po zakończeniu strona jest znów palca / kółka od razu.** Dwie rzeczy trzymały wcześniej blokadę za długo:
-- *Dotyk:* przy palcu trzymanym przez całe zbliżenie `touchmove` był połykany (`preventDefault` + `stopPropagation`) aż do puszczenia palca. Teraz, gdy zegar się skończy, a palec jest dalej na ekranie, `onTouchMove` zwalnia blokadę. Lenis nie widział ruchów palca z tego czasu, więc dostaje **sztuczny `touchstart` w miejscu palca** (`new TouchEvent` + `new Touch`), inaczej pierwszy ruch byłby skokiem o cały dystans od pierwotnego dotknięcia.
-- *Kółko i trackpad:* `swallowing` (ogon gestu, który uruchomił zbliżenie) kończył się dopiero po pauzie >160 ms. Teraz `onComplete` zeruje go natychmiast.
+**Telefon (`follow: 'exact'`):** oko idzie za palcem 1:1, bez ograniczenia prędkości (ograniczenie pod palcem było odczuwane jako pusty scroll). Po puszczeniu palca w środku wjazdu (`onRelease` na `touchend`) strona robi **jeden** ruch `lenis.scrollTo` do końca wjazdu (krok 01) albo z powrotem na górę hero, w tempie wjazdu (`DIVE_PACE.minSecs`). Ruch zaczyna się z prędkością strony pod palcem (krzywa `1 − (1 − u)^p`), więc nie hamuje. Ten nasłuch zastępuje wolny wybieg z `lenis.ts`, bo jest dodany po nim.
 
-Podczas zbliżenia **wygładzanie scruba jest zdjęte** (`instant(true)`: `scrubDuration(true)` na wszystkich triggerach z `scrub` liczbowym) i przywracane na końcu, bo inaczej opóźnienie 0,7–1 s między gestem a obrazem wyglądałoby jak lag. Pozycja strony jest ruszana bezpośrednio (`setScrollY`), a nie `lenis.scrollTo` na każdą klatkę: każde wywołanie wysyła `scrollend`, router zapisuje wtedy pozycję do historii, a przeglądarka po 100 zapisach w 10 s odmawia (zbliżenie się psuło). Lenis dostaje jedno `scrollTo(..., immediate)` na początku (żeby jego inercja nie ciągnęła strony wstecz) i jedno na końcu. **Lenisa nie zatrzymywać** na czas zbliżenia: zatrzymany ustawia `overflow: clip` i strony nie da się ruszyć z kodu.
-
-Przewijanie wstecz z następnej sekcji (`onPageScroll`): gdy strona wjedzie w zakres zbliżenia w górę, a ostatnie wejście szło w górę (`lastUp`, do 2,5 s po palcu, bo inercja flicka trwa długo), zbliżenie jest cofane do góry tak, jakby gest był zrobiony w nim. Przeciąganie paska przewijania, linki i skoki kotwic zostają w spokoju.
+**Opowieść na telefonie** (`buildStoryMobile` w `stage/mobile.ts`) ma własne dociąganie (`glideTo`, `onRelease`, `armSettle`) do pełnych kroków, zawsze w tempie opowieści (`settleTempo`), z krzywą dopasowaną do prędkości palca. Kroki nie mają postoju: `STAGE_PHONE.first = 0` i `gap = settled`, więc każdy ruch palcem od razu coś zmienia. Historia błędów jest w `BUGS.md`, w sekcji „Hero i opowieść na telefonie”.
 
 ## Pułapki (nie wracać do tego)
 
@@ -134,9 +130,10 @@ Przewijanie wstecz z następnej sekcji (`onPageScroll`): gdy strona wjedzie w za
 
 | Chcę | Zmień |
 |---|---|
-| wolniejszy / szybszy start zbliżenia w oko na hero | `DIVE.ms` w `settings.ts` (teraz 4800) |
-| jak mocno użytkownik może przyspieszyć zbliżenie | `DIVE.hurry` (4 = do 4 razy), `settle` w `dive.ts` (jak szybko wraca do spokojnego) |
-| próg palca, od którego startuje zbliżenie | `DIVE.swipePx` |
+| tempo zbliżenia w oko na hero | `DIVE_PACE.minSecs` w `settings.ts` (teraz 3 s, na próbę `?divesecs=3.5`) |
+| jak mocno szybki scroll przyspiesza ruch (desktop) | `DIVE_PACE.hurry` |
+| tempo zmiany kroku opowieści (desktop) | `STEP_PACE.minSecs` (1,8 s, `?stepsecs=`) |
+| tempo dociągania kroków opowieści (telefon) | `STAGE_PHONE.settleTempo` (`?tempo=1.3`) |
 | wolniejszy / szybszy krok hero ↔ manifest | `CFG.tempo` w `introStage.ts` |
 | mocniejsze / słabsze nakładanie kroków | `CFG.overlap` |
 | czas wypełniania manifestu | `CFG.fillTime` |

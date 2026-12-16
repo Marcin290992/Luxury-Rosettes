@@ -276,8 +276,8 @@ export const CATS_PHONE = {
 
 // ---- photo corridor --------------------------------------------------------------------------------------------------
 export const CORRIDOR_SPACING = 600; // depth between photos, in px
-export const CORRIDOR_LEAD = 2;
-export const CORRIDOR_PX_PER_STEP = { laptop: 420, phone: 400 }; // page scroll per photo (laptop was 560: a shorter home page)
+export const CORRIDOR_LEAD = 1.4; // steps of corridor before the first photo, for the title (was 2: half a screen of the title alone)
+export const CORRIDOR_PX_PER_STEP = { laptop: 380, phone: 380 }; // page scroll per photo (laptop was 560, then 420; phone 400: a shorter home page)
 
 // ---- expanding photo -------------------------------------------------------------------------------------------------
 // laptops: the photo that opens up to the full screen (ScrollExpand) follows the scroll, but never opens faster than this (the same idea as
@@ -326,20 +326,20 @@ export const CORRIDOR = {
   colors: { ink: [26, 26, 26], paper: [250, 248, 243], white: [255, 255, 255], black: [0, 0, 0] },
   // Finale, in steps from the first photo (items = number of photos): first the words arrive on the paper, then they
   // turn white as the kittens photo fades in and everything goes dark.
-  textIn: [-0.5, 0.2], // relative to items
-  darken: [0.7, 1.8],
-  endAfter: 2.7,
+  textIn: [-0.95, -0.15], // relative to items: the words come in while the last photo is still passing (from -0.5 there was an empty screen between)
+  darken: [-0.1, 0.9], // starts as soon as the words are in (was 0.7: a step of words alone on empty paper)
+  endAfter: 1.5, // the dark finale holds 0.6 steps before the paper comes over it (was 2.7)
   ctaFrom: 0.6, // the buttons arrive once this share of the darkening is done
   ctaPad: 0.2,
   interactiveAt: 0.6, // text and buttons accept clicks once this visible
-  gate: [-1.3, -0.7], // the title leaves first; only then do the photos fade in, so the two never overlap
-  intro: { fadeStart: 0.2, fadeEnd: -1.4, grow: 1.5, scale: 0.5 }, // the title fades from -LEAD + fadeStart to fadeEnd, in steps
+  gate: [-1.3, -0.6], // the photos fade in while the title is still leaving (they used to wait until it was gone: an empty stretch)
+  intro: { fadeStart: 0.2, fadeEnd: -0.7, grow: 1.5, scale: 0.5 }, // the title fades from -LEAD + fadeStart to fadeEnd, in steps
   rise: { copy: 22, ctas: 14 },
   finale: { zoom: 0.15, scrim: 0.65 },
   // phones: tall, narrow photos that alternate sides; the one nearest the camera grows huge and runs off the edge of the
   // screen while the next one stands small on the other side
   dolly: {
-    laptop: { maxWidth: 380, height: 0.42, spread: 1.75, scatter: 0.12, revealRange: 3, passRange: 0.35, passHold: 0 },
+    laptop: { maxWidth: 440, height: 0.46, spread: 1.75, scatter: 0.12, revealRange: 3, passRange: 0.35, passHold: 0 },
     phone: { width: 0.5, height: 0.3, aspectRatio: 0.56, perspective: 900, spread: 0.62, scatter: 0.05, revealRange: 3.6, passRange: 0.8, passHold: 0.15 },
   },
 };

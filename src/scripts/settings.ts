@@ -52,7 +52,7 @@ export const SMOOTH_TOUCH_COAST_TAU = tune('tau', 150); // ms
 export const SMOOTH_TOUCH_COAST_MAX = tune('coastmax', 900); // px: the most the page coasts after the finger leaves, however hard the flick (0 = Lenis's own coasting)
 
 // ---- story stage: the timeline layout shared by the laptop and the phone versions -----------------------------------------
-export const PX_PER_SEC = 860; // laptops: px of scrolling per timeline unit of the story steps. Like belgradearbor.rs: a step transition takes ~1.5 screens, a whole step with its rest ~2.3 (was 420: transitions in 0.7 of a screen, the photos and words jumped). Higher = slower.
+export const PX_PER_SEC = 460; // laptops: px of scrolling per timeline unit of the story. A change of step is ~1.2 screens with its rest (was 860: ~2.6 screens, too much scrolling). Its tempo is not set by this but by STEP_PACE: scrolled hard, it never plays faster than that, and it never stops half-way (stage/pace.ts)
 export const ZOOM = 1.6; // zoom into the eye (was 2.4: it now ends sooner, so less scrolling is spent on it)
 // The hero photo is only 2048 px wide and the dive enlarges it up to 4.5x, so past ~1.5x it is soft and past ~2.5x it shows its pixels: the cream wash
 // must cover it before that. It starts early (the photo is then 1.2x) and is nearly complete when the photo is about 3x (the zoom goes on to its end, unseen, under it).
@@ -60,32 +60,41 @@ export const ZOOM = 1.6; // zoom into the eye (was 2.4: it now ends sooner, so l
 export const WASH = 0.45; // cream wash starts
 export const WASH_END = 0.95; // cream wash is complete (the zoom itself ends at ZOOM)
 export const INTRO = WASH + 0.45; // laptops: photos + text start entering just before the cream has covered the eye: a small overlap, no empty cream screen (0.3 started too early; ZOOM + 0.25 left ~0.9 units of plain cream)
-export const DIVE_SPEED = 0.9; // laptops: the opening (dive into the eye, wash, entrance of step 01) plays this many times as fast as the steps. Lower = slower dive (1.8 was much too fast: the zoom took ~12 wheel notches; now ~24)
+export const DIVE_SPEED = 0.82; // laptops: the opening (dive into the eye, wash, entrance of step 01) plays this many times as fast as the steps, so it takes ~1.5 screens of scrolling at PX_PER_SEC. Its tempo is not set here but by DIVE_PACE
 export const DIVE_END = (INTRO + 1.55) / DIVE_SPEED; // laptops: where the opening ends (entrance of step 01 done), in stage units
-export const STEP_REST = 1.2; // laptops: units of scrolling each step rests, finished, before the next transition (about as long as a transition, like belgradearbor.rs; was 0.8)
-export const FIRST_STEP = DIVE_END + STEP_REST; // when step 01 > 02 starts
+export const STEP_REST = 0.85; // laptops: STEP_GAP - STEP_DUR. A change of step really runs ~2.15 units (the words and the button come in after the photos), so a step rests complete for ~0.3 units before the next change: enough, since the page never stops half-way through a change (was 1.2 at 860 px per unit)
+export const FIRST_STEP = DIVE_END + 0.3; // when step 01 > 02 starts: step 01 rests complete as long as the others do (a change runs ~2.15 units of STEP_GAP, so ~0.3 are left)
 export const STEP_GAP = 1.6 + STEP_REST; // distance between step transitions: the transition (STEP_DUR) + the rest
 export const STEP_DUR = 1.6;
 export const HOLD_END = FIRST_STEP + STEP_GAP + STEP_DUR + STEP_REST; // step 03 stays until here; the last screen of the pin is the next section covering it
 
-// ---- the dive into the eye: one gesture plays it, on a clock ------------------------------------------------------------------------
-export const DIVE = {
-  phoneMs: 4900, // phones: the same gesture plays in this many ms
-  ms: 4800, // how long the one first gesture takes to play the dive and the entrance of the first step (the same on every device)
-  ease: 'sine.inOut', // a soft start and a soft landing, the movement spread evenly over the time (power2.out did most of it in the first third: the zoom was over in about 0.7 s)
-  hurry: 1, // 1 = the dive always plays at its calm pace, whatever the input. Higher = a new gesture the same way speeds it up to this many times
-  // (was 4, then 1.8: every separate wheel notch counted as a new gesture, so the same dive was calm one time and much too fast the next)
-  swipePx: 6, // the finger has moved this far in the first direction: the dive starts at once (that first move decides the way)
+// ---- the dive into the eye: its tempo (stage/pace.ts) ------------------------------------------------------------------------
+// The dive follows the scroll, but never faster than this: scrolled slowly it follows the page exactly, scrolled hard it plays at this calm tempo.
+// To try another tempo without a rebuild: open the home page with ?divesecs=3 (kept for the session; ?divesecs= brings the default back).
+export const DIVE_PACE = {
+  minSecs: tune('divesecs', 3), // the opening (dive, cream wash, entrance of step 01) takes at least this many seconds. Higher = calmer
+  hurry: 3, // far behind (more than the whole opening), it goes this many times faster per opening's length it is behind
+  exactWithin: 0.05, // past the opening: closer than this (timeline units, ~40 px) it is exactly with the page
+  catchUpSecs: 0.3, // past the opening, catching up from further behind: a soft glide with this time constant, never a jump
+  awaySecs: 0.12, // the stage out of sight: it catches up this fast
+  pastPx: 250, // phones: past the end of the hero's pin, with the dive still playing, it hurries once more (DIVE_PACE.hurry) for every this many px the page has gone on
+  settleIdleMs: 160, // the page stopped inside the opening for this long: it glides on to the end of the opening (or back to the top, going up)
+  restWithin: 0.03, // timeline units: closer than this to the top or to the end of the opening counts as being there
+  stillPxPerFrame: 1.5, // the page moves slower than this (px per frame): it counts as stopped
+};
+// laptops: a change of step (01 > 02 > 03) never plays faster than this, and the page never stops half-way through one (stage/pace.ts).
+// To try another tempo without a rebuild: ?stepsecs=2.4 (kept for the session).
+export const STEP_PACE = {
+  minSecs: tune('stepsecs', 1.8), // the whole change (photos, shapes, words, button) takes at least this many seconds
 };
 
 // ---- story stage on laptops ------------------------------------------------------------------------------------------
 export const STAGE_DESKTOP = {
-  scrub: true, // follows the page exactly: Lenis already smooths the scroll (was 1: a second, 1 s trail on top, so the stage kept moving after the wheel stopped)
   navHeight: 122, // px reserved at the top for the nav pill
   bottomPad: 28, // px kept free at the bottom
   textShift: 0.51, // share of the width the text and the progress line travel between the even and the odd layout
   diveScale: 4.5, // how far the hero photo is enlarged at the end of the dive (was 7)
-  diveEase: 'power3.inOut',
+  diveEase: 'power2.inOut', // the movement spread more evenly over the dive (power3 did nearly all of it in the middle third: the zoom looked rushed even at a calm tempo)
   washEase: 'sine.inOut',
   nextOverlap: '-100vh', // the section after the stage starts one screen early and slides over it
   coverParallax: { story: 0.22, dim: 0.5 }, // while it is covered: share of a screen the story drifts up, final dim opacity
@@ -118,9 +127,8 @@ export const BOXES_DESKTOP = {
 
 // ---- story stage on phones -------------------------------------------------------------------------------------------
 export const STAGE_PHONE = {
-  scrubHero: true, // as on a laptop: the dive follows the finger exactly, nothing plays on its own (was 0.7 plus a one-gesture auto-dive)
   scrubStory: true, // as on a laptop: no catch-up lag (was 0.85)
-  pinScreens: 2, // screens of swiping for the dive and the entrance of step 01 (was 1.2 when one gesture played it on its own; now the finger drives it)
+  pinScreens: 2, // screens of swiping for the dive and the entrance of step 01: room for DIVE_PACE's calm tempo (1.4 was too short: a flick went past the pin, and past it the dive has to hurry to be done before step 02 comes)
   entranceLength: 1.55, // the hero timeline ends right after the entrance (the last bit of an ease-out is not visible)
   storyScreens: 5.5, // (was 4.8; the gap grew from 1.8 to 2.4) // give each mobile story step room to breathe instead of rushing through the photos and words
   settleIdleMs: 180, // the page has been still this long (and no finger is down): the story glides to the nearest step
@@ -272,6 +280,14 @@ export const CORRIDOR_LEAD = 2;
 export const CORRIDOR_PX_PER_STEP = { laptop: 420, phone: 400 }; // page scroll per photo (laptop was 560: a shorter home page)
 
 // ---- expanding photo -------------------------------------------------------------------------------------------------
+// laptops: the photo that opens up to the full screen (ScrollExpand) follows the scroll, but never opens faster than this (the same idea as
+// DIVE_PACE): a hard flick used to throw it open in ~0.6 s. To try another tempo without a rebuild: ?expandsecs=2 (kept for the session).
+export const EXPAND_PACE = {
+  minSecs: tune('expandsecs', 1.4), // the whole opening takes at least this many seconds
+  hurry: 3, // the page already past the opening (in the hold): faster, by this much for every `hurryPer` screens it has gone on
+  hurryPer: 0.4,
+  slack: 0.2, // screens of the hold the page may be ahead before it hurries (the next section comes over the photo only later)
+};
 export const EXPAND_PHONE = {
   dist: 0.8, // screens of scrolling the expansion takes on a phone: the picture follows the scroll (the finger)
   hold: 0.3, // screens the open photo stays pinned afterwards (about one swipe)

@@ -4,17 +4,19 @@ import { bigShapes, smallShapes } from './shapes';
 import { splitWords, wordDelays } from './text';
 import { readEye, originOf } from './eye';
 import {
-  PX_PER_SEC, ZOOM, WASH, WASH_END, INTRO, DIVE_SPEED, FIRST_STEP, STEP_GAP, HOLD_END,
+  PX_PER_SEC, ZOOM, WASH, WASH_END, INTRO, DIVE_SPEED, DIVE_END, FIRST_STEP, STEP_GAP, HOLD_END,
   STAGE_DESKTOP as S, STEP_DESKTOP as STEP, BOXES_DESKTOP, MEDIA, CLIP, WORD_HIDDEN, RISE, ZOOM_IN, LAYER_ZOOM_IN,
-  LEAVE, SHAPE_EASE, INSTANT, EYE_FALLBACK,
+  LEAVE, SHAPE_EASE, INSTANT, EYE_FALLBACK, DIVE_PACE, STEP_PACE,
 } from '../settings';
+import { pacedScroll, type Segment } from './pace';
 
 gsap.registerPlugin(ScrollTrigger);
 
 /**
  * The pinned stage for laptops and wider: hero and story in one scroll-scrubbed timeline, like belgradearbor.rs: nothing takes the scroll over,
  * everything follows the page (smoothed once, by Lenis). The opening (the dive into the eye, the cream wash and the entrance of step 01) is a
- * timeline of its own, played DIVE_SPEED times faster than the steps, so it takes under two screens of scrolling.
+ * timeline of its own, played DIVE_SPEED times faster than the steps, so it takes ~1.5 screens of scrolling; its tempo has a limit (pace.ts):
+ * scrolled hard, the dive still plays at its own calm pace.
  */
 export function initDesktop() {
   const mm = gsap.matchMedia();
@@ -123,19 +125,7 @@ function build(stage: HTMLElement, story: HTMLElement) {
   // pin length = the sequence + one screen of scrolling during which the next section covers the stage
   const total = HOLD_END + window.innerHeight / PX_PER_SEC;
 
-  const tl = gsap.timeline({
-    defaults: { immediateRender: false },
-    scrollTrigger: {
-      trigger: stage,
-      start: 'top top',
-      end: `+=${total * PX_PER_SEC}`,
-      pin: true,
-      anticipatePin: 1,
-      invalidateOnRefresh: true, // the eye's spot depends on the window size
-      scrub: S.scrub,
-      refreshPriority: 2, // measured first: the sections below depend on this pin's spacer
-    },
-  });
+  const tl = gsap.timeline({ defaults: { immediateRender: false }, paused: true });
 
   // The opening, in its own units (scaled into the stage timeline below)
   const head = gsap.timeline({ defaults: { immediateRender: false } });
@@ -231,6 +221,38 @@ function build(stage: HTMLElement, story: HTMLElement) {
   // that section's position (no scrub lag), so the stage drifts up and dims exactly as it is being covered.
   tl.set({}, {}, total);
 
+  // follows the scroll, with a speed limit on the moves (the opening, each change of step), never at rest half-way through one (see pace.ts).
+  // A change of step lasts until its last word and its button are in (later than the photos and the shapes)
+  const changeLength = (i: number) =>
+    Math.max(
+      STEP.duration + S.lead,
+      STEP.wordsInAt + STEP.wordsIn + STEP.wordsInStagger * (words[i + 1].length - 1),
+      STEP.extrasInAt + STEP.extrasIn + STEP.extrasInStagger * (extras[i + 1].length - 1),
+    );
+  const moves: Segment[] = [
+    { from: 0, to: DIVE_END, minSecs: DIVE_PACE.minSecs },
+    ...Array.from({ length: last }, (_, i) => {
+      const from = FIRST_STEP + i * STEP_GAP;
+      return { from, to: Math.min(from + changeLength(i), from + STEP_GAP - 0.05), minSecs: STEP_PACE.minSecs };
+    }),
+  ];
+  // each move plays calmly while the page is anywhere from the end of the move before it to the start of the next one (after the last: until the
+  // next section starts to cover the stage)
+  moves.forEach((m, i) => (m.calm = [i ? moves[i - 1].to : 0, moves[i + 1]?.from ?? HOLD_END]));
+  const paced = pacedScroll(
+    tl,
+    {
+      trigger: stage,
+      start: 'top top',
+      end: `+=${total * PX_PER_SEC}`,
+      pin: true,
+      anticipatePin: 1,
+      invalidateOnRefresh: true, // the eye's spot depends on the window size
+      refreshPriority: 2, // measured first: the sections below depend on this pin's spacer
+    },
+    () => moves,
+  );
+
   if (next) {
     gsap
       .timeline({ scrollTrigger: { trigger: next, start: 'top bottom', end: 'top top', scrub: true, invalidateOnRefresh: true, refreshPriority: 1 } })
@@ -239,6 +261,7 @@ function build(stage: HTMLElement, story: HTMLElement) {
   }
 
   return () => {
+    paced.kill();
     ScrollTrigger.removeEventListener('refreshInit', onRefreshInit);
   };
 }

@@ -1121,7 +1121,9 @@ export function initLuxuryBengalGallery(root: HTMLElement): () => void {
   let interactiveTimer = 0;
   const folds: Array<() => void> = [];
   if (startGrid) {
-    if (!waiting) enterGrid();
+    // without the spiral (seen already this session) the two large pictures still wait for the page transition to end: they used to fly in
+    // under the page still sliding and growing from 94 %, and looked like a picture scaling and then jumping larger
+    if (!waiting) void transitionDone().then(() => alive && enterGrid());
     else {
       createSpiral(introSources).then(
         (s) => {

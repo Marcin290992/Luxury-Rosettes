@@ -53,12 +53,13 @@ export function initMobile() {
       .fromTo('.hero-content', { autoAlpha: 1, y: 0 }, { autoAlpha: 0, y: -RISE.leave, ...LEAVE }, 0);
     tl.set({}, {}, total); // the dive takes the first part of the pin; the entrance of the story the rest
 
-    // as on a laptop: the dive follows the finger, never faster than its own calm tempo (see pace.ts); here the whole timeline is the opening
+    // the dive follows the finger exactly and never rests half-way (see pace.ts); here the whole timeline is the opening
     const paced = pacedScroll(
       tl,
       { trigger: heroBox, start: 'top top', end: () => `+=${heroBox.offsetHeight - hero.offsetHeight}`, invalidateOnRefresh: true },
       () => [{ from: 0, to: tl.duration(), minSecs: DIVE_PACE.minSecs }],
       'inView', // past this pin the story stands where the hero was: the dive is still seen
+      'exact', // under a finger the dive follows it exactly (no speed limit); stopped half-way, it glides on to step 01 complete (or back up)
     );
 
     // the story is pinned in the same place and starts when this pin ends (created in page order; line widths do not

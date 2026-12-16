@@ -43,6 +43,10 @@ export function pacedScroll(
   // timeline catches up at once; 'inView' = it is still seen (a phone: the story stands where the hero was), so the move goes on and only hurries,
   // the more the further the page has gone past its end
   pastEnd: 'covered' | 'inView' = 'covered',
+  // 'paced' = the speed limit above (a wheel, a trackpad); 'exact' = the timeline sits exactly where the page is, no limit: a finger is direct
+  // manipulation, the picture must stay under it (a phone: with the limit the finger moved the page and nothing answered it, it felt dead).
+  // Either way a page that stops inside a move glides on to its end
+  follow: 'paced' | 'exact' = 'paced',
 ): { st: ScrollTrigger; kill: () => void } {
   tl.pause();
   const proxy = { p: 0 };
@@ -82,6 +86,10 @@ export function pacedScroll(
     if (first) {
       first = false;
       tl.time(target, true);
+      return;
+    }
+    if (follow === 'exact') {
+      if (Math.abs(target - tl.time()) > 1e-4) tl.time(target);
       return;
     }
     const now = tl.time();

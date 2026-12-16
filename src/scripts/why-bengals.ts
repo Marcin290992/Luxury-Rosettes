@@ -162,10 +162,13 @@
           // Scaling the figure itself keeps the entrance smooth even where animated SVG clip paths are not repainted reliably.
           gsap.set(fig, { autoAlpha: 0, scale: 0.06, transformOrigin: '50% 50%' });
           gsap.set(ring, { scale: 0.06, transformOrigin: '50% 50%' });
-          tl.addLabel('photo');
-          tl.to(fig, { autoAlpha: 1, scale: 1, duration: 1.6, ease: 'power2.inOut' }, 'photo');
+          // the photo starts opening while the heading is still rising (cover+1.8 .. about cover+3.6), not after it: it used to wait for the
+          // whole heading, and the screen under it stayed empty for a long stretch of swiping
+          tl.addLabel('photo', (tl.labels.cover ?? 0) + 2.1);
+          // ease-out: it is visibly there at once and settles slowly into its size (inOut left a dot under the heading for a while)
+          tl.to(fig, { autoAlpha: 1, scale: 1, duration: 1.6, ease: 'power3.out' }, 'photo');
           tl.fromTo(pic, { scale: 1.3 * K.mediaZoom, yPercent: -6 }, { scale: 1.1, yPercent: 3, duration: 1.8, ease: 'power2.out', immediateRender: false }, 'photo');
-          tl.to(ring, { autoAlpha: 1, scale: 1, duration: 1.6, ease: 'power2.inOut' }, 'photo');
+          tl.to(ring, { autoAlpha: 1, scale: 1, duration: 1.6, ease: 'power3.out' }, 'photo');
           tl.to(words, { yPercent: 0, duration: 1, stagger: 0.05, ease: 'power3.out' }, 'photo+=0.7');
           tl.to(line, { clipPath: OPEN, duration: 1, ease: 'power3.inOut' }, 'photo+=1.4');
           tl.to(by, { autoAlpha: 1, y: 0, duration: 0.8, ease: 'power2.out' }, 'photo+=1.6');

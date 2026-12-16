@@ -22,16 +22,16 @@ const grid = LUXURY_ROSETTES_SPIRAL.grid.map((n) => urls[n % urls.length]);
 
 <!-- Until the scene is built (or the script has decided not to build one), the words and the plain grid are hidden: the page would
      otherwise show them unstyled for a moment (in the fallback font, stacked) and then jump. The scene's script lifts `sp-pending` as soon
-     as it has built the scene and the fonts are in (luxuryrosettes-spiral.ts); the lifts here are the page's own end (a full load: DOMContentLoaded;
-     a click through: astro:page-load) and a safety timeout, so the words can never stay hidden. -->
+     as it has built the scene and the fonts are in (luxuryrosettes-spiral.ts); the lift here is only a safety timeout, so the words can never
+     stay hidden. (The page's own end, astro:page-load, used to lift it too: on a click through it comes before three.js has arrived, so on a
+     slow phone the plain grid of photos showed for a moment and the scene then replaced it, a blink.) -->
 <script is:inline>
   try {
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
       const html = document.documentElement;
       const lift = () => html.classList.remove('sp-pending');
       html.classList.add('sp-pending');
-      document.addEventListener(document.readyState === 'loading' ? 'DOMContentLoaded' : 'astro:page-load', lift, { once: true });
-      setTimeout(lift, 5000);
+      setTimeout(lift, 3000);
     }
   } catch (e) {}
 </script>

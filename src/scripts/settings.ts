@@ -128,9 +128,9 @@ export const BOXES_DESKTOP = {
 // ---- story stage on phones -------------------------------------------------------------------------------------------
 export const STAGE_PHONE = {
   scrubStory: true, // as on a laptop: no catch-up lag (was 0.85)
-  pinScreens: 2, // screens of swiping for the dive and the entrance of step 01: room for DIVE_PACE's calm tempo (1.4 was too short: a flick went past the pin, and past it the dive has to hurry to be done before step 02 comes)
+  pinScreens: 1.5, // screens of swiping for the dive and the entrance of step 01 (was 2: too much scrolling; the dive follows the finger, and a page stopped half-way glides on to step 01, see pace.ts)
   entranceLength: 1.55, // the hero timeline ends right after the entrance (the last bit of an ease-out is not visible)
-  storyScreens: 5.5, // (was 4.8; the gap grew from 1.8 to 2.4) // give each mobile story step room to breathe instead of rushing through the photos and words
+  storyScreens: 3, // screens of swiping for the three steps: ~1.5 per change of step (was 5.5: ~2.9 per change, too much scrolling). The tempo of a change is the settle's (settleTempo), not this
   settleIdleMs: 180, // the page has been still this long (and no finger is down): the story glides to the nearest step
   settleSecs: tune('settle', 2.4), // the longest the glide to a step takes
   settleTempo: tune('tempo', 1.0), // seconds per unit of the story's timeline: a step plays at the same tempo whatever the length of the swipe (the hero's dive: ~1.5)
@@ -141,7 +141,7 @@ export const STAGE_PHONE = {
   scaleMax: 5,
   storyZ: 2,
   first: 0.15, // the first transition starts almost at once: no stretch of scrolling where nothing happens
-  gap: 2.4, // transition (1.4) + a rest of 1 unit on each step, as on a laptop (was 1.8)
+  gap: 2.1, // transition (1.4) + the words and button settling (to 1.9) + a short rest; a page stopped half-way glides to a step anyway (was 2.4)
   duration: 1.4,
   settled: 1.9, // after this many time units a step's words and button are all in place
   endPad: 0.15,

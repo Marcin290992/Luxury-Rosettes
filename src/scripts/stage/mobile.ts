@@ -135,6 +135,14 @@ function buildStoryMobile(story: HTMLElement, heroTl: gsap.core.Timeline, heroEn
   gsap.set(progressEl, { autoAlpha: 0 });
   gsap.set('.fill', { clipPath: CLIP.closedX });
 
+  // The progress line shows the step: a third filled on step 01, two thirds on 02, full on 03. It comes in with step 01 already a third full
+  // and fills on with each change of step, at the same time (it used to start empty on step 01: it seemed not to answer the scroll). A number is
+  // tweened and written as the clip-path on every update; the hero's timeline and the story's both drive it
+  const fillEl = story.querySelector<HTMLElement>('.fill')!;
+  const fillNow = { v: 0 };
+  const paintFill = () => { fillEl.style.clipPath = `inset(0% ${((1 - fillNow.v) * 100).toFixed(2)}% 0% 0%)`; };
+  const share = (k: number) => (k + 1) / steps.length;
+
   // the entrance, as on a laptop: photo masks open while the images settle, the words rise, then the button and the progress line
   const E = S.entrance;
   heroTl
@@ -146,7 +154,8 @@ function buildStoryMobile(story: HTMLElement, heroTl: gsap.core.Timeline, heroEn
     .fromTo(extras[0][0], { autoAlpha: 0, y: RISE.text }, { autoAlpha: 1, y: 0, duration: E.eyebrowDur, ease: 'power3.out' }, enterAt + E.eyebrowAt)
     .fromTo(words[0], { yPercent: WORD_HIDDEN }, { yPercent: 0, duration: E.wordsDur, stagger: E.wordsStagger, ease: 'power3.out' }, enterAt + E.wordsAt)
     .fromTo(extras[0][1], { autoAlpha: 0, y: RISE.text }, { autoAlpha: 1, y: 0, duration: E.buttonDur, ease: 'power3.out' }, enterAt + E.buttonAt)
-    .fromTo(progressEl, { autoAlpha: 0 }, { autoAlpha: 1, duration: E.progressDur, ease: 'none' }, enterAt + E.progressAt);
+    .fromTo(progressEl, { autoAlpha: 0 }, { autoAlpha: 1, duration: E.progressDur, ease: 'none' }, enterAt + E.progressAt)
+    .fromTo(fillNow, { v: 0 }, { v: share(0), duration: E.progressDur, ease: 'power2.out', onUpdate: paintFill }, enterAt + E.progressAt);
 
   // `last` steps means `last` transitions, the last one starting at S.first + S.gap * (last - 1); the timeline ends right after it settles
   const end = S.first + S.gap * (last - 1) + S.settled + S.endPad;
@@ -160,10 +169,6 @@ function buildStoryMobile(story: HTMLElement, heroTl: gsap.core.Timeline, heroEn
       scrub: S.scrubStory,
     },
   });
-  // the progress line is part of the same timeline and fills as the steps change (a number is tweened and written as the clip-path on every update)
-  const fillEl = story.querySelector<HTMLElement>('.fill')!;
-  const fillNow = { v: 0 };
-  const paintFill = () => { fillEl.style.clipPath = `inset(0% ${((1 - fillNow.v) * 100).toFixed(2)}% 0% 0%)`; };
 
   const arriving = STEP.duration - STEP.layerShorter;
   for (let i = 0; i < last; i++) {
@@ -186,7 +191,7 @@ function buildStoryMobile(story: HTMLElement, heroTl: gsap.core.Timeline, heroEn
         .fromTo(oldImg, { scale: 1 }, { scale: STEP.oldDrift ?? 1, duration: arriving, ease: 'power1.in' }, at)
         .fromTo(layers[i], { autoAlpha: 1 }, { autoAlpha: 0, duration: INSTANT }, at + arriving);
     });
-    tl.fromTo(fillNow, { v: i / last }, { v: n / last, duration: STEP.duration, ease: 'none', onUpdate: paintFill }, s);
+    tl.fromTo(fillNow, { v: share(i) }, { v: share(n), duration: STEP.duration, ease: 'power1.inOut', onUpdate: paintFill }, s);
     const glide = { duration: STEP.duration, ease: SHAPE_EASE };
     tl.fromTo(bigPath, { attr: { d: bigShapes[i] } }, { attr: { d: bigShapes[n] }, duration: arriving, ease: SHAPE_EASE }, s)
       .fromTo(smallPath, { attr: { d: smallShapes[i] } }, { attr: { d: smallShapes[n] }, duration: arriving, ease: SHAPE_EASE }, s)

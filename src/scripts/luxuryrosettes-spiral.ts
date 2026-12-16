@@ -23,7 +23,11 @@ gsap.registerPlugin(ScrollTrigger, SplitText);
 const FALL_SHARE = 0.26; // the first part of the opening, as a share of it: the photos fall (the rest is the spiral and the grid)
 
 export function initLuxuryRosettesSpiral(root: HTMLElement, o = LUXURY_ROSETTES_SPIRAL) {
-  if (!WEBGL_ENABLED) return; // WebGL is switched off (settings.ts): the plain words, line and grid stay
+  if (!WEBGL_ENABLED) {
+    // WebGL is switched off (settings.ts): the plain words, line and grid stay, shown once the fonts are in
+    void document.fonts.ready.then(() => document.documentElement.classList.remove('sp-pending'));
+    return;
+  }
   const mm = gsap.matchMedia();
 
   mm.add('(prefers-reduced-motion: no-preference)', () => {

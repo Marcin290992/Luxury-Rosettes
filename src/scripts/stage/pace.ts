@@ -31,7 +31,9 @@ export type Segment = {
  *
  * It never rests half-way through a move: when the page stops inside a segment, the page itself glides on to the end of it (the step complete)
  * or, if it was going up, back to its start, at the segment's tempo. The page moves, not only the picture, so the two always agree and the next
- * scroll goes on from there (no stretch where the wheel does nothing). Any new scroll takes over at once.
+ * scroll goes on from there (no stretch where the wheel does nothing). Any new scroll takes over at once. With a wheel or a trackpad it does not
+ * wait for the page to stop first: as soon as Lenis's own glide is about to end inside a move and has slowed to the move's tempo, the glide to
+ * the end of the move takes over at that speed (waiting, the picture crawled almost to a stop half-way and then started again: it seemed stuck).
  *
  * The ScrollTrigger itself (pin, start, end) is the one the timeline would have had: it drives a proxy (`p`, 0 > 1) and the timeline goes after it.
  */
@@ -144,6 +146,44 @@ export function pacedScroll(
     const secs = (Math.abs(to - t) / (seg.to - seg.from)) * seg.minSecs; // the move's own tempo, so the picture and the page arrive together
     lenis.scrollTo(yAt(to), { duration: Math.max(0.4, secs), easing: (u: number) => 1 - Math.pow(1 - u, 2) });
   };
+  // The wheel (or trackpad): take over from Lenis's glide before it dies half-way through a move. Once per wheel input: a key or the scrollbar
+  // (pointerdown) is left to `settle`
+  let wheelAt = 0;
+  let wheeled = false;
+  const onWheel = (e: WheelEvent) => {
+    if (e.ctrlKey || !e.deltaY) return;
+    wheelAt = performance.now();
+    wheeled = true;
+    heading = e.deltaY > 0 ? 1 : -1;
+  };
+  const notWheel = () => (wheeled = false);
+  const takeOver = () => {
+    const lenis = getLenis();
+    if (!wheeled || !lenis || lenis.isTouching || performance.now() - wheelAt < DIVE_PACE.wheelIdleMs) return;
+    const y = lenis.animatedScroll;
+    if (y <= st.start || y >= st.end) return;
+    const t = timeAt(y);
+    const r = DIVE_PACE.restWithin;
+    const inside = (g: Segment, at: number) => at > g.from + r && at < g.to - r;
+    const seg = segments().find((g) => inside(g, t));
+    if (!seg || !inside(seg, timeAt(lenis.targetScroll))) return; // at rest, or this glide already leaves the move
+    const tempo = (yAt(seg.to) - yAt(seg.from)) / seg.minSecs; // px per second
+    const speed = Math.abs(lenis.velocity) * 60;
+    if (speed > tempo * 1.2) return; // still fast: later
+    wheeled = false;
+    const to = heading > 0 ? seg.to : seg.from;
+    const dist = Math.abs(yAt(to) - y);
+    const secs = Math.max(0.4, (Math.abs(to - t) / (seg.to - seg.from)) * seg.minSecs);
+    const p = Math.min(3, Math.max(1.4, (speed * secs) / Math.max(1, dist))); // starts at least at the page's own speed
+    lenis.scrollTo(yAt(to), { duration: secs, easing: (u: number) => 1 - Math.pow(1 - u, p) });
+  };
+  if (follow === 'paced') {
+    window.addEventListener('wheel', onWheel, { passive: true });
+    window.addEventListener('keydown', notWheel);
+    window.addEventListener('pointerdown', notWheel, { passive: true });
+    gsap.ticker.add(takeOver);
+  }
+
   const arm = () => {
     window.clearTimeout(idle);
     idle = window.setTimeout(settle, DIVE_PACE.settleIdleMs);
@@ -182,6 +222,10 @@ export function pacedScroll(
     st,
     kill: () => {
       window.removeEventListener('touchend', onRelease);
+      window.removeEventListener('wheel', onWheel);
+      window.removeEventListener('keydown', notWheel);
+      window.removeEventListener('pointerdown', notWheel);
+      gsap.ticker.remove(takeOver);
       offScroll();
       window.clearTimeout(idle);
       gsap.ticker.remove(tick);

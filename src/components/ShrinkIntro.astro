@@ -16,9 +16,8 @@ interface Props {
 }
 const { headline, collection, closing } = Astro.props;
 
-// Sixteen small photos, four to a column. Sample ones for now (the cats and the story photos, some of them twice): to be replaced
-// with the photos of the page.
-const found = import.meta.glob<{ default: ImageMetadata }>('../assets/img/{cats,story}/*.webp', { eager: true });
+// Sixteen small photos, four to a column, taken from the cats, the kittens and the show photos.
+const found = import.meta.glob<{ default: ImageMetadata }>('../assets/img/{cats,kittens,story}/*.webp', { eager: true });
 const pool = Object.values(found).map((m) => m.default);
 const tiles = Array.from({ length: 16 }, (_, i) => pool[(i * 5) % pool.length]);
 const columns = [0, 1, 2, 3].map((c) => tiles.slice(c * 4, c * 4 + 4));

@@ -285,10 +285,13 @@ import hero from '../assets/img/hero_img.webp';
     gap: 1rem;
     border-bottom: 1px dashed rgba(244, 237, 224, 0.5);
     font-family: var(--font-body, 'Montserrat', sans-serif);
-    font-size: clamp(0.56rem, 0.35vw + 0.45rem, 0.82rem);
+    font-size: clamp(0.6rem, 0.4vw + 0.48rem, 0.92rem);
     letter-spacing: clamp(0.12em, 0.2vw, 0.28em);
     text-transform: uppercase;
-    color: rgba(244, 237, 224, 0.85);
+    color: #f4ede0;
+    /* small letters on the pale fur of the chest: weight and a tight dark halo keep them readable */
+    font-weight: 500;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9), 0 0 16px rgba(0, 0, 0, 0.75);
   }
   .hero-title {
     margin: 0;

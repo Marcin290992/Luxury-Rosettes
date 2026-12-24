@@ -1,30 +1,41 @@
 ---
-import type { ImageMetadata } from 'astro';
 import Layout from '../layouts/Layout.astro';
 import NavPill from '../components/NavPill.astro';
 import LuxuryRosettesSpiral from '../components/LuxuryRosettesSpiral.astro';
 import LuxuryRosettesList from '../components/LuxuryRosettesList.astro';
 import Closing from '../components/Closing.astro';
 import Footer from '../components/Footer.astro';
-import closingPhoto from '../assets/img/story/award3.webp'; // placeholder: swap for the real closing photo
+import closingPhoto from '../assets/img/story/award3.webp';
+import dracoRibbons from '../assets/img/cats/draco-ribbons.webp';
+import dracoShow from '../assets/img/cats/draco-show.webp';
+import draco from '../assets/img/cats/draco.webp';
+import dracoTall from '../assets/img/cats/draco-tall.webp';
+import kitaAwards from '../assets/img/cats/kita-awards.webp';
+import arya from '../assets/img/cats/arya.webp';
+import aryaLook from '../assets/img/cats/arya-look.webp';
+import show2023 from '../assets/img/story/show-2023.webp';
+import show2024 from '../assets/img/story/show-2024.webp';
+import show2023row from '../assets/img/story/show-2023-row.webp';
+import award1 from '../assets/img/story/award1.webp';
+import award4 from '../assets/img/story/award4.webp';
+import award5 from '../assets/img/story/award5.webp';
+import award6 from '../assets/img/story/award6.webp';
+import plaque from '../assets/img/story/awards.webp';
 
-// Sample page. The photos, titles, shows, years and words of the awards are placeholders, to be replaced with the real ones.
-const found = import.meta.glob<{ default: ImageMetadata }>('../assets/img/{cats,story}/*.webp', { eager: true });
-const pool = Object.values(found).map((m) => m.default);
-const words =
-  'Placeholder text. A few calm sentences about this award: the show it was won at, the cat that won it and what it meant for the line.';
+// Real results, from the GCCF show records (online.gccfcats.org) and the rosettes in the breeder's photos.
 const awards = [
-  ['Best in Show', 'Placeholder International Show · 2024'],
-  ['Grand Champion', 'Placeholder Cat Club · 2024'],
-  ['Best of Breed', 'Placeholder National Show · 2023'],
-  ['Best Female', 'Placeholder Autumn Show · 2023'],
-  ['Best Male', 'Placeholder Spring Show · 2023'],
-  ['Best Kitten', 'Placeholder Winter Show · 2022'],
-  ['Premier Champion', 'Placeholder National Show · 2022'],
-  ['Supreme Adult', 'Placeholder Cat Club · 2022'],
-  ['Best Opposite Sex', 'Placeholder Spring Show · 2021'],
-  ["Judge's Choice", 'Placeholder Show Record · 2021'],
-].map(([title, meta], i) => ({ img: pool[(i * 3 + 1) % pool.length], alt: title, title, meta, text: words }));
+  { img: award6, title: 'Overall Best in Show', meta: 'Bengal Cat Association · July 2026', text: 'Draco is named the best Bengal of the whole show.' },
+  { img: award4, title: 'Imperial Grand Champion', meta: 'Short Haired Cat Society · July 2026', text: 'Draco earns the Imperial Grand Champion title.' },
+  { img: dracoRibbons, title: 'Olympian Adult, 1st', meta: 'Bengal Cat Association · July 2026', text: 'First place for Draco in the Olympian adult class.' },
+  { img: dracoShow, title: 'Best in Show', meta: 'Bengal Cat Association · July 2024', text: 'Draco takes Best in Show and Best Bengal Adult.' },
+  { img: kitaAwards, title: 'Imperial Grand Certificate', meta: 'Bengal Cat Association · July 2026', text: 'Kita, a Grand Champion, is awarded an Imperial Grand Certificate.' },
+  { img: arya, title: 'Challenge Certificate', meta: 'Bengal Cat Association · July 2026', text: 'Arya, bred by us, wins her class among the adult females.' },
+  { img: aryaLook, title: 'Challenge Certificate', meta: 'Short Haired Cat Society · July 2026', text: 'A second certificate for Arya on the same day.' },
+  { img: draco, title: 'Imperial Grand Certificate', meta: 'Kensington Cat Club · June 2026', text: 'Draco places first in the Imperial Grand class.' },
+  { img: dracoTall, title: 'Imperial Grand Certificate', meta: 'Herts & Middlesex Cat Club · June 2026', text: 'Another first in the Imperial Grand class for Draco.' },
+  { img: show2023, title: 'Best of Breed', meta: 'Kensington and Herts & Middlesex Cat Clubs · June 2023', text: 'Kita takes Best of Breed and a Grand Champion rosette.' },
+].map((a) => ({ ...a, alt: `${a.title}, ${a.meta}` }));
+const photos = [award6, award1, show2024, award4, show2023, award5, plaque, show2023row, dracoShow];
 import { breadcrumb } from '../data/seo';
 ---
 
@@ -38,12 +49,12 @@ import { breadcrumb } from '../data/seo';
     top="Champions"
     bottom="by right"
     line="Every title earned in the show ring, kept as a quiet record of the line."
-    photos={Array.from({ length: 9 }, (_, i) => pool[(i * 4) % pool.length])}
+    photos={photos}
   />
   <LuxuryRosettesList items={awards} />
   <!-- the last screen, as on the home page: the photo shrinks as the footer rises -->
   <div class="ending">
-    <Closing photo={closingPhoto} eyebrow="The line continues" heading={['Meet the next', 'champion']} cta={{ label: 'Available kittens', href: '/available-kittens' }} />
+    <Closing fact="The modern Bengal breed began with Jean Mill, a breeder in the United States who crossed domestic cats with the Asian leopard cat." photo={closingPhoto} eyebrow="The line continues" heading={['Who will be', 'the next one?']} cta={{ label: 'Available kittens', href: '/available-kittens' }} />
     <Footer />
   </div>
 </Layout>

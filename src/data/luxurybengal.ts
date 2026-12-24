@@ -1,15 +1,11 @@
 import { getImage } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
-import candy from '../assets/img/cats/candy.webp';
-import kita from '../assets/img/cats/kita.webp';
-import cosmo from '../assets/img/cats/cosmo.webp';
-import chester from '../assets/img/cats/chester.webp';
-import draco from '../assets/img/cats/draco.webp';
-import charlie from '../assets/img/cats/charlie.webp';
-import heroPhoto from '../assets/img/hero_img.webp';
 
-// The two "Luxury Bengal" galleries (intro chooser + gallery pages). Placeholders: the photos are the site's cats, the names and captions are sample
-// text, to be replaced with the real galleries. One place for both pages, so the chooser and the gallery agree on names, colours and links.
+// the photos of the galleries: every one of the cats, the kittens and the show photos
+const found = import.meta.glob<{ default: ImageMetadata }>('../assets/img/{cats,kittens,story}/*.webp', { eager: true });
+
+// The two "Luxury Bengal" galleries (intro chooser + gallery pages). One place for both pages, so the chooser and the gallery agree on
+// names, colours and links.
 
 export type LuxuryBengalPhoto = { id: string; title: string; time: string; credit: string; src: string; full: string; width: number; height: number; alt: string };
 
@@ -27,8 +23,23 @@ export interface LuxuryBengalGallery {
   photos: LuxuryBengalPhoto[];
 }
 
-const SOURCES: ImageMetadata[] = [candy, kita, cosmo, chester, draco, charlie, heroPhoto];
-const MONTHS = ['January', 'March', 'April', 'June', 'September', 'October', 'November', 'December'];
+// [file, title, year], in the order of the grid; the first two are shown large, side by side
+const LIST: [string, string, string][] = [
+  ['cats/arya', 'Arya', '2026'], ['cats/draco', 'Draco', '2024'], ['kittens/sisters', 'Elsa & Emma', '2026'], ['cats/kita', 'Kita', '2026'],
+  ['kittens/basket', 'Litter of Draco & Kita', '2026'], ['story/award6', 'Show day', '2024'], ['kittens/elsa', 'Elsa', '2026'], ['cats/arya-tall', 'Arya', '2026'],
+  ['cats/kita-tree', 'Kita', '2026'], ['cats/draco-show', 'Draco', '2024'], ['kittens/emma', 'Emma', '2026'],
+  ['cats/kita-awards', 'Kita', '2026'], ['kittens/eliksir', 'Eliksir', '2026'], ['cats/arya-look', 'Arya', '2026'], ['story/show-2023', 'Kita at the show', '2023'],
+  ['cats/draco-tall', 'Draco', '2024'], ['kittens/emma-hands', 'Emma', '2026'], ['story/award1', 'Draco', '2024'],
+  ['cats/kita-play', 'Kita', '2026'], ['kittens/blanket', 'Kitten', '2026'], ['story/show-2024', 'Kita', '2024'], ['kittens/elsa-frame', 'Elsa', '2026'],
+  ['cats/draco-ribbons', 'Draco', '2024'], ['kittens/sofa', 'Litter of Draco & Kita', '2026'], ['cats/arya-full', 'Arya', '2026'], ['story/award5', 'Rosettes', '2023'],
+  ['kittens/resting', 'Kitten', '2026'], ['cats/kita-bed', 'Kita', '2026'], ['kittens/playing', 'Kitten', '2026'], ['story/about', 'With the breeder', '2024'],
+  ['kittens/eliksir-play', 'Eliksir', '2026'], ['story/show-2023-row', 'The show hall', '2023'], ['story/awards', 'The trophy', '2024'], ['story/award4', 'Show day', '2024'],
+];
+const SOURCES = LIST.map(([file]) => {
+  const m = found[`../assets/img/${file}.webp`];
+  if (!m) throw new Error(`Gallery photo missing: ${file}`);
+  return m.default;
+});
 
 // each distinct source is optimised once (a grid size and a large one for the viewer)
 async function optimise() {
@@ -58,22 +69,22 @@ function makePhotos(count: number, offset: number, prefix: string, optimised: Aw
     const o = optimised[(i + offset) % optimised.length];
     return {
       id: String(n),
-      title: `Sample Portrait ${n}`,
-      time: `${MONTHS[(i + offset) % MONTHS.length]} ${2018 + ((i + offset) % 8)}`,
-      credit: 'PHOTO: PLACEHOLDER',
+      title: LIST[(i + offset) % LIST.length][1],
+      time: LIST[(i + offset) % LIST.length][2],
+      credit: 'LUXURY ROSETTES',
       src: i < 2 ? o.crop.src : o.src,
       full: i < 2 ? o.cropFull : o.full,
       width: i < 2 ? o.crop.width : o.width,
       height: i < 2 ? o.crop.height : o.height,
-      alt: `${prefix} ${String(n).padStart(2, '0')}`,
+      alt: `${LIST[(i + offset) % LIST.length][1]}, Luxury Rosettes, photo ${prefix.toLowerCase()} ${n}`,
     };
   });
 }
 
 export async function getLuxuryBengalGalleries() {
   const optimised = await optimise();
-  const coverOne = await getImage({ src: kita, width: 720, height: 960, fit: 'cover' });
-  const coverTwo = await getImage({ src: draco, width: 720, height: 960, fit: 'cover' });
+  const coverOne = await getImage({ src: SOURCES[3], width: 720, height: 960, fit: 'cover' });
+  const coverTwo = await getImage({ src: SOURCES[1], width: 720, height: 960, fit: 'cover' });
   const galleries: LuxuryBengalGallery[] = [
     {
       id: 'one',
@@ -86,7 +97,7 @@ export async function getLuxuryBengalGalleries() {
       coverSrc: coverOne.src,
       coverWidth: 720,
       coverHeight: 960,
-      photos: makePhotos(36, 0, 'One', optimised),
+      photos: makePhotos(SOURCES.length, 0, 'One', optimised),
     },
     {
       id: 'two',

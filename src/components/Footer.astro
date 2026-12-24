@@ -20,7 +20,7 @@ import emblem from '../assets/logo/logo-emblem.svg';
         <a href="/gallery">Gallery</a>
         <button type="button" data-contact-trigger>Contact</button>
       </nav>
-      <p class="copy">© 2025 Luxury Rosettes · TICA registered Bengal cattery</p>
+      <p class="copy">© {new Date().getFullYear()} Luxury Rosettes · TICA registered Bengal cattery</p>
     </div>
   </div>
 </footer>
@@ -87,7 +87,7 @@ import emblem from '../assets/logo/logo-emblem.svg';
     cursor: pointer;
     font-size: 0.78rem;
     letter-spacing: 0.04em;
-    color: rgba(239, 233, 220, 0.65);
+    color: rgba(239, 233, 220, 0.85);
     transition: color var(--hover-time, 0.3s);
   }
   .social a:hover,
@@ -156,8 +156,8 @@ import emblem from '../assets/logo/logo-emblem.svg';
     }
   }
   .copy {
-    font-size: 0.7rem;
-    opacity: 0.45;
+    font-size: 0.75rem;
+    opacity: 0.75;
     margin: 0;
   }
 </style>

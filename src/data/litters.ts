@@ -1,8 +1,7 @@
 import type { ImageMetadata } from 'astro';
-import candy from '../assets/img/cats/candy.webp';
-import cosmo from '../assets/img/cats/cosmo.webp';
-import charlie from '../assets/img/cats/charlie.webp';
-import chester from '../assets/img/cats/chester.webp';
+import elsa from '../assets/img/kittens/elsa.webp';
+import emma from '../assets/img/kittens/emma.webp';
+import eliksir from '../assets/img/kittens/eliksir.webp';
 import { fetchSanity } from '../lib/sanity';
 
 /** A kitten's photo: a local image (samples) or a Sanity one (url with its size). */
@@ -17,10 +16,9 @@ export type Kitten = {
 };
 
 const SAMPLE_KITTENS: Kitten[] = [
-  { name: 'Candy', line: 'Female, brown rosetted', photo: { src: candy, alt: 'Candy, a Bengal kitten' }, text: 'Curious about everything, with a glittering coat and a soft, affectionate side.' },
-  { name: 'Cosmo', line: 'Male, silver', photo: { src: cosmo, alt: 'Cosmo, a Bengal kitten' }, text: 'A bold little explorer with a true Bengal spirit and a taste for climbing.' },
-  { name: 'Charlie', line: 'Male, snow', photo: { src: charlie, alt: 'Charlie, a Bengal kitten' }, text: 'Cheeky and clever, always first to work out the new toy.' },
-  { name: 'Chester', line: 'Male, brown rosetted', photo: { src: chester, alt: 'Chester, a Bengal kitten' }, text: 'The friendliest of the bunch, happy to be part of whatever you are doing.' },
+  { name: 'Elsa', line: 'Female, born 11 September 2026', photo: { src: elsa, alt: 'Elsa, a Bengal kitten' }, text: 'Vaccinated and microchipped. Ask us about Elsa.' },
+  { name: 'Emma', line: 'Female, born 11 September 2026', photo: { src: emma, alt: 'Emma, a Bengal kitten' }, text: 'Vaccinated and microchipped. Ask us about Emma.' },
+  { name: 'Eliksir', line: 'Reserved, born 11 September 2026', photo: { src: eliksir, alt: 'Eliksir, a Bengal kitten' }, text: 'Eliksir has already found a family.' },
 ];
 
 type KittenRow = { name: string; line?: string; text?: string; alt?: string; photo?: { url?: string; width?: number; height?: number } | null };

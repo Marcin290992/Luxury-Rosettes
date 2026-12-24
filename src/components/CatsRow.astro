@@ -1,20 +1,20 @@
 ---
 import Photo from './Photo.astro';
 import LetterButton from './LetterButton.astro';
-import kita1 from '../assets/img/Hera Draco/Kita 1.webp';
-import draco1 from '../assets/img/Hera Draco/Draco 1.webp';
-import kita2 from '../assets/img/Hera Draco/Kita 2.webp';
-import draco2 from '../assets/img/Hera Draco/Draco 2.webp';
+import kita1 from '../assets/img/cats/kita.webp';
+import draco1 from '../assets/img/cats/draco.webp';
+import arya from '../assets/img/cats/arya-look.webp';
+import draco2 from '../assets/img/cats/draco-tall.webp';
 import '../styles/cats/base.css';
 import '../styles/cats/desktop.css';
 import '../styles/cats/mobile.css';
 
-// The two parents, in turn: Kita, Draco, Kita, Draco (the studio portraits of the breeder). Only the photos for now: the names, tags and descriptions are removed (to be written later; the titles belong on the Awards page). The name stays as the photo's alt text.
+// The breeding cats in turn. Only the photos here: the words are on the Our cats page, the titles on the Awards page. The name stays as the photo's alt text.
 const cats = [
   { name: 'Kita', image: kita1 },
   { name: 'Draco', image: draco2 },
-  { name: 'Kita', image: kita2, still: true, focus: '44% 22%' }, // a wide close-up: no drift, and the crop is shifted a little to the left so the left ear is not cut
-  { name: 'Draco', image: draco1, still: true }, // still: the ear is at the very edge of this photo, so it is shown whole (no drift, no side crop)
+  { name: 'Arya', image: arya },
+  { name: 'Draco', image: draco1, still: true },
 ];
 
 // Last stop of the row. Wording taken from the story section; to be replaced with the final copy
@@ -44,7 +44,7 @@ const pillars = [
         cats.map((c) => (
           <article class="cat">
             <div class="cat-photo">
-              <Photo src={c.image} alt={c.name} widths={[500, 800, 1100]} sizes="(min-width:1024px) 28vw, 80vw" data-still={c.still ? "" : undefined} style={c.focus ? `object-position:${c.focus}` : undefined} />
+              <Photo src={c.image} alt={c.name} widths={[500, 800, 1100]} sizes="(min-width:1024px) 28vw, 80vw" data-still={c.still ? "" : undefined} />
             </div>
           </article>
         ))

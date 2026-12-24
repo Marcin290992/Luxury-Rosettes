@@ -1,11 +1,10 @@
 ---
 import Photo from './Photo.astro';
 import LetterButton from './LetterButton.astro';
-import kittens from '../assets/img/kittens.webp';
-import ourCats from '../assets/img/our_cats.webp';
+import kittens from '../assets/img/kittens/blanket.webp';
+import ourCats from '../assets/img/cats/arya.webp';
 import hero from '../assets/img/hero_img.webp';
 
-// Placeholder copy + photos, to be replaced with real content
 const steps = [
   {
     eyebrow: 'Luxury Rosettes Bengals',
@@ -26,16 +25,16 @@ const steps = [
     href: '/available-kittens',
   },
 ];
-// [image, crop], crop: our_cats is a two-cat diptych
+// [image, crop]
 const big = [
-  { src: kittens, alt: 'Three Bengal kittens', crop: '' },
-  { src: ourCats, alt: 'Bengal cat in profile', crop: 'half-right' },
+  { src: kittens, alt: 'A Bengal kitten sitting on a cream blanket', crop: '' },
+  { src: ourCats, alt: 'Arya, a Bengal queen', crop: '' },
   { src: hero, alt: 'Bengal cat looking up', crop: '' },
 ];
 const small = [
-  { src: ourCats, alt: 'Bengal cat in profile', crop: 'half-left' },
+  { src: ourCats, alt: 'Arya, a Bengal queen', crop: '' },
   { src: hero, alt: 'Bengal cat looking up', crop: '' },
-  { src: kittens, alt: 'Three Bengal kittens', crop: '' },
+  { src: kittens, alt: 'A Bengal kitten sitting on a cream blanket', crop: '' },
 ];
 ---
 

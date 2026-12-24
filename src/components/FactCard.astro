@@ -1,0 +1,94 @@
+---
+// The low glass card with a "Did you know?" curiosity, on the big photos. With a `title` slot: the heading on the left, the curiosity on the right.
+// The page that uses it places it. `--fact-fg` is the text colour and `--fact-glass` (0 > 1) how much of the glass is there, for a card that
+// starts on paper and ends on a photo.
+interface Props {
+  class?: string;
+}
+const { class: className } = Astro.props;
+const titled = Astro.slots.has('title');
+---
+
+<div class:list={['fact-card', { titled }, className]}>
+  {titled && <slot name="title" />}
+  <p class="fact-text"><span class="fact-label">Did you know?</span><slot /></p>
+</div>
+
+<style>
+  .fact-card {
+    --glass: var(--fact-glass, 1);
+    --text: var(--fact-fg, #fff);
+    box-sizing: border-box;
+    padding: 1rem 1.75rem;
+    text-align: center;
+    color: var(--text);
+    border: 1px solid rgba(255, 255, 255, calc(0.2 * var(--glass)));
+    border-radius: 18px;
+    background: rgba(13, 11, 9, calc(0.55 * var(--glass)));
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, calc(0.35 * var(--glass)));
+    text-shadow: none;
+  }
+  .titled {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: 1.75rem;
+    text-align: left;
+  }
+  .titled > :global(h2) {
+    margin: 0;
+    font-family: var(--font-heading);
+    font-weight: 400;
+    font-size: clamp(1.8rem, 2.6vw, 2.5rem);
+    line-height: 1.05;
+    white-space: nowrap;
+  }
+  .titled > :global(h2 em) {
+    font-style: italic;
+    color: color-mix(in srgb, #f0d9a0 calc(var(--glass) * 100%), var(--gold-deep));
+  }
+  .fact-text {
+    margin: 0;
+    font-family: var(--font-body);
+    font-size: clamp(0.82rem, 0.95vw, 0.92rem);
+    line-height: 1.6;
+  }
+  .titled > .fact-text {
+    padding-left: 1.75rem;
+    border-left: 1px solid color-mix(in srgb, var(--text) 25%, transparent);
+  }
+  .fact-label {
+    display: block;
+    margin-bottom: 0.2rem;
+    font-size: 0.66rem;
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+    color: color-mix(in srgb, var(--text) 75%, transparent);
+  }
+  /* phones and narrow windows: the heading above the curiosity */
+  @media (max-width: 760px) {
+    .fact-card {
+      padding: 0.9rem 1.25rem 1.05rem;
+      background: rgba(13, 11, 9, calc(0.66 * var(--glass))); /* a little denser, so what is behind the heading is only a shadow */
+    }
+    .titled {
+      grid-template-columns: 1fr;
+      gap: 0.6rem;
+      text-align: center;
+    }
+    .titled > :global(h2) {
+      font-size: clamp(1.7rem, 7vw, 2.1rem);
+    }
+    .titled > .fact-text {
+      padding: 0.6rem 0 0;
+      border-left: 0;
+      border-top: 1px solid color-mix(in srgb, var(--text) 22%, transparent);
+    }
+    .fact-text {
+      font-size: 0.78rem;
+      line-height: 1.45;
+    }
+  }
+</style>

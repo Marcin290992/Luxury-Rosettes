@@ -6,22 +6,22 @@ import SpinShutter from '../components/SpinShutter.astro';
 import CloseTo from '../components/CloseTo.astro';
 import Closing from '../components/Closing.astro';
 import Footer from '../components/Footer.astro';
-import closeToPhoto from '../assets/img/cats/chester.webp';
-import closingPhoto from '../assets/img/kittens.webp'; // not the photo of the home page's closing screen
+import closeToPhoto from '../assets/img/kittens/elsa.webp';
+import closingPhoto from '../assets/img/kittens/basket.webp'; // not the photo of the home page's closing screen
 import { spots } from '../scripts/spots';
-import candy from '../assets/img/cats/candy.webp';
-import charlie from '../assets/img/cats/charlie.webp';
-import chester from '../assets/img/cats/chester.webp';
-import cosmo from '../assets/img/cats/cosmo.webp';
+import elsa from '../assets/img/kittens/elsa-frame.webp';
+import emma from '../assets/img/kittens/emma.webp';
+import eliksir from '../assets/img/kittens/eliksir.webp';
+import sisters from '../assets/img/kittens/sisters.webp';
 import { getKittens } from '../data/litters';
 import { KITTEN_EXPAND as K } from '../scripts/settings';
 
 // The ring at the top is fixed (the breeder does not edit it). The kittens below it come from Sanity (data/litters.ts); one without a photo waits until it has one
 const ring = [
-  { name: 'Candy', line: 'Female, brown rosetted', image: candy },
-  { name: 'Charlie', line: 'Male, snow', image: charlie },
-  { name: 'Chester', line: 'Male, brown rosetted', image: chester },
-  { name: 'Cosmo', line: 'Male, silver', image: cosmo },
+  { name: 'Elsa', line: 'Female, born September 2026', image: elsa },
+  { name: 'Emma', line: 'Female, born September 2026', image: emma },
+  { name: 'Eliksir', line: 'Born September 2026', image: eliksir },
+  { name: 'Elsa & Emma', line: 'Sisters', image: sisters },
 ];
 const kittens = (await getKittens()).filter((k) => k.photo);
 import { breadcrumb } from '../data/seo';
@@ -62,7 +62,7 @@ import { breadcrumb } from '../data/seo';
               <h2 data-line-reveal>{k.name}</h2>
               <p class="line" data-line-reveal>{k.line}</p>
               <p class="about" data-line-reveal>{k.text}</p>
-              <p class="cta"><a href={`#${k.name.toLowerCase()}`} data-contact-trigger>Reserve {k.name} →</a></p>
+              {!k.line.startsWith('Reserved') && <p class="cta"><a href={`#${k.name.toLowerCase()}`} data-contact-trigger>Reserve {k.name} →</a></p>}
             </div>
           </li>
         ))
@@ -79,7 +79,7 @@ import { breadcrumb } from '../data/seo';
   </main>
   <!-- the last screen, as on the home page: the photo shrinks as the footer rises -->
   <div class="ending">
-    <Closing photo={closingPhoto} eyebrow="Not sure yet?" heading={['Meet the parents', 'behind them']} cta={{ label: 'Our cats', href: '/our-cats' }} />
+    <Closing fact="Young Bengals go through a “fuzzy” stage, when a soft haze hides the pattern. The clear markings return as they grow." photo={closingPhoto} eyebrow="Not sure yet?" heading={['The parents', 'behind them']} cta={{ label: 'Our cats', href: '/our-cats' }} />
     <Footer />
   </div>
 </Layout>

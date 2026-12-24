@@ -1,19 +1,19 @@
 ---
 import Photo from './Photo.astro';
-import kita from '../assets/img/cats/kita.webp';
-import candy from '../assets/img/cats/candy.webp';
-import draco from '../assets/img/cats/draco.webp';
-import chester from '../assets/img/cats/chester.webp';
-import cosmo from '../assets/img/cats/cosmo.webp';
+import kita from '../assets/img/cats/kita-bed.webp';
+import candy from '../assets/img/kittens/eliksir.webp';
+import draco from '../assets/img/cats/draco-show.webp';
+import chester from '../assets/img/kittens/eliksir-play.webp';
+import cosmo from '../assets/img/kittens/sofa.webp';
 import { spots } from '../scripts/spots';
 
-// Photos already on the site, for now: swap them for the real ones (one per trait). `side` is the side of the page the photo is
+// One photo per trait. `side` is the side of the page the photo is
 // on, `speed` how far it drifts against the page while it passes, `tilt` how far the spot is turned (degrees).
 const scenes = [
-  { img: candy, name: 'Candy', alt: 'Candy, one of our Bengals', side: 'right', speed: 0.75, tilt: -3, title: 'Rosette markings', text: 'A coat as unique as a fingerprint, with wild-inspired patterns impossible to replicate.' },
+  { img: candy, name: 'Eliksir', alt: 'Eliksir, one of our Bengal kittens', side: 'right', speed: 0.75, tilt: -3, title: 'Rosette markings', text: 'A coat as unique as a fingerprint, with wild-inspired patterns impossible to replicate.' },
   { img: draco, name: 'Draco', alt: 'Draco, one of our Bengals', side: 'left', speed: 1.3, tilt: 2, title: 'Wild by nature', text: 'Descended from Asian Leopard Cats, with an untamed spirit refined for home life.' },
-  { img: chester, name: 'Chester', alt: 'Chester, one of our Bengals', side: 'right', speed: 0.95, tilt: -2, title: 'Remarkable intelligence', text: 'Quick to learn, endlessly curious and deeply engaged with their world.' },
-  { img: cosmo, name: 'Cosmo', alt: 'Cosmo, one of our Bengals', side: 'left', speed: 1.2, tilt: 3, title: 'Devoted companions', text: 'Bengals form lasting bonds: loyal, affectionate and uniquely present.' },
+  { img: chester, name: 'Play', alt: 'A Bengal kitten playing', side: 'right', speed: 0.95, tilt: -2, title: 'Remarkable intelligence', text: 'Quick to learn, endlessly curious and deeply engaged with their world.' },
+  { img: cosmo, name: 'Kittens', alt: 'Bengal kittens resting together', side: 'left', speed: 1.2, tilt: 3, title: 'Devoted companions', text: 'Bengals form lasting bonds: loyal, affectionate and uniquely present.' },
 ];
 
 // The breed guide under the four traits. The figures are the usual ones for the breed (check them before the site goes live).
@@ -30,7 +30,7 @@ const lists = [
 ];
 const colours = [
   { img: kita, alt: 'Kita, a brown golden Bengal', title: 'Brown / Golden', tag: 'Kita', text: 'A warm honey to rich bronze base with bold, contrasted rosettes. The classic Bengal.' },
-  { img: draco, alt: 'Draco, a silver Bengal', title: 'Silver', tag: 'Draco', text: 'A cool, bright base with dark markings: striking, modern and full of contrast.' },
+  { img: draco, alt: 'Draco, a brown spotted Bengal', title: 'Brown spotted', tag: 'Draco', text: 'Dark, clearly defined spots on a warm ground: the pattern Draco is shown in.' },
 ];
 ---
 

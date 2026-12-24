@@ -79,6 +79,7 @@
           finCopy.style.transform = `translate3d(0, ${((1 - textIn) * C.rise.copy).toFixed(1)}px, 0)`;
           finCopy.style.pointerEvents = textIn > C.interactiveAt ? 'auto' : 'none';
           // ...then they turn white while the photo fades in and the lights go down
+          finCopy.style.setProperty('--dark', dark.toFixed(3)); // the glass of the card comes with the photo
           finCopy.style.setProperty('--fg', `rgb(${mix(INK, WHITE, dark)})`);
           finCopy.style.setProperty('--inv', `rgb(${mix(WHITE, INK, dark)})`);
           // the buttons only arrive once the photo is there

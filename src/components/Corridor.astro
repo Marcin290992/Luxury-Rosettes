@@ -1,18 +1,19 @@
 ---
 import Photo from './Photo.astro';
+import FactCard from './FactCard.astro';
 import about from '../assets/img/story/about.webp';
-import parent from '../assets/img/Hera Draco/Hera Draco.webp';
-import kittens from '../assets/img/story/our-kittens.webp';
-import care from '../assets/img/story/premium-care.webp';
+import parent from '../assets/img/cats/draco-ribbons.webp';
+import kittens from '../assets/img/kittens/basket.webp';
+import care from '../assets/img/kittens/emma-hands.webp';
 import plaque from '../assets/img/story/awards.webp';
 import bis from '../assets/img/story/award4.webp';
-import finale from '../assets/img/kittens.webp';
+import finale from '../assets/img/cats/arya-rosettes.webp';
 
 // Only teasers: one photo, a title and one line each. The full stories live on their own pages (About, Our cats, Awards, Kittens), so nothing here repeats them.
 const items = [
   { img: about, eyebrow: 'Our story', title: 'Fifteen years of Bengals', text: 'A gift that became a lifelong passion.' },
-  { img: parent, eyebrow: 'Bloodlines', title: 'Champion parents', text: 'Draco and Kita, TICA registered champions.' },
-  { img: bis, eyebrow: 'Show ring', title: 'Best in Show 2024', text: 'Proven in front of international judges.' },
+  { img: parent, eyebrow: 'Bloodlines', title: 'Champion parents', text: 'Draco and Kita, Grand Champions of the show ring.' },
+  { img: bis, eyebrow: 'Show ring', title: 'Best in Show 2026', text: 'Proven in front of international judges.' },
   { img: plaque, eyebrow: 'Recognition', title: 'Official awards', text: 'Honoured by the Bengal Cat Association.' },
   { img: care, eyebrow: 'Care', title: 'Health first', text: 'Vet-checked and cared for, for life.' },
   { img: kittens, eyebrow: 'Kittens', title: 'Raised with love', text: 'Born in our family home.' },
@@ -47,12 +48,13 @@ const items = [
       }
 
       <div class="cor-finale">
-        <Photo class="cor-finale-img" src={finale} alt="Bengal kittens" widths={[900, 1600, 2400]} sizes="100vw" loading="lazy" />
+        <Photo class="cor-finale-img" src={finale} alt="Arya curled up, her coat covered in large rosettes" widths={[900, 1600, 2400]} sizes="100vw" loading="lazy" />
         <div class="cor-finale-scrim"></div>
         <div class="cor-finale-copy">
-          <p class="cor-eyebrow">Your Bengal awaits</p>
-          <h2>Meet your Bengal</h2>
-          <p class="cor-finale-text">Luxury Rosettes is a small, TICA registered Bengal cattery in High Wycombe. Wild in looks and gentle at heart: a breed we have lived with, and loved, for fifteen years.</p>
+          <FactCard class="cor-fact">
+            <h2 slot="title">Born with <em>rosettes</em></h2>
+            A rosette is a spot in two tones: a darker outline around a warm centre, like the markings of a leopard or a jaguar.
+          </FactCard>
           <div class="cor-ctas" aria-hidden="true"></div> <!-- no button here: the script still animates this element -->
         </div>
       </div>
@@ -178,6 +180,15 @@ const items = [
     height: 100%;
     object-fit: cover;
   }
+  /* crop: the whole cat stays above the card (wide screens cut the top of the backdrop) */
+  .cor-finale :global(.cor-finale-img) {
+    object-position: 50% 85%;
+  }
+  @media (orientation: portrait) {
+    .cor-finale :global(.cor-finale-img) {
+      object-position: 80% 50%; /* a tall screen shows a third of the width: the head */
+    }
+  }
   .cor-finale-scrim {
     position: absolute;
     inset: 0;
@@ -199,17 +210,11 @@ const items = [
     /* the shadow follows the colour change of the text (white on the dark photo, dark on the light page at the start): it is the opposite colour of the text, so it never shows as a dirty halo */
     text-shadow: 0 1px 18px color-mix(in srgb, var(--inv) 55%, transparent);
   }
-  .cor-finale-copy h2 {
-    font-size: clamp(2.4rem, 8vw, 3.5rem);
-    font-weight: 400;
-    line-height: 1.02;
-    margin: 0 0 1rem;
-  }
-  .cor-finale-text {
-    max-width: 34rem;
-    font-size: 1.1rem;
-    line-height: 1.5;
-    margin: 0;
+  /* the heading and a curiosity in the glass card: in ink on the paper at first, white in its glass once the photo is there (--dark, set by the script) */
+  .cor-finale-copy > :global(.cor-fact) {
+    --fact-fg: var(--fg);
+    --fact-glass: var(--dark, 1);
+    width: min(62rem, 100%);
   }
   .cor-ctas:empty {
     display: none;
@@ -219,10 +224,6 @@ const items = [
     flex-wrap: wrap;
     justify-content: center;
     gap: 1rem;
-  }
-  .cor-finale-copy .cor-eyebrow {
-    color: var(--fg);
-    opacity: 1; /* the small line must not be fainter than the rest */
   }
 
   /* ---- Desktop: sticky corridor (script sets data-pinned) ---- */
@@ -327,6 +328,8 @@ const items = [
     to { scale: 1.07; }
   }
   .cor[data-pinned] .cor-finale-scrim {
+    /* the card carries the contrast of the words: the photo only needs a soft shade under it and stays bright */
+    background: linear-gradient(to top, rgba(12, 8, 6, 0.6), rgba(12, 8, 6, 0.2) 30%, rgba(12, 8, 6, 0) 55%, rgba(12, 8, 6, 0.2));
     opacity: 0;
   }
   .cor[data-pinned] .cor-ctas {
@@ -337,12 +340,13 @@ const items = [
     inset: 0 0 auto 0;
     height: 100vh;
     height: 100svh;
+    /* the words sit low: the kitten's face, in the upper part of the photo, stays clear */
+    box-sizing: border-box;
+    justify-content: flex-end;
+    padding: 0 1.5rem clamp(1rem, 3.5vh, 2rem);
     opacity: 0;
     pointer-events: none;
     will-change: opacity, transform;
-  }
-  .cor[data-pinned] .cor-finale-copy h2 {
-    font-size: clamp(2.8rem, 6vw, 6rem);
   }
   /* ---- Phones and tablets (script adds data-phone) ---- */
   .cor[data-phone] .cor-progress {
@@ -379,12 +383,6 @@ const items = [
   .cor[data-phone] .cor-w > span {
     --p: clamp(0, calc(var(--a, 0) * 2 - var(--i) * 0.2), 1);
     transform: translateY(calc((1 - var(--p)) * 110%));
-  }
-  .cor[data-phone] .cor-finale-copy {
-    padding: 0 8vw;
-  }
-  .cor[data-phone] .cor-finale-copy h2 {
-    font-size: clamp(2.3rem, 10vw, 3.6rem);
   }
   .cor-line {
     position: relative;

@@ -36,7 +36,7 @@ Zmienne `SANITY_PROJECT_ID` i `SANITY_DATASET` przy zakresie „All scopes” dz
 ### 4. Sprzątanie
 1. Sanity → projekt **Luxury Bengal Cattery** → **API → Tokens**: usuń token „import” (klucz zapisu użyty do jednorazowego importu).
 2. Plik `.env` już nie zawiera `SANITY_WRITE_TOKEN`. Sprawdź to jeszcze raz.
-3. Skrypt `scripts/seed-kittens.mjs` jest jednorazowy. Można go zostawić (nie zawiera sekretów) albo usunąć.
+3. (Jednorazowy skrypt importu został usunięty razem ze starymi zdjęciami; w Sanity są jeszcze dawne kocięta: podmień je w Studio.)
 
 ### 5. Gałąź produkcyjna
 Produkcja Netlify buduje obecnie z `main`, a `main` jest starą wersją bez Sanity. Wybierz jedno:

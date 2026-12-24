@@ -79,6 +79,7 @@ export const DIVE_PACE = {
   awaySecs: 0.12, // the stage out of sight: it catches up this fast
   pastPx: 250, // phones: past the end of the hero's pin, with the dive still playing, it hurries once more (DIVE_PACE.hurry) for every this many px the page has gone on
   settleIdleMs: 160, // the page stopped inside the opening for this long: it glides on to the end of the opening (or back to the top, going up)
+  wheelIdleMs: 140, // wheel / trackpad: no new input for this long and the page's glide would end inside a move: the glide to its end takes over at once
   restWithin: 0.03, // timeline units: closer than this to the top or to the end of the opening counts as being there
   stillPxPerFrame: 1.5, // the page moves slower than this (px per frame): it counts as stopped
 };
@@ -335,7 +336,7 @@ export const CORRIDOR = {
   gate: [-1.3, -0.6], // the photos fade in while the title is still leaving (they used to wait until it was gone: an empty stretch)
   intro: { fadeStart: 0.2, fadeEnd: -0.7, grow: 1.5, scale: 0.5 }, // the title fades from -LEAD + fadeStart to fadeEnd, in steps
   rise: { copy: 22, ctas: 14 },
-  finale: { zoom: 0.15, scrim: 0.65 },
+  finale: { zoom: 0.15, scrim: 1 }, // how dark is set by the scrim's gradient in Corridor.astro: heavy behind the words, clear above them
   // phones: tall, narrow photos that alternate sides; the one nearest the camera grows huge and runs off the edge of the
   // screen while the next one stands small on the other side
   dolly: {

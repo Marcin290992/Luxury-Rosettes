@@ -6,15 +6,15 @@ import Closing from '../components/Closing.astro';
 import Footer from '../components/Footer.astro';
 import Photo from '../components/Photo.astro';
 import aboutPhoto from '../assets/img/story/about.webp';
-import closingPhoto from '../assets/img/cats/draco.webp'; // placeholder: swap for the real closing photo
+import closingPhoto from '../assets/img/cats/draco-tall.webp';
 import kita from '../assets/img/cats/kita.webp';
-import candy from '../assets/img/cats/candy.webp';
-import cosmo from '../assets/img/cats/cosmo.webp';
-import chester from '../assets/img/cats/chester.webp';
-import charlie from '../assets/img/cats/charlie.webp';
+import candy from '../assets/img/cats/arya.webp';
+import cosmo from '../assets/img/kittens/elsa.webp';
+import chester from '../assets/img/kittens/basket.webp';
+import charlie from '../assets/img/cats/kita-tree.webp';
 import draco from '../assets/img/cats/draco.webp';
 
-// Placeholders for the breeder's own material: the two beat photos (charlie, chester), the milestones, the hero's side photos and the closing photo.
+// The milestones come from the breeder's story and the GCCF show results.
 // The statement texts are hers, from the original About page, cut into the beats of the story.
 // d / m = top, left, width of a hero photo on a wide screen / on a phone.
 const heroPhotos = [
@@ -36,11 +36,11 @@ const beats = [
 ];
 
 const milestones = [
-  { when: '15 years ago', title: 'A gift', text: 'Placeholder text. The first Bengal, and the moment that started everything.' },
-  { when: 'Year 1', title: 'The first litter', text: 'Placeholder text. A few words about the first kittens born at home.' },
-  { when: 'Year 5', title: 'The show ring', text: 'Placeholder text. The first show, the first rosette, the first title.' },
-  { when: 'Year 10', title: 'Champion bloodlines', text: 'Placeholder text. How the line grew and what it stands for today.' },
-  { when: 'Today', title: 'Still at home', text: 'Placeholder text. The family as it is now: every kitten still raised among people.' },
+  { when: '15 years ago', title: 'A gift', text: 'Our first Bengal was a gift from my husband, and one special moment became a lifelong passion.' },
+  { when: 'June 2023', title: 'The show ring', text: 'Kita takes Best of Breed and a Grand Champion rosette.' },
+  { when: 'July 2024', title: 'Best in Show', text: 'Draco wins Best in Show at the Bengal Cat Association show.' },
+  { when: 'July 2026', title: 'Imperial', text: 'Draco becomes an Imperial Grand Champion and takes Overall Best in Show.' },
+  { when: 'Today', title: 'Still at home', text: 'Every kitten is born in our home and raised among people, other cats and a big dog.' },
 ];
 
 const pillars = [
@@ -114,7 +114,7 @@ import { breadcrumb } from '../data/seo';
   </main>
   <!-- the last screen, as on the home page: the photo shrinks as the footer rises -->
   <div class="ending">
-    <Closing photo={closingPhoto} eyebrow="Come and meet them" heading={['The cats behind', 'our story']} cta={{ label: 'Available kittens', href: '/available-kittens' }} />
+    <Closing fact="Many Bengals have “glitter”: hairs that catch the light, so the coat looks dusted with gold." photo={closingPhoto} eyebrow="Visit by appointment" heading={['The cats behind', 'our story']} cta={{ label: 'Available kittens', href: '/available-kittens' }} />
     <Footer />
   </div>
 </Layout>

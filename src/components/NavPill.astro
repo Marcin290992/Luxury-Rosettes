@@ -210,6 +210,11 @@ const isCurrent = (href: string) =>
 
   /* whole pixels only (8px block in a 24px button in a 58/64px header), so both hairlines land on the pixel grid and stay equally thick */
   #menu-btn { height: 24px; }
+  /* a finger needs a taller target than the 24px the button draws */
+  @media (pointer: coarse) {
+    #menu-btn { position: relative; }
+    #menu-btn::after { content: ''; position: absolute; inset: -10px 0; }
+  }
   .menu-lines { display: flex; flex-direction: column; gap: 6px; }
   .menu-lines span {
     width: 22px;

@@ -92,7 +92,8 @@ const { heading, paragraphs, images, alts = [] } = Astro.props;
       gsap.fromTo(
         body,
         { '--mask-position': -40 },
-        { '--mask-position': 100, ease: 'none', scrollTrigger: { trigger: body, start: 'top 90%', end: 'bottom 55%', scrub: true } },
+        // (on a phone and a tablet the text is read as it comes onto the screen: it is bright by the time it is all there)
+        { '--mask-position': 100, ease: 'none', scrollTrigger: { trigger: body, start: 'top 90%', end: matchMedia('(max-width: 899px), (pointer: coarse)').matches ? 'bottom 92%' : 'bottom 55%', scrub: true } },
       );
 
       // the slider: the next photo wipes down over the current one (up when going back)
@@ -238,6 +239,14 @@ const { heading, paragraphs, images, alts = [] } = Astro.props;
   .ss[data-live] .ss-body {
     -webkit-mask-image: linear-gradient(#000 calc(var(--mask-position) * 1%), rgba(0, 0, 0, 0.9) calc((var(--mask-position) + 5) * 1%), rgba(0, 0, 0, 0.8) calc((var(--mask-position) + 10) * 1%), rgba(0, 0, 0, 0.6) calc((var(--mask-position) + 20) * 1%), rgba(0, 0, 0, 0.4) calc((var(--mask-position) + 30) * 1%), rgba(0, 0, 0, 0.2) calc((var(--mask-position) + 35) * 1%), rgba(0, 0, 0, 0.1) calc((var(--mask-position) + 40) * 1%), rgba(0, 0, 0, 0.1) 100%);
     mask-image: linear-gradient(#000 calc(var(--mask-position) * 1%), rgba(0, 0, 0, 0.9) calc((var(--mask-position) + 5) * 1%), rgba(0, 0, 0, 0.8) calc((var(--mask-position) + 10) * 1%), rgba(0, 0, 0, 0.6) calc((var(--mask-position) + 20) * 1%), rgba(0, 0, 0, 0.4) calc((var(--mask-position) + 30) * 1%), rgba(0, 0, 0, 0.2) calc((var(--mask-position) + 35) * 1%), rgba(0, 0, 0, 0.1) calc((var(--mask-position) + 40) * 1%), rgba(0, 0, 0, 0.1) 100%);
+  }
+
+  /* a phone, a tablet: the part not yet brightened stays readable */
+  @media (max-width: 899px), (pointer: coarse) {
+    .ss[data-live] .ss-body {
+      -webkit-mask-image: linear-gradient(#000 calc(var(--mask-position) * 1%), rgba(0, 0, 0, 0.45) calc((var(--mask-position) + 30) * 1%));
+      mask-image: linear-gradient(#000 calc(var(--mask-position) * 1%), rgba(0, 0, 0, 0.45) calc((var(--mask-position) + 30) * 1%));
+    }
   }
 
   /* a laptop: the photos on the left (half the width), the text on the right, centred against them (the capture's col-6 and col-4 offset-7) */

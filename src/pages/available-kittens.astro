@@ -156,6 +156,10 @@ import { breadcrumb } from '../data/seo';
   .text .line { margin: 0 0 1rem; opacity: 0.6; }
   .text .about { margin: 0 0 1.5rem; line-height: 1.65; opacity: 0.8; }
   .text .cta { margin: 0; }
+  /* a finger needs a taller target than the line of text */
+  @media (pointer: coarse) {
+    .text .cta a { display: inline-block; padding: 0.8rem 0; }
+  }
   .text a { color: var(--gold-deep); text-decoration: none; letter-spacing: 0.08em; }
   @media (max-width: 600px) {
     .lead { max-width: 62vw; }

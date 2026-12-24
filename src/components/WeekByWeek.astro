@@ -7,7 +7,7 @@ import type { ImageMetadata } from 'astro';
  * on the left a heading stays put with a small note at the bottom; in the middle a panel stays put and its list of steps slides up one step at a
  * time; on the right the photo of each step fades in over the last. A step is a tall card (the big number at the top, the title and the text at
  * the bottom, a line under it), so it is always clear which text belongs to which photo. The heading's words rise out of their windows when the
- * section arrives, like every other text of the site. The scroll does all of it (sticky + scrub, no GSAP pin). On a phone, and without the script
+ * section arrives, like every other text of the site. The scroll does all of it (sticky + scrub, no GSAP pin). On a phone, a tablet held upright, and without the script
  * (or with reduced motion), every step is its own card with its photo.
  */
 interface Item {
@@ -51,7 +51,7 @@ const { head, noteTitle, note, items } = Astro.props;
               items.map((it, i) => (
                 <article class="wk-item" data-wk-item>
                   <div class="wk-item-photo">
-                    <Photo src={it.image} alt={it.alt ?? it.title} widths={[500, 900]} sizes="(max-width: 767px) 90vw, 1px" loading="lazy" />
+                    <Photo src={it.image} alt={it.alt ?? it.title} widths={[500, 900]} sizes="(max-width: 767px) 90vw, (orientation: portrait) 45vw, 1px" loading="lazy" />
                   </div>
                   <span class="wk-num">{String(i + 1).padStart(2, '0')}</span>
                   <h3 class="wk-item-title">{it.title}</h3>
@@ -94,7 +94,7 @@ const { head, noteTitle, note, items } = Astro.props;
     const mm = gsap.matchMedia();
     const splits: SplitText[] = [];
 
-    mm.add('(min-width: 768px) and (prefers-reduced-motion: no-preference)', () => {
+    mm.add('(min-width: 768px) and (orientation: landscape) and (prefers-reduced-motion: no-preference)', () => {
       const root = document.querySelector<HTMLElement>('[data-week-by-week]');
       if (!root) return;
       const layout = root.querySelector<HTMLElement>('[data-wk-layout]')!;
@@ -295,8 +295,20 @@ const { head, noteTitle, note, items } = Astro.props;
     display: none;
   }
 
-  /* ---- with the script, from a tablet up: the tall scrubbed section, three columns ---- */
-  @media (min-width: 768px) {
+  /* a tablet held upright: three columns do not fit, so the cards stand two in a row (the fifth one in the middle) */
+  @media (min-width: 768px) and (orientation: portrait) {
+    .wk-list {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .wk-item:last-child:nth-child(odd) {
+      grid-column: 1 / -1;
+      justify-self: center;
+      width: calc(50% - 0.5rem);
+    }
+  }
+
+  /* ---- with the script, from a tablet held sideways up: the tall scrubbed section, three columns ---- */
+  @media (min-width: 768px) and (orientation: landscape) {
     .wk[data-live] {
       padding: 0 0 calc(var(--space) * 4); /* the page's space under it, before the next section */
       /* pulled up over the end of the section above, with rounded top corners, like a sheet sliding over it */

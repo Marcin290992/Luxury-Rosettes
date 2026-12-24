@@ -310,4 +310,22 @@ const { cards, pull, lead } = Astro.props;
     font-size: clamp(1.25rem, 2vw, 1.9rem);
     line-height: 1.15;
   }
+
+  /* a phone, a tablet: in the middle of the card the words lay over the cat's eyes, so they stand at its foot, on a darker shade
+     (the card is as tall as the LARGEST viewport, so the browser's bar is added to the space under them) */
+  @media (max-width: 1023px), (pointer: coarse) {
+    .cs-content {
+      justify-content: flex-end;
+      padding-bottom: calc(100lvh - 100svh + 5rem);
+    }
+    .cs-role {
+      margin-bottom: 0.75rem;
+    }
+    .cs-name {
+      margin-bottom: 0.9rem;
+    }
+    .cs-shade {
+      background: linear-gradient(to top, rgba(8, 7, 6, 0.9), rgba(8, 7, 6, 0.6) 25%, rgba(8, 7, 6, 0) 55%, rgba(8, 7, 6, 0.3));
+    }
+  }
 </style>

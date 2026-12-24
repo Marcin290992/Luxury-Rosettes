@@ -97,4 +97,10 @@ const { stripes = 5, pin = 0.6, from = 0 } = Astro.props;
     transform: scaleY(0);
     transform-origin: bottom;
   }
+  /* a phone and a tablet: the stripes are only the way from one section to the next, so less swiping goes on them */
+  @media (max-width: 1023px) {
+    .sc[data-live] {
+      height: calc((1 + min(var(--sc-pin, 0.6), 1.2)) * 100svh);
+    }
+  }
 </style>

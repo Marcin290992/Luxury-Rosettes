@@ -85,7 +85,9 @@ const steps = [
       delete root.dataset.live;
       if (motion.matches) {
         root.dataset.live = '';
-        const stack = initScrollStack(root, SCROLL_STACK);
+        // a phone and a tablet: less swiping per card
+        const narrow = window.matchMedia('(max-width: 1023px)').matches;
+        const stack = initScrollStack(root, narrow ? { ...SCROLL_STACK, scrollLength: 0.5 } : SCROLL_STACK);
         // the entrance, on time and not on scroll: the cards unfold from the top edge down. The stack sets a clip-path on
         // every card; this one is on the frame around them, so the two do not meet.
         const frame = root.querySelector<HTMLElement>('.stack-frame')!;

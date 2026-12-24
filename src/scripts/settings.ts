@@ -278,7 +278,7 @@ export const CATS_PHONE = {
 // ---- photo corridor --------------------------------------------------------------------------------------------------
 export const CORRIDOR_SPACING = 600; // depth between photos, in px
 export const CORRIDOR_LEAD = 1.4; // steps of corridor before the first photo, for the title (was 2: half a screen of the title alone)
-export const CORRIDOR_PX_PER_STEP = { laptop: 380, phone: 380 }; // page scroll per photo (laptop was 560, then 420; phone 400: a shorter home page)
+export const CORRIDOR_PX_PER_STEP = { laptop: 380, phone: 300 }; // page scroll per photo (laptop was 560, then 420; phone 400, then 380: a shorter home page)
 
 // ---- expanding photo -------------------------------------------------------------------------------------------------
 // laptops: the photo that opens up to the full screen (ScrollExpand) follows the scroll, but never opens faster than this (the same idea as
@@ -341,7 +341,7 @@ export const CORRIDOR = {
   // screen while the next one stands small on the other side
   dolly: {
     laptop: { maxWidth: 440, height: 0.46, spread: 1.75, scatter: 0.12, revealRange: 3, passRange: 0.35, passHold: 0 },
-    phone: { width: 0.5, height: 0.3, aspectRatio: 0.56, perspective: 900, spread: 0.62, scatter: 0.05, revealRange: 3.6, passRange: 0.8, passHold: 0.15 },
+    phone: { width: 0.5, height: 0.3, aspectRatio: 0.56, perspective: 900, spread: 0.52, scatter: 0.05, revealRange: 3.6, passRange: 0.8, passHold: 0.15 },
   },
 };
 

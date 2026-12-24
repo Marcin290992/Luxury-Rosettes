@@ -92,13 +92,4 @@
   font-size: 0.75rem;
   letter-spacing: 0.08em;
 }
-/* the closing panel is a normal block after the row */
-.cats-cover[data-mobile] > .fin {
-  flex: none;
-  display: grid;
-  box-sizing: border-box;
-  max-width: 46rem;
-  margin: 0 auto;
-  padding: 5rem 6vw 6rem;
-  background: var(--paper);
 }

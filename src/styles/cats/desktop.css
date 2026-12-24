@@ -56,28 +56,10 @@
   width: 100%;
   margin-left: 0;
 }
-/* the closing panel is a full page: exactly one screen wide, so when the row ends nothing of the cats is beside it */
-.cats[data-pinned] .fin {
-  box-sizing: border-box;
-  flex: 0 0 100vw;
-  height: 62vh;
-  grid-template-rows: auto 1fr auto;
-  gap: 3vh;
-  padding: 0 6vw;
-}
-.cats[data-pinned] .fin-head {
-  max-width: 48rem;
-}
-.cats[data-pinned] .fin h2 {
-  font-size: clamp(2.4rem, 4vw, 4.6rem);
-}
-.cats[data-pinned] .fin-pillars {
-  grid-template-columns: repeat(3, 1fr);
-  gap: 3vw;
-  align-self: center;
-}
+/* the row ends on the last cat: this gives it the same air on the right as the progress line has */
 .cats[data-pinned] .cats-end {
-  display: none; /* no trailing space: the closing panel must stop fully in view */
+  display: block;
+  flex: 0 0 3vw;
 }
 .cats[data-pinned] .cats-progress {
   display: block;

@@ -85,58 +85,6 @@
   opacity: 0.6;
 }
 
-/* Closing panel (last stop of the row): three pillars, each under its own hairline that draws in gold */
-.cats-cover .fin {
-  flex: 0 0 88%;
-  scroll-snap-align: start;
-  align-self: center;
-  display: grid;
-  gap: 2rem;
-}
-.cats-cover .fin-pillars {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 1.75rem;
-}
-.cats-cover .fin-pillar {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 0.6rem;
-  border-top: var(--dash-track);
-  padding-top: 1.25rem;
-}
-/* the strong line over the light one; revealed left to right (clip-path, so the dashes are never stretched) */
-.cats-cover .fin-line {
-  position: absolute;
-  top: -1px;
-  left: 0;
-  right: 0;
-  height: 0;
-  border-top: var(--dash-strong);
-}
-.cats-cover .fin-pillar h3 {
-  margin: 0;
-  font-size: 1.75rem;
-  font-weight: 400;
-  line-height: 1.1;
-}
-.cats-cover .fin-pillar p {
-  margin: 0;
-  max-width: 22rem;
-  font-family: var(--font-body);
-  font-size: 0.85rem;
-  line-height: 1.7;
-  opacity: 0.7;
-}
-.cats-cover .fin-foot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 1.75rem;
-}
 .cats-cover .cats-count {
   display: none;
 }

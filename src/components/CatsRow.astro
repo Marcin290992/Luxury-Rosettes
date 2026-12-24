@@ -1,6 +1,5 @@
 ---
 import Photo from './Photo.astro';
-import LetterButton from './LetterButton.astro';
 import kita1 from '../assets/img/cats/kita.webp';
 import draco1 from '../assets/img/cats/draco.webp';
 import arya from '../assets/img/cats/arya-look.webp';
@@ -18,11 +17,6 @@ const cats = [
 ];
 
 // Last stop of the row. Wording taken from the story section; to be replaced with the final copy
-const pillars = [
-  { title: 'Champion bloodlines', text: 'TICA registered parents with proven show records. Their titles are on our Awards page.' },
-  { title: 'Raised at home', text: 'Born in our family home and well socialised from the first days. Every kitten grows up among people.' },
-  { title: 'Cared for, for life', text: 'Health guarantees and lifetime breeder support. We stay close long after they leave.' },
-];
 ---
 
 <!--
@@ -49,26 +43,6 @@ const pillars = [
           </article>
         ))
       }
-      <div class="fin">
-        <div class="fin-head">
-          <p class="eyebrow">The promise</p>
-          <h2>What comes with every kitten</h2>
-        </div>
-        <ul class="fin-pillars">
-          {
-            pillars.map((p) => (
-              <li class="fin-pillar">
-                <span class="fin-line" />
-                <h3>{p.title}</h3>
-                <p>{p.text}</p>
-              </li>
-            ))
-          }
-        </ul>
-        <div class="fin-foot">
-          <LetterButton label="Available kittens" href="/available-kittens" light />
-        </div>
-      </div>
       <div class="cats-end" aria-hidden="true"></div>
     </div>
     <div class="cats-progress" aria-hidden="true"><div class="cats-fill"></div></div>

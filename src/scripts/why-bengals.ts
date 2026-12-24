@@ -1,4 +1,4 @@
-// The Why Bengals chapter: the pinned opening (two tiles, the word BENGALS, the stripes), the heading, the scenes and the breed guide. Markup and styles: WhyBengals.astro.
+// The Why Bengals chapter: the pinned opening (two tiles, the word BENGALS, the stripes), the heading and the scenes. Markup and styles: WhyBengals.astro.
   import gsap from 'gsap';
   import { ScrollTrigger } from 'gsap/ScrollTrigger';
   import { mount } from './lifecycle';
@@ -116,7 +116,6 @@
       // both ends in full (fromTo): the browser shortens "inset(0% 44% 0% 44%)" to "inset(0% 44%)" when GSAP reads it back,
       // and the two strings would then no longer line up value by value
       // (closed to nothing: a photo that has only just entered at the bottom of the screen must not show even a sliver)
-      const SLIT = 'inset(0% 50% 0% 50%)';
       const scenes = gsap.utils.toArray<HTMLElement>('.why-scene', section);
       const grownPaths: SVGPathElement[] = [];
       scenes.forEach((scene) => {
@@ -186,64 +185,6 @@
         gsap.to(by, { autoAlpha: 1, y: 0, duration: 0.9, delay: 0.5, ease: 'power2.out', scrollTrigger: arrive });
         gsap.to(line, { clipPath: OPEN, duration: 1.1, ease: 'power3.inOut', scrollTrigger: arrive });
       });
-
-      // 7. the breed guide. The same language as the scenes above: headings rise out of their own window, the gold dashed lines draw in,
-      //    the photos open from a slit with the picture drifting inside, the rest rises and fades in one after another. All of it plays
-      //    when the part arrives and plays back when the page is scrolled up past it.
-      const guide = section.querySelector<HTMLElement>('.guide');
-      if (guide) {
-        const at = (trigger: Element, start = 'top 85%') => ({ trigger, start, toggleActions: 'play none none reverse', refreshPriority: -1 });
-
-        guide.querySelectorAll<HTMLElement>('.guide-head, .colours-head').forEach((head) => {
-          const eyebrow = head.querySelector('.eyebrow');
-          const title = head.querySelector('.gl > span');
-          const lead = head.querySelector('.guide-lead');
-          gsap.set(eyebrow, { autoAlpha: 0, y: 12 });
-          gsap.set(title, { yPercent: 115 });
-          gsap.set(lead, { autoAlpha: 0, y: 24 });
-          gsap.to(eyebrow, { autoAlpha: 1, y: 0, duration: 0.8, ease: 'power2.out', scrollTrigger: at(head) });
-          gsap.to(title, { yPercent: 0, duration: 1.2, ease: 'power3.out', scrollTrigger: at(head) });
-          gsap.to(lead, { autoAlpha: 1, y: 0, duration: 1, delay: 0.35, ease: 'power2.out', scrollTrigger: at(head) });
-        });
-
-        // the four facts: the dashed line draws in (a custom property, read by the line's clip), then the label, the figure and the note
-        const facts = gsap.utils.toArray<HTMLElement>('.fact', guide);
-        facts.forEach((f) => {
-          gsap.set(f, { '--draw': 0 });
-          gsap.set(f.children, { autoAlpha: 0, y: 22 });
-        });
-        const factsBox = guide.querySelector<HTMLElement>('.facts')!;
-        gsap.to(facts, { '--draw': 1, duration: 1.1, stagger: 0.14, ease: 'power3.inOut', scrollTrigger: at(factsBox) });
-        facts.forEach((f, i) => {
-          gsap.to(f.children, { autoAlpha: 1, y: 0, duration: 0.9, stagger: 0.1, delay: 0.25 + i * 0.14, ease: 'power2.out', scrollTrigger: at(factsBox) });
-        });
-
-        // the three lists: the small title, then the lines one by one
-        guide.querySelectorAll<HTMLElement>('.list').forEach((list, i) => {
-          const title = list.querySelector('h4');
-          const items = list.querySelectorAll('li');
-          gsap.set(title, { autoAlpha: 0, y: 12 });
-          gsap.set(items, { autoAlpha: 0, y: 20 });
-          gsap.to(title, { autoAlpha: 1, y: 0, duration: 0.8, delay: i * 0.12, ease: 'power2.out', scrollTrigger: at(list, 'top 88%') });
-          gsap.to(items, { autoAlpha: 1, y: 0, duration: 0.9, stagger: 0.1, delay: 0.2 + i * 0.12, ease: 'power2.out', scrollTrigger: at(list, 'top 88%') });
-        });
-
-        // the colour cards: the photo opens from a slit (scrubbed, like the scenes) while the picture drifts; the caption rises in after it
-        guide.querySelectorAll<HTMLElement>('.colour').forEach((card) => {
-          const photo = card.querySelector<HTMLElement>('.colour-photo')!;
-          const pic = photo.querySelector<HTMLElement>('img')!;
-          const cap = card.querySelectorAll('figcaption > *');
-          gsap.set(pic, { scale: 1.25 });
-          gsap.set(cap, { autoAlpha: 0, y: 18 });
-          gsap.fromTo(photo, { clipPath: SLIT }, { clipPath: OPEN, ease: 'power2.inOut', scrollTrigger: { trigger: card, start: 'top 88%', end: 'top 40%', scrub: 0.8, refreshPriority: -1 } });
-          gsap.fromTo(pic, { yPercent: -7 }, { yPercent: 7, ease: 'none', scrollTrigger: { trigger: card, start: 'top bottom', end: 'bottom top', scrub: true, invalidateOnRefresh: true, refreshPriority: -1 } });
-          gsap.to(cap, { autoAlpha: 1, y: 0, duration: 0.9, stagger: 0.12, ease: 'power2.out', scrollTrigger: at(card, 'top 60%') });
-        });
-
-        const note = guide.querySelector('.guide-note');
-        gsap.set(note, { autoAlpha: 0, y: 14 });
-        gsap.to(note, { autoAlpha: 0.6, y: 0, duration: 0.9, ease: 'power2.out', scrollTrigger: at(note!, 'top 95%') });
-      }
       return () => {
         if (firstScene) more0.prepend(firstScene);
         more0.prepend(copy);

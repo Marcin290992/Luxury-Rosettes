@@ -2,6 +2,7 @@
 import Photo from './Photo.astro';
 import type { ImageMetadata } from 'astro';
 import LetterButton from './LetterButton.astro';
+import FactCard from './FactCard.astro';
 
 /**
  * Three photos side by side; scrolling grows the middle one to fill the screen (pushing the others out and dimming them), and a headline with a
@@ -12,12 +13,13 @@ import LetterButton from './LetterButton.astro';
 interface Props {
   images: [ImageMetadata, ImageMetadata, ImageMetadata]; // left, middle (the one that grows), right
   alts?: [string, string, string];
-  headline: string;
+  headline: [string, string]; // the second part is set in gold italics
+  fact: string; // the "Did you know?" beside the headline
   cta: { label: string; href: string };
   // the last block of the page: as the footer rises under it the whole stage shrinks inward (scripts/footer-zoom.ts), like the closing photo of the home page
   ending?: boolean;
 }
-const { images, alts = ['', '', ''], headline, cta, ending = false } = Astro.props;
+const { images, alts = ['', '', ''], headline, fact, cta, ending = false } = Astro.props;
 const [left, mid, right] = images;
 ---
 
@@ -36,8 +38,13 @@ const [left, mid, right] = images;
       </div>
 
       <div class="pg-copy">
-        <h2 class="pg-title">{headline}</h2>
-        <div class="pg-btn" data-pg-btn><LetterButton label={cta.label} href={cta.href} /></div>
+        <div class="pg-words" data-footer-words={ending ? '' : undefined}>
+          <FactCard class="pg-card">
+            <h2 slot="title" class="pg-title">{headline[0]} <em>{headline[1]}</em></h2>
+            {fact}
+          </FactCard>
+          <div class="pg-btn" data-pg-btn><LetterButton label={cta.label} href={cta.href} /></div>
+        </div>
       </div>
     </div>
   </div>
@@ -120,7 +127,7 @@ const [left, mid, right] = images;
     min-height: 100vh;
     min-height: 100svh;
     display: grid;
-    place-items: center;
+    place-items: end center;
     overflow: hidden;
   }
   .pg-img--l,
@@ -140,26 +147,36 @@ const [left, mid, right] = images;
   .pg-shade {
     position: absolute;
     inset: 0;
-    background: rgba(8, 7, 6, 0.5);
+    /* the card carries the contrast of the words: only a soft shade under it */
+    background: linear-gradient(to top, rgba(12, 8, 6, 0.6), rgba(12, 8, 6, 0.15) 35%, rgba(12, 8, 6, 0) 60%);
     pointer-events: none;
   }
+  /* the card and the button sit at the bottom edge, the cat above them stays clear */
   .pg-copy {
     position: relative;
     z-index: 1;
-    padding: 0 6vw;
-    text-align: center;
+    box-sizing: border-box;
+    width: 100%;
+    padding: 0 1.5rem clamp(1rem, 3.5vh, 2rem);
   }
-  .pg-title {
-    margin: 0 0 2rem;
-    font-family: var(--font-heading, serif);
-    font-weight: 300;
-    font-size: clamp(2.6rem, 9vw, 7rem);
-    line-height: 0.95;
-    text-transform: uppercase;
+  .pg-words {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1rem;
+  }
+  .pg-words > :global(.pg-card) {
+    width: min(62rem, 100%);
   }
   .pg-btn {
     display: flex;
     justify-content: center;
+  }
+  /* a tall screen shows a third of this wide photo: the head */
+  @media (orientation: portrait) {
+    .pg-img--m :global(img) {
+      object-position: 82% 50%;
+    }
   }
 
   /* ---- with the script, from a tablet up: a tall track and a stage that sticks while the middle photo grows ---- */
@@ -216,8 +233,7 @@ const [left, mid, right] = images;
       z-index: 3;
       display: flex;
       flex-direction: column;
-      justify-content: center;
-      align-items: center;
+      justify-content: flex-end;
       pointer-events: none;
     }
     .pg[data-live] .pg-btn {

@@ -258,4 +258,11 @@ const { heading, paragraphs, images, alts = [] } = Astro.props;
       grid-column: 8 / span 4;
     }
   }
+  /* stories one right after another read as one chapter: a short gap between them, not two full section paddings (it was a screen of empty black) */
+  .ss:has(~ .ss) {
+    padding-bottom: calc(var(--space, 6rem) * 0.75);
+  }
+  .ss ~ .ss {
+    padding-top: calc(var(--space, 6rem) * 0.75);
+  }
 </style>

@@ -7,9 +7,9 @@ import SplitStory from '../components/SplitStory.astro';
 import WeekByWeek from '../components/WeekByWeek.astro';
 import Footer from '../components/Footer.astro';
 import PhotoGrow from '../components/PhotoGrow.astro';
+import aryaStretch from '../assets/img/cats/arya-stretch.webp';
 import basket from '../assets/img/kittens/basket.webp';
-import resting from '../assets/img/kittens/resting.webp';
-import sisters from '../assets/img/kittens/sisters.webp';
+import emma from '../assets/img/kittens/emma.webp';
 import blanket from '../assets/img/kittens/blanket.webp';
 import emmaHands from '../assets/img/kittens/emma-hands.webp';
 import playing from '../assets/img/kittens/playing.webp';
@@ -18,45 +18,51 @@ import kitaTree from '../assets/img/cats/kita-tree.webp';
 import kitaBed from '../assets/img/cats/kita-bed.webp';
 import kitaAwards from '../assets/img/cats/kita-awards.webp';
 import draco from '../assets/img/cats/draco.webp';
-import dracoTall from '../assets/img/cats/draco-tall.webp';
 import dracoShow from '../assets/img/cats/draco-show.webp';
 import dracoRibbons from '../assets/img/cats/draco-ribbons.webp';
 import arya from '../assets/img/cats/arya.webp';
 import aryaLook from '../assets/img/cats/arya-look.webp';
 import aryaFull from '../assets/img/cats/arya-full.webp';
-import aryaTall from '../assets/img/cats/arya-tall.webp';
 
-// Kita's texts are the breeder's own (old site); Draco's and Arya's titles and dates are from the GCCF results.
+// One card per cat, then each one's story. Kita's line is the breeder's own (old site); Draco's and Arya's come from the GCCF results.
 const cards = [
   { name: 'Kita', role: 'Queen', line: 'Our stunning golden queen, radiating elegance, intelligence and gentle charm.', image: kita },
-  { name: 'Kita', role: 'Queen', line: 'A true queen in every sense: graceful, kind and absolutely captivating.', image: kitaTree },
-];
-
-const dracoCards = [
   { name: 'Draco', role: 'King', line: 'A brown spotted Bengal and an Imperial Grand Champion, with a strong wild expression.', image: draco },
-  { name: 'Draco', role: 'King', line: 'A true example of the Bengal breed: elegant, athletic, intelligent and affectionate.', image: dracoTall },
-];
-
-const aryaCards = [
   { name: 'Arya', role: 'Young queen', line: 'Born in September 2025 and carrying our own name: Luxuryrosettes Arya.', image: arya },
-  { name: 'Arya', role: 'Young queen', line: 'Already winning in the show ring, with a Challenge Certificate in July 2026.', image: aryaTall },
-];
-
-// The closing stack: Kita and Draco, four cards.
-const familyCards = [
-  { name: 'Kita', role: 'Queen', line: 'Calm, loving and deeply bonded with her humans, she brings harmony and warmth to our home.', image: kitaBed },
-  { name: 'Draco', role: 'King', line: 'Confident and affectionate, he loves attention and shows off his elegance with gentle power.', image: dracoRibbons },
-  { name: 'Kita', role: 'Queen', line: 'An exceptional mother: nurturing, patient and attentive, teaching her kittens confidence and gentle manners.', image: kitaAwards },
-  { name: 'Draco', role: 'King', line: 'From excellent Champion bloodlines, proven in the show ring, with all health tests clear.', image: dracoShow },
 ];
 
 // A kitten's first weeks, up to the day it goes home.
 const weeks = [
-  { title: 'Born at home', text: 'The kittens are born in our home and stay close to their mother, handled gently from the first days.', image: basket },
-  { title: 'First steps', text: 'The first wobbly steps and the first games with the litter.', image: blanket },
-  { title: 'Growing up with people', text: 'Everyday life of the house: voices, visitors, toys, other cats and a big dog.', image: emmaHands },
-  { title: 'Health checks', text: 'A veterinary examination, vaccinations and a microchip.', image: playing },
-  { title: 'Ready to meet you', text: 'Ready at 12 to 14 weeks, fully vaccinated, with a written health guarantee.', image: sisters },
+  {
+    title: 'Born at home',
+    text: 'The kittens are born in our home and stay close to their mother, handled gently from the first days.',
+    points: ['Born and raised in our family home, not in a cattery block', 'Stay with their mother and littermates', 'Both parents belong to us, so you can meet them'],
+    image: basket,
+  },
+  {
+    title: 'First steps',
+    text: 'The first wobbly steps and the first games with the litter.',
+    points: ['Play with the litter builds confidence', 'Their mother teaches gentle manners', 'Regular photos and videos for reserved families'],
+    image: blanket,
+  },
+  {
+    title: 'Growing up with people',
+    text: 'Everyday life of the house: voices, visitors, toys, other cats and a big dog.',
+    points: ['Used to being picked up and cuddled', 'At ease around a dog and other cats', 'Visits by appointment for approved families'],
+    image: emmaHands,
+  },
+  {
+    title: 'Health checks',
+    text: 'Before anyone goes home, a vet has seen them.',
+    points: ['Full veterinary examination', 'Age-appropriate vaccinations and a microchip', 'HCM and PK-Def screening'],
+    image: playing,
+  },
+  {
+    title: 'Ready to meet you',
+    text: 'At 12 to 14 weeks your kitten is ready for its new home.',
+    points: ['TICA registered, with a written health guarantee', 'A care guide for food, play and coat', 'Our support for the whole of your cat’s life'],
+    image: emma,
+  },
 ];
 import { breadcrumb } from '../data/seo';
 ---
@@ -81,7 +87,6 @@ import { breadcrumb } from '../data/seo';
     images={[kitaBed, kitaTree, kitaAwards]}
     alts={['Kita', 'Kita', 'Kita’s kittens']}
   />
-  <CatStack cards={dracoCards} />
   <SplitStory
     heading="Meet Draco"
     paragraphs={[
@@ -91,7 +96,6 @@ import { breadcrumb } from '../data/seo';
     images={[dracoShow, dracoRibbons, draco]}
     alts={['Draco', 'Draco', 'Draco']}
   />
-  <CatStack cards={aryaCards} />
   <SplitStory
     heading="Meet Arya"
     paragraphs={[
@@ -102,10 +106,9 @@ import { breadcrumb } from '../data/seo';
     alts={['Arya', 'Arya', 'Arya']}
   />
   <WeekByWeek head={['Week by week,', 'to your home']} noteTitle="A Note About Growing Up" note="Every kitten grows at its own pace, so the weeks here are a guide, not a promise." items={weeks} />
-  <CatStack cards={familyCards} />
   <!-- the last screen: the grown photo shrinks as the footer rises, then the footer (the effect of the home page's closing photo) -->
   <div class="ending">
-  <PhotoGrow ending images={[draco, resting, kita]} alts={['Draco', 'A Bengal kitten resting', 'Kita']} headline="Meet the kittens" cta={{ label: 'Available kittens', href: '/available-kittens' }} />
+  <PhotoGrow ending images={[draco, aryaStretch, kita]} alts={['Draco', 'Arya stretched out on a dark studio backdrop', 'Kita']} headline={['Find your', 'kitten']} fact="Every Bengal kitten is born with blue eyes. The adult colour comes through over the first months." cta={{ label: 'Available kittens', href: '/available-kittens' }} />
     <Footer />
   </div>
 </Layout>

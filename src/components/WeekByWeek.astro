@@ -5,7 +5,7 @@ import type { ImageMetadata } from 'astro';
 /**
  * A tall section scrubbed by the scroll (the idea of the "day-by-day" section of the white-desert capture, written for this site). Three columns:
  * on the left a heading stays put with a small note at the bottom; in the middle a panel stays put and its list of steps slides up one step at a
- * time; on the right the photo of each step wipes up over the last. A step is a tall card (the big number at the top, the title and the text at
+ * time; on the right the photo of each step fades in over the last. A step is a tall card (the big number at the top, the title and the text at
  * the bottom, a line under it), so it is always clear which text belongs to which photo. The heading's words rise out of their windows when the
  * section arrives, like every other text of the site. The scroll does all of it (sticky + scrub, no GSAP pin). On a phone, and without the script
  * (or with reduced motion), every step is its own card with its photo.
@@ -13,6 +13,7 @@ import type { ImageMetadata } from 'astro';
 interface Item {
   title: string;
   text: string;
+  points?: string[]; // short facts at the foot of the card
   image: ImageMetadata;
   alt?: string;
 }
@@ -55,6 +56,11 @@ const { head, noteTitle, note, items } = Astro.props;
                   <span class="wk-num">{String(i + 1).padStart(2, '0')}</span>
                   <h3 class="wk-item-title">{it.title}</h3>
                   <p class="wk-item-text">{it.text}</p>
+                  {it.points && (
+                    <ul class="wk-points">
+                      {it.points.map((p) => <li>{p}</li>)}
+                    </ul>
+                  )}
                 </article>
               ))
             }
@@ -65,7 +71,6 @@ const { head, noteTitle, note, items } = Astro.props;
             items.map((it, i) => (
               <div class="wk-media" data-wk-media data-index={i}>
                 <Photo src={it.image} decorative widths={[700, 1200]} sizes="(min-width: 768px) 34vw, 1px" loading="eager" decoding="async" />
-                <span class="wk-media-dim" data-wk-dim></span>
               </div>
             ))
           }
@@ -122,20 +127,20 @@ const { head, noteTitle, note, items } = Astro.props;
         );
       }
 
-      // the list slides up one step at a time (the top of the step to the top of the panel), and each step's photo wipes up over the last
+      // the list slides up one step at a time (the top of the step to the top of the panel), and each step's photo fades softly over the last
       const yFor = (i: number) => () => -Math.min(items[i].offsetTop, Math.max(0, list.scrollHeight - col.clientHeight));
-      // As in the white-desert capture: every step is one continuous move (the list slides, the photo wipes up over the last one, the same duration
-      // and ease, so the text and its photo travel together), and the scrub follows the scroll with no lag of its own (scrub: true).
+      // Every step is one move (the list and its photo together) with a rest before and after it, and the scrub trails the scroll a little, so a
+      // hard notch of the wheel does not throw the next photo in. (It was a wipe from below with a rise and a 1.15 zoom, tied 1:1 to the scroll:
+      // too aggressive.)
       const tl = gsap.timeline({
-        defaults: { ease: 'power2.inOut', duration: 1 },
-        scrollTrigger: { trigger: layout, start: 'top top', end: 'bottom bottom', scrub: true, invalidateOnRefresh: true },
+        defaults: { ease: 'sine.inOut', duration: 0.7 },
+        scrollTrigger: { trigger: layout, start: 'top top', end: 'bottom bottom', scrub: 0.9, invalidateOnRefresh: true },
       });
       for (let i = 1; i < n; i++) {
-        const at = i - 1;
+        const at = i - 1 + 0.15;
         tl.to(list, { y: yFor(i) }, at);
-        tl.fromTo(media[i], { clipPath: 'inset(100% 0% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)' }, at);
-        tl.fromTo(media[i].querySelector('img'), { yPercent: 12, scale: 1.15 }, { yPercent: 0, scale: 1 }, at);
-        tl.to(media[i - 1].querySelector('[data-wk-dim]'), { opacity: 0.5 }, at);
+        tl.fromTo(media[i], { opacity: 0 }, { opacity: 1 }, at);
+        tl.fromTo(media[i].querySelector('img'), { scale: 1.04 }, { scale: 1 }, at);
         tl.to(items[i - 1], { opacity: 0.4 }, at);
       }
       tl.to({}, { duration: 0.35 });
@@ -159,7 +164,7 @@ const { head, noteTitle, note, items } = Astro.props;
           if (self.isActive) {
             const o = lenis.options as LenisOptions;
             lenisBefore ??= { duration: o.duration, easing: o.easing, lerp: o.lerp, wheelMultiplier: o.wheelMultiplier };
-            Object.assign(lenis.options, { duration: undefined, easing: undefined, lerp: 0.1, wheelMultiplier: 1 });
+            Object.assign(lenis.options, { duration: undefined, easing: undefined, lerp: 0.085, wheelMultiplier: 0.75 });
           } else {
             restoreLenis();
           }
@@ -261,7 +266,30 @@ const { head, noteTitle, note, items } = Astro.props;
     font-family: var(--font-body, sans-serif);
     font-size: 0.95rem;
     line-height: 1.6;
-    opacity: 0.6;
+    opacity: 0.8;
+  }
+  .wk-points {
+    list-style: none;
+    margin: 1.25rem 0 0;
+    padding: 0;
+    font-family: var(--font-body, sans-serif);
+    font-size: 0.92rem;
+    line-height: 1.5;
+  }
+  .wk-points li {
+    display: flex;
+    align-items: baseline;
+    gap: 0.8rem;
+    padding: 0.7rem 0;
+    border-top: 1px dashed rgba(26, 26, 26, 0.2);
+  }
+  .wk-points li::before {
+    content: '';
+    flex: none;
+    width: 0.4rem;
+    height: 0.4rem;
+    transform: translateY(-0.1rem) rotate(45deg);
+    background: var(--gold-deep, #b8922a);
   }
   .wk-col--media {
     display: none;
@@ -278,8 +306,8 @@ const { head, noteTitle, note, items } = Astro.props;
       border-radius: 1.25rem 1.25rem 0 0;
     }
     .wk[data-live] .wk-layout {
-      height: calc(75vh * var(--wk-count)); /* three quarters of a screen of scrolling per step, as in the capture */
-      height: calc(75svh * var(--wk-count));
+      height: calc(70vh * var(--wk-count)); /* about 0.7 of a screen of scrolling per step: shorter than that, the photos changed too abruptly */
+      height: calc(70svh * var(--wk-count));
       display: grid;
       grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
       align-items: start;
@@ -332,8 +360,8 @@ const { head, noteTitle, note, items } = Astro.props;
       display: block;
       will-change: transform;
     }
-    /* a step is a tall card, most of the panel: the big number at the top, a wide empty space under it, then the title and the
-       text at the bottom, and a line under the card. The step that is lit is at the top of the panel, with its photo beside it. */
+    /* a step is a tall card, most of the panel: the big number, the title and the text from the top, the short facts at the
+       foot, and a line under the card. The step that is lit is at the top of the panel, with its photo beside it. */
     .wk[data-live] .wk-item {
       box-sizing: border-box;
       /* nearly the whole panel: only the top of the next step shows at the bottom. A percentage does not work here (the list has no set height),
@@ -357,12 +385,20 @@ const { head, noteTitle, note, items } = Astro.props;
       color: var(--ink, #1a1a1a);
     }
     .wk[data-live] .wk-item-title {
-      margin: auto 0 1rem; /* the auto margin pushes the title and the text to the bottom of the card */
-      font-size: clamp(1.3rem, 1.7vw, 1.9rem);
+      margin: clamp(1.25rem, 5vh, 3.5rem) 0 1rem;
+      font-size: clamp(1.8rem, 2.6vw, 3.1rem);
     }
     .wk[data-live] .wk-item-text {
-      font-size: clamp(0.95rem, 1.1vw, 1.2rem);
+      font-size: clamp(1rem, 1.25vw, 1.4rem);
       max-width: 30rem;
+    }
+    .wk[data-live] .wk-points {
+      margin-top: auto; /* the facts stand at the foot of the card */
+      padding-top: 1rem;
+      font-size: clamp(0.9rem, 1vw, 1.1rem);
+    }
+    .wk[data-live] .wk-points li {
+      padding: clamp(0.6rem, 1.8vh, 1.15rem) 0;
     }
     .wk[data-live] .wk-col--media {
       display: block;
@@ -372,8 +408,8 @@ const { head, noteTitle, note, items } = Astro.props;
       position: absolute;
       inset: 0;
       overflow: hidden;
-      clip-path: inset(100% 0 0 0);
-      will-change: clip-path;
+      opacity: 0;
+      will-change: opacity;
       transform: translateZ(0);
     }
     .wk[data-live] .wk-media :global(img) {
@@ -383,21 +419,13 @@ const { head, noteTitle, note, items } = Astro.props;
       will-change: opacity;
     }
     .wk[data-live] .wk-media[data-index='0'] {
-      clip-path: inset(0);
+      opacity: 1;
     }
     .wk[data-live] .wk-media :global(img) {
       width: 100%;
       height: 100%;
       object-fit: cover;
       display: block;
-    }
-    .wk-media-dim {
-      position: absolute;
-      inset: 0;
-      background: #080706;
-      opacity: 0;
-      pointer-events: none;
-      will-change: opacity;
     }
   }
 </style>

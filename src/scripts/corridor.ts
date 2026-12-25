@@ -40,7 +40,7 @@
       const END_AT = items + C.endAfter;
       const dollyLook = phone ? C.dolly.phone : C.dolly.laptop;
       const MIN = -LEAD * SPACING;
-      const MAX = END_AT * SPACING;
+      const FULL = (items - 1) * SPACING;
 
       const travel = (END_AT + LEAD) * PX_PER_STEP;
       section.style.setProperty('--cor-travel', `${travel}px`);
@@ -68,7 +68,8 @@
           const e = offset / SPACING;
           intro.style.opacity = (1 - smooth(-LEAD + C.intro.fadeStart, C.intro.fadeEnd, e)).toFixed(3);
           intro.style.transform = `scale(${(1 + clamp((e + LEAD) / C.intro.grow, 0, 1) * C.intro.scale).toFixed(3)})`;
-          fill.style.clipPath = `inset(0% ${((1 - clamp((offset - MIN) / (MAX - MIN), 0, 1)) * 100).toFixed(2)}% 0% 0%)`;
+          // the line counts the photos: full when the last one is in place, before it starts to fade with the finale's words
+          fill.style.clipPath = `inset(0% ${((1 - clamp((offset - MIN) / (FULL - MIN), 0, 1)) * 100).toFixed(2)}% 0% 0%)`;
           const mix = (a: number[], b: number[], t: number) => a.map((v, i) => Math.round(v + (b[i] - v) * t)).join(',');
           const at = offset / SPACING;
           const textIn = smooth(TEXT_IN[0], TEXT_IN[1], at);

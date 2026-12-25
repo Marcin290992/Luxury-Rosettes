@@ -75,6 +75,8 @@ const first = gallery.photos[0];
     </div>
   </div>
 
+  {start === 'grid' && intro.length > 0 && <button type="button" class="lg-skip">Skip intro</button>}
+
   <div class="lg-box" role="dialog" aria-label="Photo" hidden>
     <div class="lg-box-bg"></div>
     <div class="lg-strip" role="listbox" aria-label="Pictures"></div>
@@ -235,6 +237,48 @@ const first = gallery.photos[0];
     .lg-link:hover img,
     .lg-link:focus-visible img {
       transform: scale(1.035);
+    }
+  }
+  /* shown only while the intro's sheets fly; it stays clickable while it fades out, so a press that started on it ends on it */
+  .lg-skip {
+    position: fixed;
+    z-index: 60;
+    right: 20px;
+    bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+    height: 44px;
+    padding: 0 1.4rem;
+    border: 1px solid rgba(212, 175, 55, 0.55);
+    border-radius: 9999px;
+    background: rgba(26, 20, 16, 0.92);
+    color: var(--cream, #efe9dc);
+    cursor: pointer;
+    font-family: var(--font-body);
+    font-size: 0.72rem;
+    font-weight: 500;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity 0.3s ease,
+      visibility 0s 0.3s,
+      border-color 0.35s ease;
+  }
+  .lg-skip:global(.is-on) {
+    opacity: 1;
+    visibility: visible;
+    transition:
+      opacity 0.3s ease,
+      border-color 0.35s ease;
+  }
+  .lg-skip:hover,
+  .lg-skip:focus-visible {
+    border-color: var(--gold, #d4af37);
+  }
+  /* a phone or tablet has no room for it: there a tap anywhere skips, and a second visit has no intro at all */
+  @media (max-width: 1023px), (pointer: coarse) {
+    .lg-skip {
+      display: none;
     }
   }
   /* the photo opened large (it grows from its place in the grid) */

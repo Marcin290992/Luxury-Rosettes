@@ -82,12 +82,14 @@ const jsonLd = [business, ...schema];
     <link rel="preload" as="font" type="font/woff2" href={bodyFont} crossorigin="anonymous" />
     <meta name="generator" content={Astro.generator} />
     <title>{title}</title>
-    <!-- A refresh starts the page over: no restored scroll position (the pinned sections and the intro are built to start from the top) -->
+    <!-- A refresh (or a full load from the history, e.g. back from another site) starts the page over: no restored scroll position (the pinned sections and the intro are built to start from the top) -->
     <script is:inline>
       try {
         const nav = performance.getEntriesByType('navigation')[0];
-        if (nav && nav.type === 'reload') {
+        if (nav && (nav.type === 'reload' || nav.type === 'back_forward')) {
           history.scrollRestoration = 'manual';
+          // the router scrolls to the place it noted in the history entry when the page loads: that note is reset too
+          if (history.state) history.replaceState({ ...history.state, scrollX: 0, scrollY: 0 }, '');
           if (location.hash) history.replaceState(null, '', location.pathname + location.search);
           scrollTo(0, 0);
         }

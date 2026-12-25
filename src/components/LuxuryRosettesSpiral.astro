@@ -20,10 +20,10 @@ const urls = (await Promise.all(photos.map((p) => getImage({ src: p, width: 1200
 const grid = LUXURY_ROSETTES_SPIRAL.grid.map((n) => urls[n % urls.length]);
 ---
 
-<!-- Until the scene is built (or the script has decided not to build one), the words and the plain grid are hidden: the page would
+<!-- Until the scene is built (or the script has decided not to build one), the big words and the plain grid are hidden: the page would
      otherwise show them unstyled for a moment (in the fallback font, stacked) and then jump. The scene's script lifts `sp-pending` as soon
      as it has built the scene and the fonts are in (luxuryrosettes-spiral.ts); the lift here is only a safety timeout, so the words can never
-     stay hidden. (The page's own end, astro:page-load, used to lift it too: on a click through it comes before three.js has arrived, so on a
+     stay hidden; it is long because a slow connection takes well over 3 s to bring three.js, and lifting before it moves the line. (The page's own end, astro:page-load, used to lift it too: on a click through it comes before three.js has arrived, so on a
      slow phone the plain grid of photos showed for a moment and the scene then replaced it, a blink.) -->
 <script is:inline>
   try {
@@ -31,7 +31,7 @@ const grid = LUXURY_ROSETTES_SPIRAL.grid.map((n) => urls[n % urls.length]);
       const html = document.documentElement;
       const lift = () => html.classList.remove('sp-pending');
       html.classList.add('sp-pending');
-      setTimeout(lift, 3000);
+      setTimeout(lift, 12000);
     }
   } catch (e) {}
 </script>
@@ -60,9 +60,20 @@ const grid = LUXURY_ROSETTES_SPIRAL.grid.map((n) => urls[n % urls.length]);
 </script>
 
 <style is:global>
-  html.sp-pending .sp-words,
-  html.sp-pending .sp-plain {
+  /* The small line needs no scene, so it is there from the first paint, already in the middle of the screen where the scene keeps it.
+     Only the big words (their space stays, so the line does not move) and the plain grid wait. */
+  html.sp-pending .sp-big {
     visibility: hidden;
+  }
+  html.sp-pending .sp-plain {
+    display: none;
+  }
+  html.sp-pending .sp .sp-scene {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    height: 100svh;
+    padding-block: 0;
   }
 </style>
 

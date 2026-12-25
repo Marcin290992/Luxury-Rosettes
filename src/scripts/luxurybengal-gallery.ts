@@ -56,7 +56,8 @@ export function initLuxuryBengalGallery(root: HTMLElement): () => void {
   // lands the grid is there at once, its pictures blurring in, the numbers, the header and the zoom buttons with them
   const startGrid = root.dataset.start === 'grid';
   const introSources = (root.dataset.intro ?? '').split('|').filter(Boolean);
-  // The flight of the sheets is played once per visit: coming back to the gallery in the same session goes straight to the grid.
+  // The flight of the sheets is played once per visit: coming back to the gallery in the same session goes straight to the grid, already laid out and
+  // scrollable (`direct`).
   const INTRO_SEEN = 'lr-gallery-intro';
   const introSeen = (() => {
     try {
@@ -66,6 +67,7 @@ export function initLuxuryBengalGallery(root: HTMLElement): () => void {
     }
   })();
   const waiting = startGrid && introSources.length > 0 && !matchMedia('(prefers-reduced-motion: reduce)').matches && WEBGL_ENABLED && !introSeen;
+  const direct = startGrid && !waiting;
 
   const desktopQuery = matchMedia('(min-width: 1024px)');
   const finePointer = matchMedia('(hover: hover) and (pointer: fine)');
@@ -130,7 +132,7 @@ export function initLuxuryBengalGallery(root: HTMLElement): () => void {
     });
   };
   // the grid page starts in the big "intro" layout (two large pictures side by side) and glides to level 2 by itself once they are there
-  if (startGrid) zoom = 'intro';
+  if (startGrid) zoom = direct ? 2 : 'intro';
   applyLayout(zoom);
 
   // ---- the pictures blur in the first time 10 % of them is on screen (the first ones 0.08 s apart) ----
@@ -138,12 +140,12 @@ export function initLuxuryBengalGallery(root: HTMLElement): () => void {
   // the first pictures (when the grid comes in after the intro) arrive slowly, one after another, from the top of the screen down; later ones, as
   // they scroll into view, quickly
   // the pictures react to the pointer (the paper lift) and open on a click only when the entrance is over: until then they may not even be there yet
-  let interactive = !startGrid;
+  let interactive = !startGrid || direct;
   let firstBatch = false;
-  let pagesDone = false;
+  let pagesDone = direct;
   const reveal = (item: HTMLElement) => {
     const index = Number(item.dataset.index);
-    if (startGrid && index < 2) return; // the two large pictures are uncovered by a mask (see enterGrid)
+    if (startGrid && !direct && index < 2) return; // the two large pictures are uncovered by a mask (see enterGrid)
     if (firstBatch) {
       const top = item.getBoundingClientRect().top;
       const order = Math.max(0, Math.min(top / window.innerHeight, 1)) * 0.35 + index * 0.015;
@@ -168,7 +170,7 @@ export function initLuxuryBengalGallery(root: HTMLElement): () => void {
     );
     items.forEach((item) => revealer!.observe(item));
   };
-  let revealOn = !startGrid;
+  let revealOn = !startGrid || direct;
   if (revealOn) observeItems();
 
   // ---- the grid: its own scroll (by transform) ----
@@ -1017,6 +1019,7 @@ export function initLuxuryBengalGallery(root: HTMLElement): () => void {
   const sheetsOn = !matchMedia('(prefers-reduced-motion: reduce)').matches && WEBGL_ENABLED;
   const enterGrid = () => {
     if (!startGrid || revealOn) return;
+    skipButton?.classList.remove('is-on');
     revealOn = true;
     firstBatch = true;
     observeItems(); // the pictures below blur in as they come into view
@@ -1112,6 +1115,7 @@ export function initLuxuryBengalGallery(root: HTMLElement): () => void {
     }
     window.setTimeout(() => (firstBatch = false), 5200);
   };
+  const skipButton = root.querySelector<HTMLButtonElement>('.lg-skip');
   let spiral: Spiral | undefined;
   let alive = true;
   let safety = 0;
@@ -1121,10 +1125,8 @@ export function initLuxuryBengalGallery(root: HTMLElement): () => void {
   let interactiveTimer = 0;
   const folds: Array<() => void> = [];
   if (startGrid) {
-    // without the spiral (seen already this session) the two large pictures still wait for the page transition to end: they used to fly in
-    // under the page still sliding and growing from 94 %, and looked like a picture scaling and then jumping larger
-    if (!waiting) void transitionDone().then(() => alive && enterGrid());
-    else {
+    // without the spiral (seen already this session, or reduced motion) there is nothing to do: the grid is already there
+    if (waiting) {
       createSpiral(introSources).then(
         (s) => {
           if (!alive) {
@@ -1156,7 +1158,13 @@ export function initLuxuryBengalGallery(root: HTMLElement): () => void {
               enterGrid();
             };
             const stopSkipping = () => skipEvents.forEach((e) => window.removeEventListener(e, skip));
-            skipOff = stopSkipping;
+            // the same from the button, which says that it can be done (and needs no pause: it cannot be hit by the tap that brought the user here)
+            skipButton?.classList.add('is-on');
+            skipButton?.addEventListener('click', skip);
+            skipOff = () => {
+              stopSkipping();
+              skipButton?.removeEventListener('click', skip);
+            };
             window.setTimeout(() => {
               if (alive && !revealOn) skipEvents.forEach((e) => window.addEventListener(e, skip, { passive: true }));
             }, 700);

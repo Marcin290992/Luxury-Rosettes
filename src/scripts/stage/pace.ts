@@ -64,8 +64,10 @@ export function pacedScroll(
         trigger.onRefresh?.(self);
         if (!trigger.invalidateOnRefresh) return;
         const t = tl.time();
-        tl.invalidate();
-        tl.time(0, true).time(t, true);
+        // back to the start BEFORE forgetting the recorded values: a tween remembers what was on screen when it begins, and that is what it
+        // puts back when the page goes up past it. Forgotten further down, it remembered the end state: built in mid-page (a step back to the
+        // page), the hero could not be reached again
+        tl.time(0, true).invalidate().time(t, true);
       },
     },
   });

@@ -14,7 +14,7 @@ import { placeItem, spacingFor, type Level } from './luxurybengal-grid';
 import { initPaperHover } from './luxurybengal-paper';
 import { getLenis } from './lenis';
 import { transitionDone } from './lifecycle';
-import { disposeLayer } from './luxurybengal-layer';
+import { disposeLayer, getLayer, loadTexture } from './luxurybengal-layer';
 import { createSpiral, type Spiral } from './luxurybengal-spiral';
 import { createFlight } from './luxurybengal-arrive';
 import { hopSheet, warmSheet, type Hop, type Rect } from './luxurybengal-hop';
@@ -143,9 +143,10 @@ export function initLuxuryBengalGallery(root: HTMLElement): () => void {
   let interactive = !startGrid || direct;
   let firstBatch = false;
   let pagesDone = direct;
+  let hurried = false; // the Skip intro button was pressed: the finished grid at once, nothing more flies
   const reveal = (item: HTMLElement) => {
     const index = Number(item.dataset.index);
-    if (startGrid && !direct && index < 2) return; // the two large pictures are uncovered by a mask (see enterGrid)
+    if (startGrid && !direct && !hurried && index < 2) return; // the two large pictures are uncovered by a mask (see enterGrid)
     if (firstBatch) {
       const top = item.getBoundingClientRect().top;
       const order = Math.max(0, Math.min(top / window.innerHeight, 1)) * 0.35 + index * 0.015;
@@ -1019,7 +1020,7 @@ export function initLuxuryBengalGallery(root: HTMLElement): () => void {
   const sheetsOn = !matchMedia('(prefers-reduced-motion: reduce)').matches && WEBGL_ENABLED;
   const enterGrid = () => {
     if (!startGrid || revealOn) return;
-    skipButton?.classList.remove('is-on');
+    void warmPictures();
     revealOn = true;
     firstBatch = true;
     observeItems(); // the pictures below blur in as they come into view
@@ -1033,11 +1034,13 @@ export function initLuxuryBengalGallery(root: HTMLElement): () => void {
         // way, and the ones that were below the screen come up from under it, turned over, like the sheets of the intro. The page's own pictures are
         // shown under them as they land.
         const plain = () => {
+          if (hurried) return;
           pagesDone = true;
           changeLevel(2);
           observeItems(); // now the rest may come in, as the pictures glide to their places
           interactiveTimer = window.setTimeout(() => {
             interactive = true;
+            skipButton?.classList.remove('is-on');
             void warmSheet(images[0].currentSrc || images[0].src);
           }, 1300); // the glide takes 0.95 s
         };
@@ -1047,7 +1050,7 @@ export function initLuxuryBengalGallery(root: HTMLElement): () => void {
         const before = flying.map((img, i) => (i < 2 ? img.getBoundingClientRect() : null));
         createFlight(flying, before, PHOTO_RADIUS, { arrive: { duration: 1.2, delay: 0.5, stagger: 0.06, soft: true }, glide: 1.3 }).then(
           (flight) => {
-            if (!alive) {
+            if (!alive || hurried) {
               flight.dispose();
               return;
             }
@@ -1067,13 +1070,14 @@ export function initLuxuryBengalGallery(root: HTMLElement): () => void {
                 pagesDone = true;
                 observeItems(); // the rest (below the screen) blurs in as it is scrolled to
                 interactive = true;
+                skipButton?.classList.remove('is-on');
                 void warmSheet(images[0].currentSrc || images[0].src); // the shader of the sheets is compiled before the first tap
               },
             });
           },
           plain,
         );
-      }, 350);
+      }, 80); // barely a beat: a longer stop between the two landing and parting read as a stall
     };
     let turned = 0;
     const landed = (item: HTMLElement) => {
@@ -1084,7 +1088,7 @@ export function initLuxuryBengalGallery(root: HTMLElement): () => void {
     // page's own picture is shown under it in the moment it lands.
     // Without WebGL (or with reduced motion) each is uncovered from the bottom up by a mask with the rounded corners of the photos instead, while the
     // picture inside slowly gives up a little zoom; the second follows the first by a quarter of a second.
-    const maskIn = () => items.slice(0, 2).forEach((item, i) => {
+    const maskIn = () => !hurried && items.slice(0, 2).forEach((item, i) => {
       const img = images[i];
       const tl = gsap.timeline({
         delay: 0.25 * i,
@@ -1103,7 +1107,7 @@ export function initLuxuryBengalGallery(root: HTMLElement): () => void {
     else {
       createFlight(images.slice(0, 2), [null, null], PHOTO_RADIUS, { arrive: { duration: 1.9, delay: 0, stagger: 0.3 }, glide: 1 }).then(
         (arrival) => {
-          if (!alive) {
+          if (!alive || hurried) {
             arrival.dispose();
             return;
           }
@@ -1116,6 +1120,46 @@ export function initLuxuryBengalGallery(root: HTMLElement): () => void {
     window.setTimeout(() => (firstBatch = false), 5200);
   };
   const skipButton = root.querySelector<HTMLButtonElement>('.lg-skip');
+  // The pictures the grid forms from are loaded, decoded and put on the graphics card one by one ahead of time (in the empty breath after the
+  // spiral): left to the moment each sheet first shows, they dropped frames in the middle of the move.
+  let warmed: Promise<void> | undefined;
+  const warmPictures = () =>
+    (warmed ??= (async () => {
+      if (!sheetsOn) return;
+      for (const img of images.slice(0, 16)) {
+        try {
+          const texture = await loadTexture(img.currentSrc || img.src);
+          await img.decode().catch(() => {});
+          if (!alive || hurried) return;
+          getLayer('top', 900).upload(texture);
+        } catch {
+          /* a picture that fails to load is dealt with where it is used */
+        }
+        await new Promise((r) => requestAnimationFrame(r));
+      }
+    })());
+  // the button: from anywhere in the intro straight to the finished grid
+  const finishNow = () => {
+    if (!alive || interactive) return;
+    hurried = true;
+    skipOff?.();
+    [gridTimer, safety, glideTimer, interactiveTimer].forEach((t) => window.clearTimeout(t));
+    spiral?.dispose();
+    spiral = undefined;
+    folds.splice(0).forEach((d) => d());
+    skipButton?.classList.remove('is-on');
+    gsap.killTweensOf([...items, ...images]);
+    Flip.killFlipsOf(items);
+    gsap.set(items, { clearProps: 'clipPath,transform', opacity: 0 });
+    gsap.set(images, { clearProps: 'transform' });
+    zoom = 2;
+    zoomedByHero = true;
+    applyLayout(2);
+    measureGrid();
+    revealOn = pagesDone = interactive = true;
+    firstBatch = false;
+    observeItems(); // the pictures on the screen fade in, the two large ones with them
+  };
   let spiral: Spiral | undefined;
   let alive = true;
   let safety = 0;
@@ -1140,7 +1184,10 @@ export function initLuxuryBengalGallery(root: HTMLElement): () => void {
             if (!alive) return;
             window.clearTimeout(safety);
             safety = window.setTimeout(enterGrid, 11000);
-            s.play(() => (gridTimer = window.setTimeout(enterGrid, 900)));
+            s.play(() => {
+              void warmPictures();
+              gridTimer = window.setTimeout(enterGrid, 900);
+            });
             try {
               sessionStorage.setItem(INTRO_SEEN, '1');
             } catch {
@@ -1162,11 +1209,8 @@ export function initLuxuryBengalGallery(root: HTMLElement): () => void {
             const stopSkipping = () => skipEvents.forEach((e) => window.removeEventListener(e, skip));
             // the button needs no pause: it cannot be hit by the tap that brought the user here
             skipButton?.classList.add('is-on');
-            skipButton?.addEventListener('click', skip);
-            skipOff = () => {
-              stopSkipping();
-              skipButton?.removeEventListener('click', skip);
-            };
+            skipButton?.addEventListener('click', finishNow);
+            skipOff = stopSkipping;
             window.setTimeout(() => {
               if (tapSkips && alive && !revealOn) skipEvents.forEach((e) => window.addEventListener(e, skip, { passive: true }));
             }, 700);

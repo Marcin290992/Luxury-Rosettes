@@ -19,6 +19,8 @@ export interface Layer {
   fromDom(rect: DomRect, z?: number): { x: number; y: number; width: number; height: number };
   /** Calls fn every frame; returns a function that stops it. */
   every(fn: Tick): () => void;
+  /** Puts a texture on the graphics card now, so that the first frame that draws it does not have to. */
+  upload(texture: THREE.Texture): void;
   destroy(): void;
 }
 
@@ -93,6 +95,9 @@ function buildLayer(zIndex: number): Layer {
         width: rect.width * perPx,
         height: rect.height * perPx,
       };
+    },
+    upload(texture) {
+      renderer.initTexture(texture);
     },
     every(fn) {
       ticks.add(fn);

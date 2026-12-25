@@ -2,6 +2,8 @@
 // Bundled <script> tags run only once per visit, so without this a swapped-in page would stay dead and the old page's
 // listeners and animations would stay alive. Without the router the swap events never fire and this is just `init()`.
 
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+
 type Destroy = () => void;
 import './scroller'; // on touch devices ScrollTrigger must know the scroll box before any component creates a trigger
 
@@ -59,11 +61,12 @@ document.addEventListener('astro:before-preparation', (e) => {
 document.addEventListener('astro:before-swap', () => {
   swapGen++;
   later = [];
-  // The picture of the old page has been taken by now, and the old page is about to be thrown away: hidden first, its teardown (unpinning,
-  // clearing styles) does not make the browser lay out the whole long page again after every step. On a phone this was ~0.3 s of the wait
-  // before a transition from the home page started. (Registered before any component's own teardown, so it runs first.)
-  const root = document.getElementById('scroll-root');
-  if (root) root.style.display = 'none';
+  // The picture of the old page has been taken by now, and the old page is about to be thrown away. It is taken out of the document first and its
+  // scroll triggers are killed without putting anything back, so that the components' teardowns that follow (unpinning, clearing styles) cost the
+  // browser as little as possible: on a phone they were a good part of the wait before the pages start to move. (Registered before any
+  // component's own teardown, so it runs first. A teardown must therefore keep its own references to the elements, not look them up again.)
+  document.getElementById('scroll-root')?.remove();
+  ScrollTrigger.getAll().forEach((st) => st.kill(false));
 });
 document.addEventListener('astro:after-swap', () => {
   const gen = swapGen;
@@ -74,8 +77,6 @@ document.addEventListener('astro:after-swap', () => {
     const wanted = refreshWanted && !measured;
     refreshWanted = false;
     if (wanted) {
-      const { ScrollTrigger } = await import('gsap/ScrollTrigger');
-      if (gen !== swapGen) return;
       ScrollTrigger.refresh();
     }
     settle();
@@ -111,8 +112,6 @@ document.addEventListener('astro:after-swap', () => {
         await frame();
         if (gen !== swapGen) return;
       }
-      const { ScrollTrigger } = await import('gsap/ScrollTrigger');
-      if (gen !== swapGen) return;
       ScrollTrigger.sort();
       ScrollTrigger.refresh();
       void done(true);
@@ -157,7 +156,6 @@ export function mountLazy(load: (root: HTMLElement) => Promise<(root: HTMLElemen
     load(root).then(async (init) => {
       if (cancelled) return;
       destroy = init(root);
-      const { ScrollTrigger } = await import('gsap/ScrollTrigger');
       ScrollTrigger.sort();
       requestRefresh(ScrollTrigger);
     });

@@ -27,6 +27,7 @@ const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), h
 const PHOTO_RADIUS = 10; // px, the rounding of the photos (the CSS of .lg-item img and .lg-box-img says the same)
 const CLOSE_FLIGHT = 0.65; // seconds the opened picture takes to fly back to its tile
 const SHEET_FLIGHT = 1.15; // seconds the picture takes as a sheet of paper, there and back
+const PHONE_HEAD_START = 0.35; // seconds of the intro's flight skipped on a phone or a tablet: its first sheets are still far below the screen then
 
 export function initLuxuryBengalGallery(root: HTMLElement): () => void {
   const q = <T extends Element>(selector: string) => root.querySelector<T>(selector)!;
@@ -1020,6 +1021,7 @@ export function initLuxuryBengalGallery(root: HTMLElement): () => void {
   const sheetsOn = !matchMedia('(prefers-reduced-motion: reduce)').matches && WEBGL_ENABLED;
   const enterGrid = () => {
     if (!startGrid || revealOn) return;
+    void loadAll();
     void warmPictures();
     revealOn = true;
     firstBatch = true;
@@ -1138,6 +1140,18 @@ export function initLuxuryBengalGallery(root: HTMLElement): () => void {
         await new Promise((r) => requestAnimationFrame(r));
       }
     })());
+  // Every picture of the page, the ones far below the screen too, is fetched and decoded before it is scrolled to: left to load as they were
+  // (loading="lazy"), they dropped frames under the finger. Asked for when the flight starts, so as not to hold the flight's own pictures up.
+  let loading: Promise<unknown> | undefined;
+  const loadAll = () =>
+    (loading ??= Promise.all(
+      Array.from(root.querySelectorAll<HTMLImageElement>('.lg-grid img, .lg-ending img'), (img) => {
+        img.loading = 'eager';
+        return img.decode().catch(() => {});
+      }),
+    ));
+  if (direct) void transitionDone().then(() => alive && loadAll());
+  const upTo = (ms: number, job: Promise<unknown>) => Promise.race([job, new Promise((r) => setTimeout(r, ms))]);
   // the button: from anywhere in the intro straight to the finished grid
   const finishNow = () => {
     if (!alive || interactive) return;
@@ -1158,6 +1172,7 @@ export function initLuxuryBengalGallery(root: HTMLElement): () => void {
     measureGrid();
     revealOn = pagesDone = interactive = true;
     firstBatch = false;
+    void loadAll();
     observeItems(); // the pictures on the screen fade in, the two large ones with them
   };
   let spiral: Spiral | undefined;
@@ -1180,12 +1195,22 @@ export function initLuxuryBengalGallery(root: HTMLElement): () => void {
           spiral = s;
           // the last photo of the spiral is gone at about 6.5 s: the grid follows a moment after, when the screen has been empty for a breath
           // the intro starts only when the page transition has ended (it used to run under the page still sliding in)
-          // the pictures of the grid are made ready first too, while the screen is still empty (not for longer than 1.5 s on a slow line)
-          void Promise.all([transitionDone(), Promise.race([warmPictures(), new Promise((r) => setTimeout(r, 1500))])]).then(() => {
+          void transitionDone().then(() => {
             if (!alive || hurried) return;
             window.clearTimeout(safety);
             safety = window.setTimeout(enterGrid, 11000);
-            s.play(() => (gridTimer = window.setTimeout(enterGrid, 900)));
+            // The grid comes in a moment after the flight, while the screen is empty, and not before its pictures are there and those it forms from are
+            // on the graphics card (a slow line: it waits only so long, the rest then arrives by itself).
+            void loadAll();
+            const enterWhenLoaded = () => {
+              void upTo(3000, loadAll())
+                .then(() => upTo(1500, warmPictures()))
+                .then(() => {
+                  if (alive && !hurried) enterGrid();
+                });
+            };
+            const phone = matchMedia('(max-width: 1023px), (pointer: coarse)').matches;
+            s.play(() => (gridTimer = window.setTimeout(enterWhenLoaded, 900)), phone ? PHONE_HEAD_START : 0);
             try {
               sessionStorage.setItem(INTRO_SEEN, '1');
             } catch {

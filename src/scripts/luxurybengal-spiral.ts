@@ -23,8 +23,8 @@ const RISE_FROM = 26;
 const LEVEL = -0.4; // world y of the axis of the spiral once it has come up
 
 export interface Spiral {
-  /** Starts the flight; `onLand` is called when the page should bring in what follows. */
-  play(onLand?: () => void): void;
+  /** Starts the flight, `from` seconds into it; `onLand` is called when the page should bring in what follows. */
+  play(onLand?: () => void, from?: number): void;
   dispose(): void;
 }
 
@@ -97,13 +97,14 @@ export async function createSpiral(sources: string[]): Promise<Spiral> {
   });
 
   return {
-    play(onLand) {
+    play(onLand, from = 0) {
       timeline?.kill();
       clock.t = 0;
       const total = STAGGER * (COUNT - 1) + LIFE;
       timeline = gsap.timeline();
       timeline.to(clock, { t: total, duration: total, ease: 'none' }, 0);
       if (onLand) timeline.call(onLand, [], CALLBACK_AT);
+      if (from) timeline.seek(from);
     },
     dispose() {
       timeline?.kill();

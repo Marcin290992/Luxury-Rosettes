@@ -137,6 +137,22 @@ export function disposeLayer(name: string) {
 // Textures are kept by address, so one picture is decoded once. The shaders pass the colours straight through (no colour conversion).
 const textureCache = new Map<string, Promise<THREE.Texture>>();
 
+// A phone draws these sheets small (and only while they move: the page's own picture takes over where they land), and putting a picture on its
+// graphics card holds the page for as long as the picture is big: so there the sheets get a copy no wider than this.
+const PHONE_TEXTURE_WIDTH = 640;
+function shrinkForPhone(tex: THREE.Texture) {
+  const img = tex.image as HTMLImageElement;
+  if (!matchMedia('(max-width: 599px)').matches || img.width <= PHONE_TEXTURE_WIDTH) return;
+  const canvas = document.createElement('canvas');
+  canvas.width = PHONE_TEXTURE_WIDTH;
+  canvas.height = Math.round((img.height * PHONE_TEXTURE_WIDTH) / img.width);
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  tex.image = canvas;
+}
+
 export function loadTexture(src: string) {
   let found = textureCache.get(src);
   if (!found) {
@@ -150,6 +166,7 @@ export function loadTexture(src: string) {
           tex.minFilter = THREE.LinearMipmapLinearFilter;
           tex.magFilter = THREE.LinearFilter;
           tex.anisotropy = 8;
+          shrinkForPhone(tex);
           resolve(tex);
         },
         undefined,

@@ -1019,6 +1019,8 @@ export function initLuxuryBengalGallery(root: HTMLElement): () => void {
 
   // the pictures, the numbers, the header and the zoom buttons come in (at once, or when the spiral of the intro lands)
   const sheetsOn = !matchMedia('(prefers-reduced-motion: reduce)').matches && WEBGL_ENABLED;
+  // how many pictures move as sheets when the grid forms: on a phone only so many are on the screen
+  const flyingCount = () => (window.innerWidth < 600 ? 10 : 16);
   const enterGrid = () => {
     if (!startGrid || revealOn) return;
     void loadAll();
@@ -1042,12 +1044,13 @@ export function initLuxuryBengalGallery(root: HTMLElement): () => void {
           observeItems(); // now the rest may come in, as the pictures glide to their places
           interactiveTimer = window.setTimeout(() => {
             interactive = true;
+            decodeAll();
             skipButton?.classList.remove('is-on');
             void warmSheet(images[0].currentSrc || images[0].src);
           }, 1300); // the glide takes 0.95 s
         };
         if (!sheetsOn) return plain();
-        const flying = images.slice(0, 16);
+        const flying = images.slice(0, flyingCount());
         // only the two large pictures have been shown so far: the others (even one at the very edge of the screen) come in from below
         const before = flying.map((img, i) => (i < 2 ? img.getBoundingClientRect() : null));
         createFlight(flying, before, PHOTO_RADIUS, { arrive: { duration: 1.2, delay: 0.5, stagger: 0.06, soft: true }, glide: 1.3 }).then(
@@ -1072,6 +1075,7 @@ export function initLuxuryBengalGallery(root: HTMLElement): () => void {
                 pagesDone = true;
                 observeItems(); // the rest (below the screen) blurs in as it is scrolled to
                 interactive = true;
+                decodeAll();
                 skipButton?.classList.remove('is-on');
                 void warmSheet(images[0].currentSrc || images[0].src); // the shader of the sheets is compiled before the first tap
               },
@@ -1116,7 +1120,9 @@ export function initLuxuryBengalGallery(root: HTMLElement): () => void {
     });
     if (!sheetsOn) maskIn();
     else {
-      createFlight(images.slice(0, 2), [null, null], PHOTO_RADIUS, { arrive: { duration: 1.9, delay: 0, stagger: 0.3 }, glide: 1 }).then(
+      // (on a phone a little quicker: standing one above the other they were waited for too long before the grid formed)
+      const phone = window.innerWidth < 600;
+      createFlight(images.slice(0, 2), [null, null], PHOTO_RADIUS, { arrive: { duration: phone ? 1.5 : 1.9, delay: 0, stagger: phone ? 0.18 : 0.3 }, glide: 1 }).then(
         (arrival) => {
           if (!alive || hurried) {
             arrival.dispose();
@@ -1144,7 +1150,7 @@ export function initLuxuryBengalGallery(root: HTMLElement): () => void {
   const warmPictures = () =>
     (warmed ??= (async () => {
       if (!sheetsOn) return;
-      for (const img of images.slice(0, 16)) {
+      for (const img of images.slice(0, flyingCount())) {
         try {
           const texture = await loadTexture(img.currentSrc || img.src);
           await img.decode().catch(() => {});
@@ -1157,17 +1163,23 @@ export function initLuxuryBengalGallery(root: HTMLElement): () => void {
         await new Promise((r) => requestAnimationFrame(r));
       }
     })());
-  // Every picture of the page, the ones far below the screen too, is fetched and decoded before it is scrolled to: left to load as they were
+  // Every picture of the page, the ones far below the screen too, is fetched before it is scrolled to: left to load as they were
   // (loading="lazy"), they dropped frames under the finger. Asked for when the flight starts, so as not to hold the flight's own pictures up.
+  // Only fetched then: unpacking them all (decodeAll) competes with whatever is moving, so it waits for the intro to be over.
+  const everyImage = () => Array.from(root.querySelectorAll<HTMLImageElement>('.lg-grid img, .lg-ending img'));
   let loading: Promise<unknown> | undefined;
   const loadAll = () =>
     (loading ??= Promise.all(
-      Array.from(root.querySelectorAll<HTMLImageElement>('.lg-grid img, .lg-ending img'), (img) => {
+      everyImage().map((img) => {
         img.loading = 'eager';
-        return img.decode().catch(() => {});
+        if (img.complete) return undefined;
+        return new Promise((r) => ['load', 'error'].forEach((e) => img.addEventListener(e, r, { once: true })));
       }),
     ));
-  if (direct) void transitionDone().then(() => alive && loadAll());
+  const decodeAll = () => {
+    void loadAll().then(() => alive && everyImage().forEach((img) => void img.decode().catch(() => {})));
+  };
+  if (direct) void transitionDone().then(() => alive && decodeAll());
   const upTo = (ms: number, job: Promise<unknown>) => Promise.race([job, new Promise((r) => setTimeout(r, ms))]);
   // the button: from anywhere in the intro straight to the finished grid
   const finishNow = () => {
@@ -1189,7 +1201,7 @@ export function initLuxuryBengalGallery(root: HTMLElement): () => void {
     measureGrid();
     revealOn = pagesDone = interactive = true;
     firstBatch = false;
-    void loadAll();
+    decodeAll();
     observeItems(); // the pictures on the screen fade in, the two large ones with them
   };
   let spiral: Spiral | undefined;

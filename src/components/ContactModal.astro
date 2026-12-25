@@ -162,6 +162,12 @@ const STRIPES = 5;
     transform: scaleY(1);
     transition: transform 0.95s var(--ease) calc((4 - var(--i)) * 0.09s);
   }
+  /* on a finger the stripes set off the moment Inquire is tapped (the curve above starts slowly, which read as a late answer) */
+  @media (pointer: coarse) {
+    .contact.is-open .contact-stripes i {
+      transition-timing-function: cubic-bezier(0.25, 0.8, 0.2, 1);
+    }
+  }
 
   .contact-stage {
     position: absolute;

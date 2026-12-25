@@ -179,6 +179,35 @@ const jsonLd = [business, ...schema];
     later();
   });
 
+  // On a finger every button and link answers the touch itself, not the release: it is marked `data-pressed` while the finger is on it (styled
+  // below). The mark goes as soon as the finger starts to move (that is a scroll or a swipe, not a tap). The browser's own :active comes late
+  // inside a scrolling box, and stays on under a swipe where the page is moved by script.
+  if (matchMedia('(pointer: coarse)').matches) {
+    const PRESSABLE = 'a[href], button:not(:disabled), summary, [role="button"], [role="option"], [role="tab"]';
+    const SLOP = 8; // px of movement that makes it a swipe
+    const MIN_MS = 140; // a quick tap is still seen
+    let pressed: Element | null = null;
+    let at = { x: 0, y: 0, t: 0 };
+    const release = (atOnce: boolean) => {
+      const el = pressed;
+      pressed = null;
+      if (!el) return;
+      window.setTimeout(() => el !== pressed && el.removeAttribute('data-pressed'), atOnce ? 0 : Math.max(0, MIN_MS - (performance.now() - at.t)));
+    };
+    const options = { capture: true, passive: true };
+    document.addEventListener('pointerdown', (e) => {
+      release(true);
+      pressed = (e.target as Element).closest?.(PRESSABLE) ?? null;
+      at = { x: e.clientX, y: e.clientY, t: performance.now() };
+      pressed?.setAttribute('data-pressed', '');
+    }, options);
+    document.addEventListener('pointermove', (e) => {
+      if (pressed && Math.hypot(e.clientX - at.x, e.clientY - at.y) > SLOP) release(true);
+    }, options);
+    document.addEventListener('pointerup', () => release(false), options);
+    document.addEventListener('pointercancel', () => release(true), options);
+  }
+
   initDebug(); // only does anything when the page is opened with ?debug=1
   setupScrollRestore(); // going back returns to the section the reader left; any other way in opens a page at its top
 
@@ -285,6 +314,19 @@ const jsonLd = [business, ...schema];
   *::before,
   *::after {
     cursor: default !important;
+  }
+  /* a finger is on a button or a link (see the script above): it answers at once, and lets go softly */
+  @media (pointer: coarse) {
+    a[href],
+    button {
+      touch-action: manipulation; /* no wait for a second tap */
+    }
+    [data-pressed] {
+      opacity: 0.6 !important;
+      scale: 0.97;
+      transition-duration: 0s !important;
+      transition-delay: 0s !important;
+    }
   }
   /* Lenis's recommended base styles: native smooth-scroll must not fight the JS one */
   html.lenis,

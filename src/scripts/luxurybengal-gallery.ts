@@ -1030,8 +1030,8 @@ export function initLuxuryBengalGallery(root: HTMLElement): () => void {
     // the pictures part and the grid forms: the same glide as when the grid came up over the hero
     const glide = () => {
       // (pagesDone stays false while the sheets fly: the observer must not uncover the page's pictures under them)
-      glideTimer = window.setTimeout(() => {
-        if (!alive) return;
+      const form = () => {
+        if (!alive || hurried) return;
         // The pictures part as sheets again (luxurybengal-arrive.ts): each slides from where it stands to its place in the grid, lifting and bending on the
         // way, and the ones that were below the screen come up from under it, turned over, like the sheets of the intro. The page's own pictures are
         // shown under them as they land.
@@ -1079,7 +1079,15 @@ export function initLuxuryBengalGallery(root: HTMLElement): () => void {
           },
           plain,
         );
-      }, 80); // barely a beat: a longer stop between the two landing and parting read as a stall
+      };
+      // barely a beat: a longer stop between the two landing and parting read as a stall. But the pictures the grid forms from have to be there,
+      // and on the graphics card (a slow line: it waits only so long, the rest then arrives by itself). Waited for here, where the two large
+      // pictures stand on the screen, not before them, where the screen was left empty.
+      glideTimer = window.setTimeout(() => {
+        void upTo(3000, loadAll())
+          .then(() => upTo(1500, warmPictures()))
+          .then(form);
+      }, 80);
     };
     let turned = 0;
     const landed = (item: HTMLElement) => {
@@ -1157,7 +1165,7 @@ export function initLuxuryBengalGallery(root: HTMLElement): () => void {
     if (!alive || interactive) return;
     hurried = true;
     skipOff?.();
-    [gridTimer, safety, glideTimer, interactiveTimer].forEach((t) => window.clearTimeout(t));
+    [safety, glideTimer, interactiveTimer].forEach((t) => window.clearTimeout(t));
     spiral?.dispose();
     spiral = undefined;
     folds.splice(0).forEach((d) => d());
@@ -1178,7 +1186,6 @@ export function initLuxuryBengalGallery(root: HTMLElement): () => void {
   let spiral: Spiral | undefined;
   let alive = true;
   let safety = 0;
-  let gridTimer = 0;
   let skipOff: (() => void) | undefined;
   let glideTimer = 0;
   let interactiveTimer = 0;
@@ -1199,18 +1206,12 @@ export function initLuxuryBengalGallery(root: HTMLElement): () => void {
             if (!alive || hurried) return;
             window.clearTimeout(safety);
             safety = window.setTimeout(enterGrid, 11000);
-            // The grid comes in a moment after the flight, while the screen is empty, and not before its pictures are there and those it forms from are
-            // on the graphics card (a slow line: it waits only so long, the rest then arrives by itself).
+            // The pictures of the grid are fetched and put on the graphics card from the start of the flight, when its sheets are still few and far.
+            // The two large pictures come in while the last sheets are still flying (the call is the spiral's own, see CALLBACK_AT).
             void loadAll();
-            const enterWhenLoaded = () => {
-              void upTo(3000, loadAll())
-                .then(() => upTo(1500, warmPictures()))
-                .then(() => {
-                  if (alive && !hurried) enterGrid();
-                });
-            };
+            void warmPictures();
             const phone = matchMedia('(max-width: 1023px), (pointer: coarse)').matches;
-            s.play(() => (gridTimer = window.setTimeout(enterWhenLoaded, 900)), phone ? PHONE_HEAD_START : 0);
+            s.play(enterGrid, phone ? PHONE_HEAD_START : 0);
             try {
               sessionStorage.setItem(INTRO_SEEN, '1');
             } catch {
@@ -1223,7 +1224,6 @@ export function initLuxuryBengalGallery(root: HTMLElement): () => void {
             const skipEvents = ['pointerdown', 'keydown', 'wheel'] as const;
             const skip = () => {
               stopSkipping();
-              window.clearTimeout(gridTimer);
               window.clearTimeout(safety);
               spiral?.dispose();
               spiral = undefined;
@@ -1249,7 +1249,6 @@ export function initLuxuryBengalGallery(root: HTMLElement): () => void {
     alive = false;
     skipOff?.();
     window.clearTimeout(safety);
-    window.clearTimeout(gridTimer);
     window.clearTimeout(glideTimer);
     window.clearTimeout(interactiveTimer);
     folds.splice(0).forEach((d) => d());

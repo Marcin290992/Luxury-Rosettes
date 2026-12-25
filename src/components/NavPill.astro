@@ -458,6 +458,18 @@ const isCurrent = (href: string) =>
     .nav-logo :global(img) { height: 52px; }
   }
 
+  /* A phone or a tablet: the menu moves the moment it is tapped. The curve above starts slowly, which under a finger read as a late answer:
+     here it sets off at once and only slows down at the end, and the links follow sooner. */
+  @media (pointer: coarse) {
+    .nav-content { transition: grid-template-rows 0.28s cubic-bezier(0.25, 0.8, 0.25, 1); }
+    .expanded .nav-content { transition: grid-template-rows 0.5s cubic-bezier(0.25, 0.8, 0.25, 1); }
+    .expanded .nav-links li { transition-delay: calc(0.08s + var(--i) * 0.05s); }
+    .expanded .nav-brand { transition-delay: 0.4s; }
+    .expanded .nav-footer { transition-delay: 0.48s; }
+    /* the chosen link stays marked while the pages change */
+    .nav-pill.leaving .chosen .nav-char { color: var(--gold); }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .nav-pill, .nav-glass, .nav-content, .nav-links li, .nav-brand, .nav-footer, .menu-lines span, .nav-char, .inquire-btn, .arrow-icon { transition-duration: 0.01ms !important; transition-delay: 0s !important; }
   }

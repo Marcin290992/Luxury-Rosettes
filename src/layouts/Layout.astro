@@ -205,8 +205,9 @@ const jsonLd = [business, ...schema];
       (window as unknown as { __lrMoving?: Promise<unknown> }).__lrMoving = transition.ready;
       (window as unknown as { __lrReady?: Promise<unknown> }).__lrReady = transition.finished;
       // pages with an intro (the gallery's) wait for this before they start it: see transitionDone() in scripts/lifecycle.ts
+      const inPlace = matchMedia('(prefers-reduced-motion: reduce)').matches ? 150 : matchMedia('(pointer: coarse)').matches ? 1150 : 1000;
       (window as unknown as { __lrVT?: Promise<unknown> }).__lrVT = Promise.race([
-        transition.ready.then(() => new Promise((r) => setTimeout(r, matchMedia('(prefers-reduced-motion: reduce)').matches ? 150 : 1000))), // the new page stands in place at 1 s of 1.5: only its coming forward is left
+        transition.ready.then(() => new Promise((r) => setTimeout(r, inPlace))), // the new page stands in place (1 s of 1.5, on a phone 1.2 of 1.4): only its coming forward is left
         transition.finished,
       ]).catch(() => {});
       return transition;
@@ -462,6 +463,64 @@ const jsonLd = [business, ...schema];
     }
     100% {
       transform: translateY(0) scale(1);
+    }
+  }
+  /* A phone or a tablet: the same journey as one movement (1400ms). The three beats above, each with its own stop and a very steep slide,
+     felt abrupt on a tall screen held in the hand. Here the step back, the slide and the coming forward run into one another, on a softer
+     curve, and the pages step back less (90%). The slide and the size are separate properties (`translate`, `scale`), so that they can
+     overlap; both pages slide on the same curve over the same time, so there is always a dark gap between them. */
+  @media (pointer: coarse) and (prefers-reduced-motion: no-preference) {
+    ::view-transition-old(root) {
+      animation:
+        1400ms linear both vt-phone-back,
+        1400ms linear both vt-phone-leave;
+    }
+    ::view-transition-new(root) {
+      animation:
+        1400ms linear both vt-phone-forward,
+        1400ms linear both vt-phone-arrive;
+    }
+  }
+  @keyframes vt-phone-back {
+    0% {
+      scale: 1;
+      animation-timing-function: cubic-bezier(0.3, 0.1, 0.3, 1); /* starts at once at the tap */
+    }
+    40%,
+    100% {
+      scale: 0.9;
+    }
+  }
+  @keyframes vt-phone-leave {
+    0%,
+    12% {
+      translate: 0 0;
+      animation-timing-function: cubic-bezier(0.65, 0, 0.25, 1);
+    }
+    85%,
+    100% {
+      translate: 0 -100%;
+    }
+  }
+  @keyframes vt-phone-forward {
+    0%,
+    60% {
+      scale: 0.9;
+      animation-timing-function: cubic-bezier(0.45, 0, 0.2, 1);
+    }
+    100% {
+      scale: 1;
+    }
+  }
+  @keyframes vt-phone-arrive {
+    0%,
+    12% {
+      translate: 0 100%;
+      animation-timing-function: cubic-bezier(0.65, 0, 0.25, 1);
+    }
+    85%,
+    100% {
+      translate: 0 0;
     }
   }
   @keyframes vt-fade-out {

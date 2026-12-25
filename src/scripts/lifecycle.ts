@@ -13,10 +13,11 @@ export function transitionDone(): Promise<unknown> {
 
 // A page transition does not start moving until the new page is built (the browser holds the old picture until then), so on a click
 // through only the sections on the first screen are built before it starts; the rest are built right after it has finished, one by one
-// (they are below the screen, so nothing visible changes). Not during it: the transition animates the corners of the pages, which runs on
-// the main thread, and building sections at the same time made it stutter. Then the scroll triggers are sorted and measured again. Going
+// (they are below the screen, so nothing visible changes). Then the scroll triggers are sorted and measured again. On the home page, which
+// has the most of them, they are built while the transition moves (it animates only transforms, off the main thread), so that the page is
+// complete when it lands and answers the finger at once; elsewhere right after it has finished. Going
 // back/forward builds everything at once: that page opens at the section the reader left, which must be built before its picture is taken.
-const W = window as unknown as { __lrReady?: Promise<unknown> };
+const W = window as unknown as { __lrReady?: Promise<unknown>; __lrMoving?: Promise<unknown> }; // both set in Layout.astro
 let navType = 'push';
 let swapGen = 0;
 type Job = { run: () => void; el: Element };
@@ -80,9 +81,13 @@ document.addEventListener('astro:after-swap', () => {
     settle();
   };
   const frame = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
-  // registered before the components' own listeners, so this runs before they queue anything: the flush waits for the end of the
-  // transition anyway
-  (W.__lrReady ?? Promise.resolve())
+  // registered before the components' own listeners, so this runs before they queue anything: the flush waits for the transition anyway.
+  // On the home page it starts with the movement, but not before the page's own scripts have run (on a first visit they are still being
+  // fetched then, and what they set up has to be in the queue): `astro:page-load` says so.
+  const start = location.pathname === '/'
+    ? Promise.all([W.__lrMoving, new Promise((r) => document.addEventListener('astro:page-load', r, { once: true }))])
+    : (W.__lrReady ?? Promise.resolve());
+  start
     .catch(() => {})
     .then(() => new Promise((r) => setTimeout(r, 0)))
     .then(async () => {

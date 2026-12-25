@@ -188,7 +188,9 @@ const jsonLd = [business, ...schema];
           () => document.documentElement.classList.remove('logo-transition'),
         );
       }
-      // the sections below the first screen of the new page are built once the transition has finished (see mount() in scripts/lifecycle.ts)
+      // the sections below the first screen of the new page are built once the transition has finished, on the home page once it has
+      // started to move (see mount() in scripts/lifecycle.ts)
+      (window as unknown as { __lrMoving?: Promise<unknown> }).__lrMoving = transition.ready;
       (window as unknown as { __lrReady?: Promise<unknown> }).__lrReady = transition.finished;
       // pages with an intro (the gallery's) wait for this before they start it: see transitionDone() in scripts/lifecycle.ts
       (window as unknown as { __lrVT?: Promise<unknown> }).__lrVT = Promise.race([

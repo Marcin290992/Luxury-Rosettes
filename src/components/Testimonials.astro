@@ -90,6 +90,7 @@ const reviews = others;
     let dragging = false;
     let moved = false;
     let startX = 0;
+    let startY = 0;
     let startIndex = 0;
     let lastX = 0;
     let lastT = 0;
@@ -100,6 +101,7 @@ const reviews = others;
       dragging = true;
       moved = false;
       startX = lastX = e.clientX;
+      startY = e.clientY;
       lastT = e.timeStamp;
       speed = 0;
       startIndex = index;
@@ -108,6 +110,14 @@ const reviews = others;
     const onMove = (e: PointerEvent) => {
       if (!dragging) return;
       const dx = e.clientX - startX;
+      const dy = e.clientY - startY;
+      if (!moved && e.pointerType === 'touch') {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) < 8) return;
+        if (Math.abs(dy) >= Math.abs(dx)) {
+          dragging = false; // up or down: the page scrolls, the row stays
+          return;
+        }
+      }
       if (!moved && Math.abs(dx) < 5) return; // a click is not a drag
       if (!moved) {
         moved = true;
@@ -152,6 +162,28 @@ const reviews = others;
       e.preventDefault();
       moved = false;
     };
+    // A finger moves either the reviews or the page, never both. The smooth scroll listens higher up (lenis.ts), so without this a swipe to the
+    // side, which is never quite level, also moved the page up and down. The first few px decide; until then, and for good once the swipe is
+    // sideways, the page does not hear of it. A swipe that starts up or down is the page's and leaves the row alone.
+    let axis: 'x' | 'y' | null = null;
+    let fromX = 0;
+    let fromY = 0;
+    const onTouchStart = (e: TouchEvent) => {
+      axis = null;
+      fromX = e.touches[0].clientX;
+      fromY = e.touches[0].clientY;
+    };
+    const onTouchMove = (e: TouchEvent) => {
+      const dx = Math.abs(e.touches[0].clientX - fromX);
+      const dy = Math.abs(e.touches[0].clientY - fromY);
+      if (!axis && Math.max(dx, dy) >= 8) axis = dx > dy ? 'x' : 'y';
+      if (axis === 'y') return;
+      e.stopPropagation();
+      if (axis === 'x' && e.cancelable) e.preventDefault();
+    };
+    const onTouchEnd = (e: TouchEvent) => {
+      if (axis === 'x') e.stopPropagation(); // nor does the page coast on after it
+    };
     const resize = new ResizeObserver(place);
 
     buttons.forEach((btn) => btn.addEventListener('click', onButton));
@@ -162,6 +194,9 @@ const reviews = others;
     view.addEventListener('pointerup', onUp);
     view.addEventListener('pointercancel', onUp);
     view.addEventListener('click', onClickCapture, true);
+    view.addEventListener('touchstart', onTouchStart, { passive: true });
+    view.addEventListener('touchmove', onTouchMove, { passive: false });
+    view.addEventListener('touchend', onTouchEnd, { passive: true });
     resize.observe(view);
     root.tabIndex = -1;
     place();
@@ -175,6 +210,9 @@ const reviews = others;
       view.removeEventListener('pointerup', onUp);
       view.removeEventListener('pointercancel', onUp);
       view.removeEventListener('click', onClickCapture, true);
+      view.removeEventListener('touchstart', onTouchStart);
+      view.removeEventListener('touchmove', onTouchMove);
+      view.removeEventListener('touchend', onTouchEnd);
       view.classList.remove('is-dragging');
       resize.disconnect();
       lines();

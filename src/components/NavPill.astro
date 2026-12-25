@@ -450,7 +450,7 @@ const isCurrent = (href: string) =>
   /* A phone or a tablet: nothing is laid out or painted while the menu opens and closes. Growing the panel's height (above) did both on every
      frame, and a phone dropped frames. Here the panel is always at its full size; its solid background is a layer that only slides
      (`transform`, which the graphics card does alone) inside a window with the pill's rounded top, so its rounded bottom edge travels from the
-     bar's height to the full height. The links fade in on it. The curve sets off the moment the finger lets go and only slows down at the end.
+     bar's height to the full height. The links fade in on it. (The button answers the finger itself, so the panel need not rush.)
      What the closed bar does not show lets the finger through to the page. */
   @media (pointer: coarse) {
     .nav-pill,
@@ -495,7 +495,7 @@ const isCurrent = (href: string) =>
     }
     .expanded .nav-glass::after {
       transform: translateY(0);
-      transition-duration: 0.5s;
+      transition: transform 0.75s cubic-bezier(0.45, 0.05, 0.15, 1); /* opening: unhurried, it gathers speed and settles softly */
     }
     /* the bar's own top edge (the sliding layer's is out of the window while the menu is closed) */
     .nav-pill::after {
@@ -539,11 +539,12 @@ const isCurrent = (href: string) =>
     .expanded .nav-links li,
     .expanded .nav-brand,
     .expanded .nav-footer {
-      transition: opacity 0.35s ease, translate 0.45s cubic-bezier(0.25, 0.8, 0.25, 1);
+      transition: opacity 0.5s ease, translate 0.65s cubic-bezier(0.25, 0.8, 0.25, 1);
     }
-    .expanded .nav-links li { transition-delay: calc(0.08s + var(--i) * 0.045s); }
-    .expanded .nav-brand { transition-delay: 0.36s; }
-    .expanded .nav-footer { transition-delay: 0.42s; }
+    /* each word comes in once the panel is behind it */
+    .expanded .nav-links li { transition-delay: calc(0.2s + var(--i) * 0.065s); }
+    .expanded .nav-brand { transition-delay: 0.62s; }
+    .expanded .nav-footer { transition-delay: 0.72s; }
     /* the chosen link stays marked while the pages change */
     .nav-pill.leaving .chosen .nav-char { color: var(--gold); }
   }

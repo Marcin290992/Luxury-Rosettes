@@ -192,7 +192,7 @@ const jsonLd = [business, ...schema];
       (window as unknown as { __lrReady?: Promise<unknown> }).__lrReady = transition.finished;
       // pages with an intro (the gallery's) wait for this before they start it: see transitionDone() in scripts/lifecycle.ts
       (window as unknown as { __lrVT?: Promise<unknown> }).__lrVT = Promise.race([
-        transition.ready.then(() => new Promise((r) => setTimeout(r, matchMedia('(prefers-reduced-motion: reduce)').matches ? 150 : 700))), // the new page stands in place at 0.73 s of 1.1: only its last settling is left
+        transition.ready.then(() => new Promise((r) => setTimeout(r, matchMedia('(prefers-reduced-motion: reduce)').matches ? 150 : 1000))), // the new page stands in place at 1 s of 1.5: only its coming forward is left
         transition.finished,
       ]).catch(() => {});
       return transition;
@@ -380,8 +380,7 @@ const jsonLd = [business, ...schema];
   }
 
   /* ---- page transition ----
-     The old page steps back to 94% and slides up and out (800ms), dimming; the new one waits below the screen, slides up at 94% and settles to
-     the full screen (1100ms), brightening as it lands. Sharp edges, the dark frame seen around the pages. Only transform and opacity are
+     The old page steps back to 85%, the two pages slide up together, the new one settles to the full screen (1500ms in all). Sharp edges, the dark frame seen around the pages. Only transform and opacity are
      animated, so the GPU runs it alone, on a phone as well. Reduced motion: no animation (see the end of these styles). */
   ::view-transition {
     background: #0d0b09;
@@ -414,46 +413,41 @@ const jsonLd = [business, ...schema];
       object-fit: initial;
     }
   }
+  /* Three beats of half a second: the old page steps back; the two pages travel up together; the new one comes forward. In the middle beat
+     both run on the same curve over the same time, so they stay one dark gap apart and the old page is gone the moment the new one is in place
+     (with their own timings, a strip of the old page lingered at the top and left after the new one had arrived). */
   ::view-transition-old(root) {
-    animation: 800ms linear both vt-out;
+    animation: 1000ms linear both vt-out;
   }
   ::view-transition-new(root) {
-    animation: 1100ms linear both vt-in;
+    animation: 1500ms linear both vt-in;
   }
-  /* the dimming is opacity over the dark frame behind the pages (a filter on two page-sized pictures would be heavy on a phone) */
   @keyframes vt-out {
     0% {
       transform: scale(1);
-      opacity: 1;
-      /* the old page starts stepping back at the tap and lands softly (an in-out quint here stood still for the first ~150 ms: the transition
-         seemed to start late, on a phone most of all) */
+      /* starts at once at the tap (an in-out curve stood still for the first moments, as if nothing had happened) */
       animation-timing-function: cubic-bezier(0.25, 0.1, 0.15, 1);
     }
-    45% {
-      transform: scale(0.94);
-      opacity: 0.75;
-      animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+    50% {
+      transform: scale(0.85);
+      animation-timing-function: cubic-bezier(0.86, 0, 0.07, 1);
     }
     100% {
-      transform: translateY(-100%) scale(0.94);
-      opacity: 0.4;
+      transform: translateY(-100%) scale(0.85);
     }
   }
   @keyframes vt-in {
     0%,
-    28% {
-      transform: translateY(100%) scale(0.94);
-      opacity: 0.6;
-      animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+    33.3333% {
+      transform: translateY(100%) scale(0.85);
+      animation-timing-function: cubic-bezier(0.86, 0, 0.07, 1);
     }
-    66% {
-      transform: translateY(0) scale(0.94);
-      opacity: 0.95;
-      animation-timing-function: cubic-bezier(0.22, 0.61, 0.36, 1);
+    66.6667% {
+      transform: translateY(0) scale(0.85);
+      animation-timing-function: cubic-bezier(0.86, 0, 0.07, 1);
     }
     100% {
       transform: translateY(0) scale(1);
-      opacity: 1;
     }
   }
   @keyframes vt-fade-out {

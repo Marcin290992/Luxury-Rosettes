@@ -83,7 +83,8 @@ export function initLenis() {
     const last = trail[trail.length - 1];
     const first = trail[0];
     trail = [];
-    if (!l || native || !SMOOTH_TOUCH_COAST_MAX || !last || !first) return;
+    // (a page that is held still - a menu or a window is open - does not coast: the scrollTo below is forced and would move it anyway)
+    if (!l || l.isStopped || native || !SMOOTH_TOUCH_COAST_MAX || !last || !first) return;
     const dt = last[0] - first[0];
     // the finger had already stopped (or there is too little to measure): no coasting
     const v = dt > 8 && performance.now() - last[0] < 80 ? (first[1] - last[1]) / dt : 0; // px/ms, positive = the page goes down

@@ -381,8 +381,11 @@ const jsonLd = [business, ...schema];
   /* NOT on body: when html is overflow:hidden it is the one that locks the window (its overflow goes to the viewport). A body that is
      overflow:hidden too becomes a scroll container of its own, and every position:sticky stage inside it (the "Every kitten, a story"
      photo, the Bengals chapter) stops sticking: the page behind the menu went blank. On a phone body is hidden all the time anyway (see above). */
+  /* ...and the same while a whole review is read in its window (Testimonials.astro) */
   html.menu-open,
-  html.menu-open #scroll-root {
+  html.menu-open #scroll-root,
+  html.review-open,
+  html.review-open #scroll-root {
     overflow: hidden !important;
     overscroll-behavior: none;
   }

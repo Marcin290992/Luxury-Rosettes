@@ -35,19 +35,33 @@ const reviews = others;
     <div class="tm-track">
       {
         reviews.map((r) => (
-          <blockquote class="tm-slide">
+          <blockquote class:list={['tm-slide', { 'is-short': r.quote.length <= 110 }]}>
             <p>{r.quote}</p>
-            <footer>{r.name} <span>Facebook review</span></footer>
+            <footer>
+              <span class="tm-by">{r.name} <span>Facebook review</span></span>
+              <button class="tm-more" type="button" aria-haspopup="dialog" hidden>Read more</button>
+            </footer>
           </blockquote>
         ))
       }
     </div>
   </div>
+  <!-- the whole of a long review (the cards all have one height and cut it off) -->
+  <dialog class="tm-pop" aria-label="Review" data-lenis-prevent>
+    <div class="tm-pop-box">
+      <button class="tm-pop-close" type="button" aria-label="Close"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2L14 14M14 2L2 14" stroke="currentColor" stroke-width="1.5" /></svg></button>
+      <div class="tm-pop-scroll">
+        <p class="tm-pop-quote"></p>
+        <p class="tm-pop-by"></p>
+      </div>
+    </div>
+  </dialog>
 </section>
 
 <script>
   import { mount } from '../scripts/lifecycle';
   import { initLineReveal } from '../scripts/line-reveal';
+  import { getLenis } from '../scripts/lenis';
 
   // The reviews sit in one row. The active one is centred and full size; the others stand beside it, smaller and dimmer,
   // and every step slides the whole row so the next one becomes the main one.
@@ -70,6 +84,7 @@ const reviews = others;
       slides.forEach((el, i) => {
         el.classList.toggle('is-active', i === index);
         el.setAttribute('aria-hidden', String(i !== index));
+        mores[i].tabIndex = i === index ? 0 : -1;
       });
       buttons.forEach((btn) => (btn.disabled = index + Number(btn.dataset.dir) < 0 || index + Number(btn.dataset.dir) >= slides.length));
       count.textContent = String(index + 1).padStart(2, '0');
@@ -79,9 +94,64 @@ const reviews = others;
       place();
     };
 
+    // "Read more" is there only where the card cuts the text off (that depends on the width of the screen and on the font)
+    const mores = slides.map((el) => el.querySelector<HTMLButtonElement>('.tm-more')!);
+    const fit = () => {
+      slides.forEach((el, i) => {
+        const p = el.querySelector('p')!;
+        mores[i].hidden = p.scrollHeight <= p.clientHeight + 2;
+      });
+    };
+
+    // the whole review in a window of its own; the page behind it holds still
+    const pop = root.querySelector<HTMLDialogElement>('.tm-pop')!;
+    const popClose = pop.querySelector<HTMLButtonElement>('.tm-pop-close')!;
+    let closing = 0;
+    const openPop = (slide: HTMLElement) => {
+      window.clearTimeout(closing);
+      pop.classList.remove('is-closing');
+      pop.querySelector('.tm-pop-quote')!.textContent = slide.querySelector('p')!.textContent;
+      pop.querySelector('.tm-pop-by')!.textContent = slide.querySelector('.tm-by')!.firstChild!.textContent;
+      pop.showModal();
+      pop.querySelector('.tm-pop-scroll')!.scrollTop = 0;
+      document.documentElement.classList.add('review-open'); // the page does not scroll (see Layout.astro)
+      getLenis()?.stop();
+    };
+    const released = () => {
+      document.documentElement.classList.remove('review-open');
+      getLenis()?.start();
+    };
+    const closePop = () => {
+      if (!pop.open || pop.classList.contains('is-closing')) return;
+      pop.classList.add('is-closing');
+      closing = window.setTimeout(() => {
+        pop.classList.remove('is-closing');
+        pop.close();
+      }, 250);
+    };
+    // the close button, the dark around the window (that is the dialog itself), Escape
+    const onPopClick = (e: Event) => {
+      e.stopPropagation(); // not a "click outside" for the menu, which would set the page scrolling again
+      if (e.target === pop || popClose.contains(e.target as Node)) closePop();
+    };
+    const onCancel = (e: Event) => {
+      e.preventDefault();
+      closePop();
+    };
+    const onMore = (e: Event) => {
+      e.stopPropagation(); // (as above)
+      openPop((e.currentTarget as HTMLElement).closest<HTMLElement>('.tm-slide')!);
+    };
+    mores.forEach((b) => b.addEventListener('click', onMore));
+    pop.addEventListener('click', onPopClick);
+    pop.addEventListener('cancel', onCancel);
+    pop.addEventListener('close', released);
+    document.fonts?.ready.then(fit);
+
     const onButton = (e: Event) => go(index + Number((e.currentTarget as HTMLElement).dataset.dir));
     const onSlide = (e: Event) => go(slides.indexOf(e.currentTarget as HTMLElement));
     const onKey = (e: KeyboardEvent) => {
+      if (pop.open) return;
       if (e.key === 'ArrowLeft') go(index - 1);
       if (e.key === 'ArrowRight') go(index + 1);
     };
@@ -184,7 +254,10 @@ const reviews = others;
     const onTouchEnd = (e: TouchEvent) => {
       if (axis === 'x') e.stopPropagation(); // nor does the page coast on after it
     };
-    const resize = new ResizeObserver(place);
+    const resize = new ResizeObserver(() => {
+      fit();
+      place();
+    });
 
     buttons.forEach((btn) => btn.addEventListener('click', onButton));
     slides.forEach((el) => el.addEventListener('click', onSlide));
@@ -217,6 +290,15 @@ const reviews = others;
       resize.disconnect();
       lines();
       track.style.transform = '';
+      mores.forEach((b) => b.removeEventListener('click', onMore));
+      pop.removeEventListener('click', onPopClick);
+      pop.removeEventListener('cancel', onCancel);
+      pop.removeEventListener('close', released);
+      window.clearTimeout(closing);
+      if (pop.open) {
+        pop.close();
+        released();
+      }
     };
   }, '#reviews');
 </script>
@@ -312,7 +394,7 @@ const reviews = others;
   }
   .tm-track {
     display: flex;
-    align-items: flex-start;
+    align-items: stretch;
     gap: clamp(1.5rem, 4vw, 4rem);
     width: max-content;
     transition: transform 0.9s cubic-bezier(0.65, 0, 0.35, 1);
@@ -323,7 +405,11 @@ const reviews = others;
   blockquote p {
     margin: 0;
   }
+  /* every card has one width and one height: six lines of the review, the rest behind "Read more" */
   .tm-slide {
+    --fs: clamp(1.2rem, 2.1vw, 1.7rem);
+    display: flex;
+    flex-direction: column;
     width: min(46rem, 80vw);
     flex: none;
     padding-top: 1.75rem;
@@ -341,21 +427,149 @@ const reviews = others;
   }
   .tm-slide p {
     font-family: var(--font-heading);
-    font-size: clamp(1.2rem, 2.1vw, 1.7rem);
+    font-size: var(--fs);
     line-height: 1.4;
+    height: calc(var(--fs) * 1.4 * 6);
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 6;
+    line-clamp: 6;
+  }
+  /* a review of a line or two is set larger, so that its card does not look empty */
+  .tm-slide.is-short p {
+    font-size: calc(var(--fs) * 1.25);
   }
   footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1.5rem;
+    min-height: 2.75rem;
     font-family: var(--font-body);
     font-size: 0.72rem;
     letter-spacing: 0.16em;
     text-transform: uppercase;
     margin-top: 1.5rem;
   }
-  footer span {
+  .tm-by > span {
     opacity: 0.5;
     margin-left: 0.75rem;
   }
+  .tm-more {
+    min-height: 2.75rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--gold-deep);
+    font: inherit;
+    font-weight: 500;
+    letter-spacing: inherit;
+    text-transform: inherit;
+    text-decoration: underline;
+    text-underline-offset: 0.4em;
+  }
+  .tm-more[hidden] {
+    display: none;
+  }
+
+  /* the window with the whole review */
+  .tm-pop {
+    width: min(40rem, calc(100vw - 2rem));
+    max-width: none;
+    max-height: min(80vh, 80dvh);
+    margin: auto;
+    padding: 0;
+    border: 0;
+    border-radius: 10px;
+    background: var(--paper);
+    color: var(--ink);
+    overflow: hidden;
+    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.35);
+  }
+  .tm-pop[open] {
+    display: flex;
+    flex-direction: column;
+    animation: tm-pop-in 0.45s cubic-bezier(0.25, 0.8, 0.25, 1) both;
+  }
+  .tm-pop::backdrop {
+    background: rgba(13, 11, 9, 0.7);
+    animation: tm-fade 0.35s ease both;
+  }
+  .tm-pop.is-closing {
+    animation: tm-pop-out 0.25s ease both;
+  }
+  .tm-pop.is-closing::backdrop {
+    animation: tm-fade 0.25s ease reverse both;
+  }
+  .tm-pop-box {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    padding: 0.75rem 0.75rem 0;
+  }
+  .tm-pop-close {
+    align-self: flex-end;
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 1px solid rgba(26, 26, 26, 0.3);
+    border-radius: 50%;
+    background: none;
+    color: var(--ink);
+    padding: 0;
+  }
+  .tm-pop-scroll {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+    padding: 0.5rem clamp(0.75rem, 4vw, 2rem) calc(2rem + env(safe-area-inset-bottom, 0px));
+  }
+  .tm-pop-quote {
+    margin: 0;
+    font-family: var(--font-heading);
+    font-size: clamp(1.2rem, 2.1vw, 1.5rem);
+    line-height: 1.5;
+  }
+  .tm-pop-by {
+    margin: 1.5rem 0 0;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--gold-deep);
+    font-family: var(--font-body);
+    font-size: 0.72rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+  @keyframes tm-pop-in {
+    from {
+      opacity: 0;
+      transform: translateY(2rem);
+    }
+  }
+  @keyframes tm-pop-out {
+    to {
+      opacity: 0;
+      transform: translateY(1.5rem);
+    }
+  }
+  @keyframes tm-fade {
+    from {
+      opacity: 0;
+    }
+  }
+
   @media (max-width: 640px) {
+    /* a phone: the window comes up from the bottom edge */
+    .tm-pop {
+      width: 100%;
+      max-height: 85dvh;
+      margin: auto 0 0;
+      border-radius: 18px 18px 0 0;
+    }
     .tm-head {
       flex-direction: column;
       align-items: flex-start;
@@ -365,6 +579,11 @@ const reviews = others;
     .tm-track,
     .tm-slide {
       transition: none;
+    }
+    .tm-pop[open],
+    .tm-pop::backdrop,
+    .tm-pop.is-closing {
+      animation-duration: 0.01ms;
     }
   }
 </style>

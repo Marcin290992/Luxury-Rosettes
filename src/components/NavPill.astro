@@ -151,27 +151,16 @@ const isCurrent = (href: string) =>
   }
 
   /* A phone or a tablet (a finger): no glass, no transparency at all. The bar is one solid colour in every state (closed, scrolled, open, in a page
-     transition, arriving with the intro), so nothing behind it can show through or change its shade. Its border and shadow are solid too, and it
-     arrives by sliding down (see Hero.astro), not by fading. The glass layer stays only for a mouse. */
+     transition, arriving with the intro), so nothing behind it can show through or change its shade; it arrives by sliding down (see Hero.astro),
+     not by fading. How it is drawn and how it opens: see the rules for a finger at the end of these styles. */
   @media (pointer: coarse) {
-    .nav-glass {
-      display: none;
-    }
     .nav-pill {
-      --glass: rgb(30, 26, 22);
-      background: rgb(30, 26, 22);
       opacity: 1 !important;
-      border-color: rgb(75, 70, 66);
-      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28);
       will-change: translate;
-      transition: border-radius 0.3s var(--ease);
     }
-    .nav-pill.is-scrolled,
-    .nav-pill.expanded {
-      --glass: rgb(30, 26, 22);
-    }
-    .nav-pill.expanded {
-      transition: border-radius 0.6s var(--ease);
+    .nav-glass {
+      -webkit-backdrop-filter: none !important;
+      backdrop-filter: none !important;
     }
   }
 
@@ -458,19 +447,108 @@ const isCurrent = (href: string) =>
     .nav-logo :global(img) { height: 52px; }
   }
 
-  /* A phone or a tablet: the menu moves the moment it is tapped. The curve above starts slowly, which under a finger read as a late answer:
-     here it sets off at once and only slows down at the end, and the links follow sooner. */
+  /* A phone or a tablet: nothing is laid out or painted while the menu opens and closes. Growing the panel's height (above) did both on every
+     frame, and a phone dropped frames. Here the panel is always at its full size; its solid background is a layer that only slides
+     (`transform`, which the graphics card does alone) inside a window with the pill's rounded top, so its rounded bottom edge travels from the
+     bar's height to the full height. The links fade in on it. The curve sets off the moment the finger lets go and only slows down at the end.
+     What the closed bar does not show lets the finger through to the page. */
   @media (pointer: coarse) {
-    .nav-content { transition: grid-template-rows 0.28s cubic-bezier(0.25, 0.8, 0.25, 1); }
-    .expanded .nav-content { transition: grid-template-rows 0.5s cubic-bezier(0.25, 0.8, 0.25, 1); }
-    .expanded .nav-links li { transition-delay: calc(0.08s + var(--i) * 0.05s); }
-    .expanded .nav-brand { transition-delay: 0.4s; }
-    .expanded .nav-footer { transition-delay: 0.48s; }
+    .nav-pill,
+    .nav-pill.expanded {
+      --radius: 33px;
+      background: transparent;
+      border-color: transparent;
+      box-shadow: none;
+      transition: none;
+      pointer-events: none;
+    }
+    .nav-header,
+    .expanded .nav-body {
+      pointer-events: auto;
+    }
+    .nav-content,
+    .expanded .nav-content {
+      grid-template-rows: 1fr;
+      transition: none;
+    }
+    .nav-glass,
+    .nav-pill.expanded .nav-glass {
+      display: block;
+      overflow: hidden;
+      border-radius: var(--radius);
+      opacity: 1;
+      background: transparent;
+      clip-path: none;
+      transition: none;
+    }
+    .nav-glass::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      box-sizing: border-box;
+      border: 1px solid rgb(75, 70, 66);
+      border-radius: var(--radius);
+      background: rgb(30, 26, 22);
+      transform: translateY(calc(var(--head) + 2px - var(--open-h)));
+      transition: transform 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+      will-change: transform;
+    }
+    .expanded .nav-glass::after {
+      transform: translateY(0);
+      transition-duration: 0.5s;
+    }
+    /* the bar's own top edge (the sliding layer's is out of the window while the menu is closed) */
+    .nav-pill::after {
+      content: '';
+      position: absolute;
+      top: -1px;
+      left: -1px;
+      right: -1px;
+      height: var(--radius);
+      box-sizing: border-box;
+      border: 1px solid rgb(75, 70, 66);
+      border-bottom: 0;
+      border-radius: var(--radius) var(--radius) 0 0;
+      z-index: -1;
+      pointer-events: none;
+    }
+    /* the closed bar's shadow; an open menu covers the screen and needs none */
+    .nav-pill::before {
+      content: '';
+      position: absolute;
+      top: -1px;
+      left: -1px;
+      right: -1px;
+      height: calc(var(--head) + 2px);
+      border-radius: var(--radius);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28);
+      z-index: -2;
+      pointer-events: none;
+      transition: opacity 0.2s ease 0.15s;
+    }
+    .nav-pill.expanded::before {
+      opacity: 0;
+      transition-delay: 0s;
+    }
+    /* closing: the words are gone before the background has slid from under them */
+    .nav-links li,
+    .nav-brand,
+    .nav-footer {
+      transition: opacity 0.1s ease, translate 0.1s ease;
+    }
+    .expanded .nav-links li,
+    .expanded .nav-brand,
+    .expanded .nav-footer {
+      transition: opacity 0.35s ease, translate 0.45s cubic-bezier(0.25, 0.8, 0.25, 1);
+    }
+    .expanded .nav-links li { transition-delay: calc(0.08s + var(--i) * 0.045s); }
+    .expanded .nav-brand { transition-delay: 0.36s; }
+    .expanded .nav-footer { transition-delay: 0.42s; }
     /* the chosen link stays marked while the pages change */
     .nav-pill.leaving .chosen .nav-char { color: var(--gold); }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .nav-pill, .nav-glass, .nav-content, .nav-links li, .nav-brand, .nav-footer, .menu-lines span, .nav-char, .inquire-btn, .arrow-icon { transition-duration: 0.01ms !important; transition-delay: 0s !important; }
+    .nav-glass::after, .nav-pill, .nav-glass, .nav-content, .nav-links li, .nav-brand, .nav-footer, .menu-lines span, .nav-char, .inquire-btn, .arrow-icon { transition-duration: 0.01ms !important; transition-delay: 0s !important; }
   }
 </style>

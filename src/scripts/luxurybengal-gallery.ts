@@ -1084,6 +1084,7 @@ export function initLuxuryBengalGallery(root: HTMLElement): () => void {
       // and on the graphics card (a slow line: it waits only so long, the rest then arrives by itself). Waited for here, where the two large
       // pictures stand on the screen, not before them, where the screen was left empty.
       glideTimer = window.setTimeout(() => {
+        holdStill(); // the two large pictures stand: the rest goes on the card now
         void upTo(3000, loadAll())
           .then(() => upTo(1500, warmPictures()))
           .then(form);
@@ -1132,7 +1133,14 @@ export function initLuxuryBengalGallery(root: HTMLElement): () => void {
   const skipButton = root.querySelector<HTMLButtonElement>('.lg-skip');
   // The pictures the grid forms from are loaded, decoded and put on the graphics card one by one ahead of time (before the spiral
   // starts): left to the moment each sheet first shows, they dropped frames in the middle of the move.
+  // Never while something is moving: putting one picture on the card holds the page for some tens of milliseconds on a phone, and in the middle of
+  // the flight that was a stutter. So it pauses for the flight and goes on when the two large pictures stand still.
   let warmed: Promise<void> | undefined;
+  let still: Promise<void> = Promise.resolve();
+  let holdStill = () => {};
+  const startMoving = () => {
+    still = new Promise<void>((resolve) => (holdStill = resolve));
+  };
   const warmPictures = () =>
     (warmed ??= (async () => {
       if (!sheetsOn) return;
@@ -1140,6 +1148,7 @@ export function initLuxuryBengalGallery(root: HTMLElement): () => void {
         try {
           const texture = await loadTexture(img.currentSrc || img.src);
           await img.decode().catch(() => {});
+          await still;
           if (!alive || hurried) return;
           getLayer('top', 900).upload(texture);
         } catch {
@@ -1202,14 +1211,16 @@ export function initLuxuryBengalGallery(root: HTMLElement): () => void {
           spiral = s;
           // the last photo of the spiral is gone at about 6.5 s: the grid follows a moment after, when the screen has been empty for a breath
           // the intro starts only when the page transition has ended (it used to run under the page still sliding in)
+          void warmPictures(); // while the page slides in (the slide runs off the main thread, so this cannot stutter it)
           void transitionDone().then(() => {
             if (!alive || hurried) return;
             window.clearTimeout(safety);
             safety = window.setTimeout(enterGrid, 11000);
-            // The pictures of the grid are fetched and put on the graphics card from the start of the flight, when its sheets are still few and far.
-            // The two large pictures come in while the last sheets are still flying (the call is the spiral's own, see CALLBACK_AT).
+            // The pictures of the grid are fetched while the flight runs (that does not hold the page up); what was not put on the graphics card
+            // during the page transition waits until nothing moves. The two large pictures come in while the last sheets are still flying (see
+            // CALLBACK_AT).
             void loadAll();
-            void warmPictures();
+            startMoving();
             const phone = matchMedia('(max-width: 1023px), (pointer: coarse)').matches;
             s.play(enterGrid, phone ? PHONE_HEAD_START : 0);
             try {

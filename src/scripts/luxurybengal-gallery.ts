@@ -1146,8 +1146,10 @@ export function initLuxuryBengalGallery(root: HTMLElement): () => void {
             } catch {
               /* no storage: it plays every time */
             }
-            // A touch, a key or the wheel while the sheets fly skips the rest of the flight: the grid comes in at once. (Not in the first moment: the tap that
-            // brought the user here must not skip it.)
+            // On a laptop or desktop only the button skips the flight: the wheel or a stray click used to end it by accident. A phone or a tablet has no
+            // button (no room, see LuxuryBengalGallery.astro), so there a tap still does. (Not in the first moment: the tap that brought the user here
+            // must not skip it.)
+            const tapSkips = matchMedia('(max-width: 1023px), (pointer: coarse)').matches;
             const skipEvents = ['pointerdown', 'keydown', 'wheel'] as const;
             const skip = () => {
               stopSkipping();
@@ -1158,7 +1160,7 @@ export function initLuxuryBengalGallery(root: HTMLElement): () => void {
               enterGrid();
             };
             const stopSkipping = () => skipEvents.forEach((e) => window.removeEventListener(e, skip));
-            // the same from the button, which says that it can be done (and needs no pause: it cannot be hit by the tap that brought the user here)
+            // the button needs no pause: it cannot be hit by the tap that brought the user here
             skipButton?.classList.add('is-on');
             skipButton?.addEventListener('click', skip);
             skipOff = () => {
@@ -1166,7 +1168,7 @@ export function initLuxuryBengalGallery(root: HTMLElement): () => void {
               skipButton?.removeEventListener('click', skip);
             };
             window.setTimeout(() => {
-              if (alive && !revealOn) skipEvents.forEach((e) => window.addEventListener(e, skip, { passive: true }));
+              if (tapSkips && alive && !revealOn) skipEvents.forEach((e) => window.addEventListener(e, skip, { passive: true }));
             }, 700);
           });
         },

@@ -154,61 +154,24 @@ const isCurrent = (href: string) =>
      transition, arriving with the intro), so nothing behind it can show through or change its shade. Its border and shadow are solid too, and it
      arrives by sliding down (see Hero.astro), not by fading. The glass layer stays only for a mouse. */
   @media (pointer: coarse) {
+    .nav-glass {
+      display: none;
+    }
     .nav-pill {
       --glass: rgb(30, 26, 22);
+      background: rgb(30, 26, 22);
       opacity: 1 !important;
-      border-color: transparent;
-      box-shadow: none;
+      border-color: rgb(75, 70, 66);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28);
       will-change: translate;
+      transition: border-radius 0.3s var(--ease);
     }
     .nav-pill.is-scrolled,
     .nav-pill.expanded {
       --glass: rgb(30, 26, 22);
     }
-    /* the closed bar's outline and shadow; they give way to the panel's own outline while the menu is open */
-    .nav-pill::after {
-      content: '';
-      position: absolute;
-      top: -1px;
-      left: -1px;
-      right: -1px;
-      height: calc(var(--head) + 2px);
-      box-sizing: border-box;
-      border: 1px solid rgb(75, 70, 66);
-      border-radius: 34px;
-      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28);
-      z-index: -1;
-      pointer-events: none;
-      transition: opacity 0.15s ease 0.2s;
-    }
-    .nav-pill.expanded::after {
-      opacity: 0;
-      transition-delay: 0s;
-    }
-  }
-
-  /* On touch the menu opens without the page being laid out again in every frame (growing the height did that, and a phone dropped frames):
-     the panel is always at its full size and only a solid layer behind it is revealed further (clip-path). What is not revealed lets the finger through. */
-  @media (pointer: coarse) {
-    .nav-glass {
-      box-sizing: border-box;
-      border: 1px solid rgb(75, 70, 66);
-      border-radius: 28px;
-      -webkit-backdrop-filter: none;
-      backdrop-filter: none;
-      will-change: clip-path;
-    }
-    .nav-content,
-    .expanded .nav-content {
-      grid-template-rows: 1fr;
-      transition: none;
-    }
-    .nav-pill {
-      pointer-events: none;
-    }
-    .nav-header,
-    .expanded .nav-body {
-      pointer-events: auto;
+    .nav-pill.expanded {
+      transition: border-radius 0.6s var(--ease);
     }
   }
 

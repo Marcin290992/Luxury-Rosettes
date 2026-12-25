@@ -8,6 +8,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { SplitText } from 'gsap/SplitText';
 import { ABOUT_HERO as O } from './settings';
 import { HOUSE } from './house-ease';
+import { transitionDone } from './lifecycle';
 
 gsap.registerPlugin(ScrollTrigger, SplitText);
 
@@ -52,16 +53,10 @@ export function initAboutHero(root: HTMLElement): () => void {
       });
     };
     let cancelled = false;
-    // After a click through, the page is finished before it slides in (the intro is put straight at its end): nothing moves in it once it has
-    // arrived. On a direct load the intro plays, once the fonts are there.
-    if ((window as unknown as { __lrSwapped?: boolean }).__lrSwapped) {
-      play();
-      intro?.progress(1);
-    } else {
-      document.fonts.ready.then(() => {
-        if (!cancelled) play();
-      });
-    }
+    // it starts when the fonts are there and the page transition is nearly over (the new page stands in place ~1 s into it): not under the slide-in
+    Promise.all([document.fonts?.ready ?? Promise.resolve(), transitionDone()]).then(() => {
+      if (!cancelled) play();
+    });
 
     // the photos drift up while the page scrolls: the bigger the photo, the farther
     const widths = slots.map((s) => s.offsetWidth || 1);

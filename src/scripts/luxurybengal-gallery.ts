@@ -1120,8 +1120,8 @@ export function initLuxuryBengalGallery(root: HTMLElement): () => void {
     window.setTimeout(() => (firstBatch = false), 5200);
   };
   const skipButton = root.querySelector<HTMLButtonElement>('.lg-skip');
-  // The pictures the grid forms from are loaded, decoded and put on the graphics card one by one ahead of time (in the empty breath after the
-  // spiral): left to the moment each sheet first shows, they dropped frames in the middle of the move.
+  // The pictures the grid forms from are loaded, decoded and put on the graphics card one by one ahead of time (before the spiral
+  // starts): left to the moment each sheet first shows, they dropped frames in the middle of the move.
   let warmed: Promise<void> | undefined;
   const warmPictures = () =>
     (warmed ??= (async () => {
@@ -1180,14 +1180,12 @@ export function initLuxuryBengalGallery(root: HTMLElement): () => void {
           spiral = s;
           // the last photo of the spiral is gone at about 6.5 s: the grid follows a moment after, when the screen has been empty for a breath
           // the intro starts only when the page transition has ended (it used to run under the page still sliding in)
-          void transitionDone().then(() => {
-            if (!alive) return;
+          // the pictures of the grid are made ready first too, while the screen is still empty (not for longer than 1.5 s on a slow line)
+          void Promise.all([transitionDone(), Promise.race([warmPictures(), new Promise((r) => setTimeout(r, 1500))])]).then(() => {
+            if (!alive || hurried) return;
             window.clearTimeout(safety);
             safety = window.setTimeout(enterGrid, 11000);
-            s.play(() => {
-              void warmPictures();
-              gridTimer = window.setTimeout(enterGrid, 900);
-            });
+            s.play(() => (gridTimer = window.setTimeout(enterGrid, 900)));
             try {
               sessionStorage.setItem(INTRO_SEEN, '1');
             } catch {

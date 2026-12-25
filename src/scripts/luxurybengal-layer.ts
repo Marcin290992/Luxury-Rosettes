@@ -21,6 +21,8 @@ export interface Layer {
   every(fn: Tick): () => void;
   /** Puts a texture on the graphics card now, so that the first frame that draws it does not have to. */
   upload(texture: THREE.Texture): void;
+  /** Builds the shaders of everything in the scene now, hidden things included, for the same reason. */
+  compile(): void;
   destroy(): void;
 }
 
@@ -98,6 +100,9 @@ function buildLayer(zIndex: number): Layer {
     },
     upload(texture) {
       renderer.initTexture(texture);
+    },
+    compile() {
+      renderer.compile(scene, camera);
     },
     every(fn) {
       ticks.add(fn);

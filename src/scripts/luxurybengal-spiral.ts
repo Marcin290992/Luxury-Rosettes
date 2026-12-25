@@ -57,6 +57,14 @@ export async function createSpiral(sources: string[]): Promise<Spiral> {
     return { group, sheet, shadow, phase: i * 2.399963 }; // the golden angle: neighbours never line up
   });
 
+  // everything the flight needs goes to the graphics card before it starts, a picture a frame: left to the moment each sheet first shows, the
+  // flight stuttered as the sheets came out
+  layer.compile();
+  for (const texture of new Set(textures)) {
+    layer.upload(texture);
+    await new Promise((r) => requestAnimationFrame(r));
+  }
+
   const clock = { t: 0 };
   let timeline: gsap.core.Timeline | undefined;
 

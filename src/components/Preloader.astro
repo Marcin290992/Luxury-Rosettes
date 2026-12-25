@@ -56,7 +56,10 @@ const photos = [...Array.from({ length: P.words.length - 1 }, (_, i) => frames[i
   import { PRELOADER as P } from '../scripts/settings';
 
   gsap.registerPlugin(CustomEase);
-  CustomEase.create('hop', '0.8, 0, 0.1, 1');
+  CustomEase.create('open', '0.7, 0, 0.3, 1');
+  // the window opens this much past the screen (as a share of the way to each edge): it crosses the edges while still moving, and the slowing down
+  // happens out of sight. Ending on the edges, the last few px crept for a third of a second and then seemed to snap shut.
+  const PAST = 0.12;
 
   mount(() => {
     const root = document.documentElement;
@@ -138,13 +141,15 @@ const photos = [...Array.from({ length: P.words.length - 1 }, (_, i) => frames[i
     // 3. the words leave upwards one after another and the frame starts opening before they are gone
     tl.addLabel('exit');
     tl.to(texts, { opacity: 0, y: -P.exit.rise, duration: P.exit.dur, stagger: P.exit.stagger, ease: 'power2.in' }, 'exit');
-    // the window opens onto the wallpaper (the photo does not scale: only more of it is shown)
-    tl.add(() => {
-      gsap.to(win, { t: 0, r: 0, b: 0, l: 0, duration: P.open, ease: 'hop', onUpdate: applyWindow });
-    }, `exit+=${P.exit.openAt}`);
-    // the hero starts its own opening while the preloader melts away over it
-    tl.add(handOver, `exit+=${P.exit.openAt + P.open}`);
-    tl.to(el, { opacity: 0, duration: P.fade, ease: 'power1.out', onComplete: finish }, `exit+=${P.exit.openAt + P.open}`);
+    // the window opens onto the wallpaper (the photo does not scale: only more of it is shown). It is part of this timeline (not a tween of its
+    // own), and its start is read when it begins, after placeWindow has put it on the small frame
+    const past = (side: keyof typeof win) => () => -PAST * win[side];
+    tl.to(win, { t: past('t'), r: past('r'), b: past('b'), l: past('l'), duration: P.open, ease: 'open', onUpdate: applyWindow }, `exit+=${P.exit.openAt}`);
+    // the hero starts its own opening while the preloader melts away over it: a breath after the window has opened, so that the work of starting
+    // it never falls into the last frames of the move
+    const opened = P.exit.openAt + P.open + 0.08;
+    tl.add(handOver, `exit+=${opened}`);
+    tl.to(el, { opacity: 0, duration: P.fade, ease: 'power1.out', onComplete: finish }, `exit+=${opened}`);
 
     const first = photos[0] as HTMLImageElement;
     const logo = el.querySelector<HTMLImageElement>('.pl-logo');

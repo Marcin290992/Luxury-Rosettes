@@ -46,18 +46,15 @@ import { breadcrumb } from '../data/seo';
     <svg class="kp-defs" width="0" height="0" aria-hidden="true" focusable="false">
       <defs>
         {kittens.map((_, i) => (
-          <>
-            <clipPath id={`kp-${i}`} clipPathUnits="objectBoundingBox"><path d={spots[i % spots.length]} /></clipPath>
-            <clipPath id={`kp-${i}-closed`} clipPathUnits="objectBoundingBox"><path d={spots[i % spots.length]} transform={`translate(0.5 0.5) scale(${K.startWidth / 100} ${K.startHeight / 100}) translate(-0.5 -0.5)`} /></clipPath>
-          </>
+          <clipPath id={`kp-${i}`} clipPathUnits="objectBoundingBox"><path d={spots[i % spots.length]} /></clipPath>
         ))}
       </defs>
     </svg>
-    <ul class="list">
+    <ul class="list" style={`--sx:${K.startWidth / 100};--sy:${K.startHeight / 100};--zoom:${K.mediaZoom}`}>
       {
         kittens.map((k, i) => (
           <li class="row" id={k.name.toLowerCase()}>
-            <div class="photo" data-clip={`kp-${i}`} style={`--clip:url(#kp-${i});--clip-closed:url(#kp-${i}-closed)`}><Photo src={k.photo!.src} width={k.photo!.width} height={k.photo!.height} alt={k.photo!.alt} widths={[600, 1000]} sizes="(min-width:1024px) 40vw, 90vw" /></div>
+            <div class="photo" style={`--clip:url(#kp-${i})`}><Photo src={k.photo!.src} width={k.photo!.width} height={k.photo!.height} alt={k.photo!.alt} widths={[600, 1000]} sizes="(min-width:1024px) 40vw, 90vw" /></div>
             <div class="text">
               <h2 data-line-reveal>{k.name}</h2>
               <p class="line" data-line-reveal>{k.line}</p>
@@ -143,11 +140,12 @@ import { breadcrumb } from '../data/seo';
   /* cut to a spot of the home page (the same shapes as "Your Bengal") */
   /* overflow: clip, because the photo is scaled up while closed and clip-path does not stop that from widening the page (a sideways scroll on a phone) */
   .photo { aspect-ratio: 1; clip-path: var(--clip); overflow: clip; }
-  .photo :global(img) { width: 100%; height: 100%; object-fit: cover; display: block; will-change: transform; }
-  /* closed (a small copy of the spot) until the script opens it as the photo comes up: no flash of the full photo */
+  .photo :global(img) { width: 100%; height: 100%; object-fit: cover; display: block; }
+  /* closed (a small copy of the spot) until the script opens it as the photo comes up: no flash of the full photo. The spot itself never
+     changes: the whole frame is scaled, and the picture inside is scaled back the other way, so it keeps its shape (see kitten-expand.ts) */
   @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
-    .photo { clip-path: var(--clip-closed); }
-    .photo :global(img) { transform: scale(1.35); }
+    .photo { transform: scale(var(--sx), var(--sy)); will-change: transform; }
+    .photo :global(img) { transform: scale(calc(var(--zoom) / var(--sx)), calc(var(--zoom) / var(--sy))); will-change: transform; }
   }
   h2 { font-family: var(--font-heading); font-weight: 400; font-size: clamp(1.8rem, 3vw, 2.6rem); margin: 0 0 0.4rem; }
   /* the text always stands the same distance from its photo: the next to the photo edge of its column (the gap is the grid's) */

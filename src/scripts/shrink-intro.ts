@@ -105,15 +105,7 @@ export function initShrinkIntro(root: HTMLElement, o = SHRINK_INTRO) {
       );
     });
 
-    // The line of text in the middle fades out while the tiles are on their way out (over the second half of the hold).
-    const aboutText = about.querySelector<HTMLElement>('.si-about-text');
-    if (aboutText) {
-      gsap.fromTo(
-        aboutText,
-        { opacity: 1 },
-        { opacity: 0, ease: 'none', immediateRender: false, scrollTrigger: { trigger: about, start: 'top top-=45%', end: 'top top-=100%', scrub: true } },
-      );
-    }
+    // The line of text in the middle stays: the screen is never empty.
     // (the next section is then opened over this one by accordion stripes, see CatSpreads)
 
     return () => {

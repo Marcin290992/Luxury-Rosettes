@@ -11,6 +11,8 @@
   const AT_TOP = 40; // px: scrolled less than this counts as the top of the page
   const TAP_MS = 0; // on a touch screen the transition used to wait for the chosen link to play its hover (440 ms): the start of every page change from the menu felt late on a phone. Now it starts at once, the link shown with its hover finished (.leaving)
 
+  const GLASS_MS = 200; // no touch screen: the glass turns solid (0.18 s, see .nav-pill.leaving in NavPill.astro) before the picture of the old page is taken
+
   mount(() => {
     const nav = document.getElementById('main-nav')!;
     const btn = nav.querySelector<HTMLElement>('#menu-btn')!;
@@ -163,7 +165,8 @@
       // a touch screen has no hover to have been seen: the chosen link plays it now (the letters slide up, the gold copy comes in), and the page
       // transition starts when it has finished. With a mouse the hover has been on the link already, so the transition starts at once.
       const plays = !window.matchMedia('(hover: hover)').matches && link.querySelector('.nav-char');
-      if (plays) go = window.setTimeout(() => navigate(href), TAP_MS);
+      const glassy = !window.matchMedia('(pointer: coarse)').matches; // a finger has a solid bar already
+      if (plays || glassy) go = window.setTimeout(() => navigate(href), glassy ? GLASS_MS : TAP_MS);
       else void navigate(href);
     };
     const onLinkClick = (e: MouseEvent) => {

@@ -1120,9 +1120,8 @@ export function initLuxuryBengalGallery(root: HTMLElement): () => void {
     });
     if (!sheetsOn) maskIn();
     else {
-      // (on a phone a little quicker: standing one above the other they were waited for too long before the grid formed)
-      const phone = window.innerWidth < 600;
-      createFlight(images.slice(0, 2), [null, null], PHOTO_RADIUS, { arrive: { duration: phone ? 1.5 : 1.9, delay: 0, stagger: phone ? 0.18 : 0.3 }, glide: 1 }).then(
+      // (quick to land: they were waited for too long before the grid formed, on a phone first, then on a laptop too)
+      createFlight(images.slice(0, 2), [null, null], PHOTO_RADIUS, { arrive: { duration: 1.5, delay: 0, stagger: 0.18 }, glide: 1 }).then(
         (arrival) => {
           if (!alive || hurried) {
             arrival.dispose();

@@ -13,6 +13,13 @@ import emblem from '../assets/logo/logo-emblem.svg';
         <a href="https://wa.me/447514951289" target="_blank" rel="noopener noreferrer">WhatsApp</a>
       </div>
     </div>
+    <!-- a phone, a tablet: the ways to reach us as one even list -->
+    <ul class="contacts">
+      <li><a href="tel:+447514951289"><span>Phone</span>+44 7514 951289</a></li>
+      <li><a href="https://wa.me/447514951289" target="_blank" rel="noopener noreferrer"><span>WhatsApp</span>Send a message</a></li>
+      <li><a href="mailto:luxuryrosettes@yahoo.com"><span>Email</span>luxuryrosettes@yahoo.com</a></li>
+      <li><a href="https://www.facebook.com/people/Luxuryrosettes-Bengal-cattery/100091469460702/" target="_blank" rel="noopener noreferrer"><span>Facebook</span>Luxuryrosettes</a></li>
+    </ul>
     <div class="bottom">
       <nav aria-label="Footer navigation">
         <a href="/about">About</a>
@@ -118,46 +125,93 @@ import emblem from '../assets/logo/logo-emblem.svg';
       text-align: center;
     }
   }
-  /* a phone or a tablet (a finger): no screen of empty dark between the links and the foot line; the address is smaller than the photo's
-     words above it; and every link is a target of at least 44 px */
-  @media (max-width: 700px), (pointer: coarse) {
-    .foot {
-      min-height: 0;
-    }
-    .foot-in {
-      gap: 3.5rem;
-      padding-bottom: 2rem;
-    }
-    .mail {
-      font-size: clamp(1.25rem, 5.2vw, 2.2rem);
-      display: inline-block;
-      padding: 0.5rem 0;
-    }
-    .social,
-    nav {
-      gap: 0 0.5rem;
-    }
-    .social a,
-    nav a,
-    nav button {
-      display: inline-flex;
-      align-items: center;
-      min-height: 44px;
-      padding: 0 0.75rem;
-      font-size: 0.85rem;
-    }
-    .social {
-      margin-top: 1.25rem;
-    }
-    .bottom {
-      margin-top: 0;
-      justify-content: center;
-      text-align: center;
-    }
-  }
   .copy {
     font-size: 0.75rem;
     opacity: 0.75;
     margin: 0;
+  }
+  .contacts {
+    display: none;
+  }
+
+  /* a phone or a tablet (a finger): a compact block of its own under the closing photo, everything on one axis: the emblem, the list of
+     contacts between hairlines, the pages, the foot line. Every link is a target of at least 44 px. */
+  @media (max-width: 700px), (pointer: coarse) {
+    .foot {
+      min-height: 0;
+    }
+    /* (the pages pull the footer up over the photo's foot; here it follows the photo, so no empty band has to be left for that) */
+    :global(.ending.ending) > .foot {
+      margin-top: 0;
+    }
+    .foot-in {
+      max-width: 30rem;
+      padding: 3.5rem 0 1.75rem;
+      justify-content: flex-start;
+    }
+    .mail,
+    .social {
+      display: none;
+    }
+    .emblem {
+      width: 4.75rem;
+      margin-bottom: 1.75rem;
+      opacity: 1;
+    }
+    .contacts {
+      display: block;
+      list-style: none;
+      margin: 0 0 1.5rem;
+      padding: 0;
+      border-top: 1px dashed rgba(239, 233, 220, 0.25);
+    }
+    .contacts li {
+      border-bottom: 1px dashed rgba(239, 233, 220, 0.25);
+    }
+    .contacts a {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      min-height: 3.5rem;
+      color: var(--cream);
+      text-decoration: none;
+      font-size: 0.9rem;
+      text-align: right;
+      overflow-wrap: anywhere;
+    }
+    .contacts span {
+      font-size: 0.68rem;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--gold);
+      text-align: left;
+    }
+    .bottom {
+      display: block;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      text-align: center;
+    }
+    nav {
+      justify-content: space-between;
+      gap: 0;
+      margin-bottom: 1rem;
+    }
+    nav a,
+    nav button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      min-width: 44px;
+      font-family: var(--font-heading);
+      font-size: 1.25rem;
+    }
+    .copy {
+      font-size: 0.68rem;
+      opacity: 0.55;
+    }
   }
 </style>

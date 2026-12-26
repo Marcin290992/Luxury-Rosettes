@@ -70,7 +70,7 @@ const { head, noteTitle, note, items } = Astro.props;
           {
             items.map((it, i) => (
               <div class="wk-media" data-wk-media data-index={i}>
-                <Photo src={it.image} decorative widths={[700, 1200]} sizes="(min-width: 768px) 34vw, 1px" loading="eager" decoding="async" />
+                <Photo src={it.image} decorative widths={[700, 1200]} sizes="(min-width: 768px) 34vw, 1px" loading="lazy" decoding="async" />
               </div>
             ))
           }
@@ -87,6 +87,7 @@ const { head, noteTitle, note, items } = Astro.props;
   import { mount } from '../scripts/lifecycle';
   import { WORD_HIDDEN } from '../scripts/settings';
   import { getLenis } from '../scripts/lenis';
+  import { scrollBox } from '../scripts/scroller';
 
   gsap.registerPlugin(ScrollTrigger, SplitText);
 
@@ -105,6 +106,7 @@ const { head, noteTitle, note, items } = Astro.props;
       const n = items.length;
       if (n < 2) return;
       root.dataset.live = '';
+      media.forEach((m) => (m.querySelector('img')!.loading = 'eager')); // ready before their step comes
 
       // the heading's words rise out of their windows
       const title = SplitText.create(root.querySelector('.wk-title')!, { type: 'words', mask: 'words' });
@@ -179,7 +181,28 @@ const { head, noteTitle, note, items } = Astro.props;
       };
     });
 
-    return () => mm.revert();
+    // a phone (sticky cards): the photos are fetched and decoded well before the section, not as each card slides in (a dropped frame each time)
+    let near: IntersectionObserver | undefined;
+    const section = document.querySelector<HTMLElement>('[data-week-by-week]');
+    if (section && matchMedia('(max-width: 767px)').matches) {
+      near = new IntersectionObserver(
+        ([entry]) => {
+          if (!entry.isIntersecting) return;
+          near?.disconnect();
+          section.querySelectorAll<HTMLImageElement>('.wk-item-photo img').forEach((img) => {
+            img.loading = 'eager';
+            img.decode().catch(() => {});
+          });
+        },
+        { root: scrollBox(), rootMargin: '250% 0px' },
+      );
+      near.observe(section);
+    }
+
+    return () => {
+      near?.disconnect();
+      mm.revert();
+    };
   }, '[data-week-by-week]');
 </script>
 
@@ -322,6 +345,7 @@ const { head, noteTitle, note, items } = Astro.props;
       padding: 0 1rem 0.75rem;
       overflow: hidden;
       box-shadow: 0 -0.5rem 1.5rem rgba(26, 20, 10, 0.09);
+      will-change: transform; /* each card is painted once, its shadow with it, and then only moved */
     }
     .wk-item:nth-child(2) { --i: 1; }
     .wk-item:nth-child(3) { --i: 2; }

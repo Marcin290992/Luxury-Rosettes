@@ -218,7 +218,6 @@ const jsonLd = [business, ...schema];
     const start = document.startViewTransition.bind(document);
     document.startViewTransition = ((callback?: () => void | Promise<void>) => {
       const logoTransition = document.documentElement.classList.contains('logo-transition');
-      let bend: SVGSVGElement | undefined;
       // A Mac (Safari and Chrome alike) loses the blur in the picture of the old page: the page showed through the open menu, sharp. There the
       // menu gets layers of its own, and the glass one blurs what is under it, live (see ::view-transition-group(nav-glass) below). Three names,
       // not one for the whole menu: an element with such a name stops its CHILDREN from seeing the page behind them, so a name on the menu took
@@ -230,26 +229,12 @@ const jsonLd = [business, ...schema];
           const el = menu?.querySelector<HTMLElement>(`.nav-${part}`);
           if (el) el.style.viewTransitionName = `nav-${part}`;
         }
-        // Chrome's glass also bends what is behind it (glass-surface.ts), which moves it: without the same bend the page under the menu jumped
-        // as the transition began. The layer gets a copy of the filter, outside <body>, because the menu's own one leaves with the old page.
-        const filter = menu?.querySelector('.nav-glass.glass-refract > svg');
-        if (filter) {
-          const copy = filter.cloneNode(true) as SVGSVGElement;
-          copy.querySelector('filter')!.id = 'vt-glass-filter';
-          const style = document.createElementNS('http://www.w3.org/2000/svg', 'style');
-          style.textContent = '::view-transition-group(nav-glass) { backdrop-filter: blur(10px) url(#vt-glass-filter) saturate(140%); }';
-          copy.append(style);
-          document.documentElement.append(copy);
-          bend = copy;
-        }
       }
       const transition = start(async () => {
         await callback?.();
         if (logoTransition) document.documentElement.classList.add('logo-transition');
         settleLayout();
       });
-      const unbend = () => bend?.remove();
-      void transition.finished.then(unbend, unbend);
       if (logoTransition) {
         void transition.finished.then(
           () => document.documentElement.classList.remove('logo-transition'),

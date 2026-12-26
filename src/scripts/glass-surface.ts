@@ -1,7 +1,7 @@
 // Liquid glass for any element with a `backdrop-filter`, without a framework (a port of the React GlassSurface, SVG renderer only).
 // An SVG filter is the element's backdrop-filter: feDisplacementMap shifts the pixels behind it along its border, once per colour channel,
 // so the edge splits into colours; the amounts come from a displacement map drawn here for the element's size.
-// Only Chromium accepts an SVG filter as a backdrop-filter; elsewhere this does nothing and the element keeps its plain CSS blur.
+// Only Chromium accepts an SVG filter as a backdrop-filter (and on a Mac it is left out); elsewhere this does nothing and the element keeps its plain CSS blur.
 // Usage: give the element a class with the plain look, call glassSurface(el) and style .glass-refract (see NavPill.astro):
 //   .glass-refract { backdrop-filter: blur(8px) var(--glass-filter) saturate(140%); }
 
@@ -36,7 +36,9 @@ let counter = 0;
 
 export function supportsRefraction() {
   const chromium = /Chrome|Chromium|Edg\//.test(navigator.userAgent); // Safari and Firefox have no "Chrome" in theirs
-  return chromium && !matchMedia('(pointer: coarse)').matches && CSS.supports('backdrop-filter', 'blur(1px)');
+  // not on a Mac: the transition's own glass cannot bend like this there (the page under the open menu jumped, or the filter left glitches)
+  const mac = /Mac/.test(navigator.platform);
+  return chromium && !mac && !matchMedia('(pointer: coarse)').matches && CSS.supports('backdrop-filter', 'blur(1px)');
 }
 
 // The displacement map for an element of w x h whose glass shape is the top `shapeH` px of it (a rounded rectangle of radius r).

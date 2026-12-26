@@ -4,7 +4,7 @@ import { bigShapes, smallShapes } from './shapes';
 import { splitWords, wordDelays } from './text';
 import { readEye, originOf } from './eye';
 import {
-  PX_PER_SEC, ZOOM, WASH, WASH_END, INTRO, DIVE_SPEED, DIVE_END, FIRST_STEP, STEP_GAP, HOLD_END,
+  PX_PER_SEC, ZOOM, WASH, WASH_END, INTRO, DIVE_SPEED, DIVE_END, FIRST_STEP, STEP_GAP, HOLD_END, SHEET,
   STAGE_DESKTOP as S, STEP_DESKTOP as STEP, BOXES_DESKTOP, MEDIA, CLIP, WORD_HIDDEN, RISE, ZOOM_IN, LAYER_ZOOM_IN,
   LEAVE, SHAPE_EASE, INSTANT, EYE_FALLBACK, DIVE_PACE, STEP_PACE,
 } from '../settings';
@@ -127,8 +127,9 @@ function build(stage: HTMLElement, story: HTMLElement) {
   while (next && /^(SCRIPT|STYLE|LINK)$/.test(next.tagName)) next = next.nextElementSibling as HTMLElement | null;
   if (next) gsap.set(next, { marginTop: S.nextOverlap });
 
-  // pin length = the sequence + one screen of scrolling during which the next section covers the stage
-  const total = HOLD_END + window.innerHeight / PX_PER_SEC;
+  // pin length = the sequence + a pause on the finished step + one screen of scrolling during which the next section covers the stage
+  const coverAt = HOLD_END + (window.innerHeight * SHEET.storyPause) / PX_PER_SEC;
+  const total = coverAt + window.innerHeight / PX_PER_SEC;
 
   const tl = gsap.timeline({ defaults: { immediateRender: false }, paused: true });
 
@@ -245,7 +246,7 @@ function build(stage: HTMLElement, story: HTMLElement) {
   ];
   // each move plays calmly while the page is anywhere from the end of the move before it to the start of the next one (after the last: until the
   // next section starts to cover the stage)
-  moves.forEach((m, i) => (m.calm = [i ? moves[i - 1].to : 0, moves[i + 1]?.from ?? HOLD_END]));
+  moves.forEach((m, i) => (m.calm = [i ? moves[i - 1].to : 0, moves[i + 1]?.from ?? coverAt]));
   const paced = pacedScroll(
     tl,
     {
@@ -265,6 +266,9 @@ function build(stage: HTMLElement, story: HTMLElement) {
       .timeline({ scrollTrigger: { trigger: next, start: 'top bottom', end: 'top top', scrub: true, invalidateOnRefresh: true, refreshPriority: 1 } })
       .fromTo(story, { y: 0 }, { y: -window.innerHeight * S.coverParallax.story, ease: 'none' }, 0)
       .fromTo('.stage-dim', { opacity: 0 }, { opacity: S.coverParallax.dim, ease: 'none' }, 0);
+    // the arriving photo throws a soft shade on what it covers (off screen once it has arrived)
+    const sheet = next.querySelector<HTMLElement>('.se-stage');
+    if (sheet) gsap.set(sheet, { boxShadow: SHEET.shadow });
   }
 
   return () => {

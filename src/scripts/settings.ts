@@ -71,6 +71,12 @@ export const STEP_GAP = 1.6 + STEP_REST; // distance between step transitions: t
 export const STEP_DUR = 1.6;
 export const HOLD_END = FIRST_STEP + STEP_GAP + STEP_DUR + STEP_REST; // step 03 stays until here; the last screen of the pin is the next section covering it
 
+// ---- a section that comes over the one before it (laptops): sharp corners, only a shade ------------------------------------------------------------------
+export const SHEET = {
+  shadow: '0 -24px 60px rgba(0, 0, 0, 0.28)', // the soft shade it throws on what it covers
+  storyPause: 0.45, // screens of scrolling the finished step 03 stands still before the expanding photo starts to come over it
+};
+
 // ---- the dive into the eye: its tempo (stage/pace.ts) ------------------------------------------------------------------------
 // The dive follows the scroll, but never faster than this: scrolled slowly it follows the page exactly, scrolled hard it plays at this calm tempo.
 // To try another tempo without a rebuild: open the home page with ?divesecs=3 (kept for the session; ?divesecs= brings the default back).

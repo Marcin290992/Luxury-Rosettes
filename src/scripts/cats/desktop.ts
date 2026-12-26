@@ -1,6 +1,6 @@
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { CATS, CLIP, MEDIA, RISE, ZOOM_IN } from '../settings';
+import { CATS, CLIP, MEDIA, RISE, SHEET, ZOOM_IN } from '../settings';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -60,7 +60,9 @@ export function initDesktop() {
           defaults: { immediateRender: false },
           scrollTrigger: scrubbed(at(), () => pin.start + arrival()),
         });
-        arrive.fromTo(sheet, { yPercent: 100 }, { yPercent: 0, ease: ARRIVE_EASE }, 0);
+        // (sine: its fastest moment is gentler than the photo's behind it had when both used one curve)
+        arrive.fromTo(sheet, { yPercent: 100 }, { yPercent: 0, ease: 'sine.inOut' }, 0);
+        gsap.set(sheet, { boxShadow: SHEET.shadow }); // a soft shade on the photo while it arrives
         if (stage && dim) {
           arrive
             .fromTo(stage, { y: 0 }, { y: () => -window.innerHeight * CATS.arrivalExit.stage, ease: ARRIVE_EASE }, 0)

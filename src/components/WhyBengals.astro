@@ -480,8 +480,14 @@ const scenes = [
     margin-top: -50vh;
     margin-top: -50lvh;
     /* the part pulled up lies over the pinned stage, which is dark there (the stripes are closed): it lets the heading on the stage show through */
-    background: linear-gradient(to bottom, transparent 50vh, var(--ink-warm) 50vh);
-    background: linear-gradient(to bottom, transparent 50lvh, var(--ink-warm) 50lvh);
+    background: linear-gradient(to bottom, transparent calc(50vh - 2px), var(--ink-warm) calc(50vh - 2px));
+    background: linear-gradient(to bottom, transparent calc(50lvh - 2px), var(--ink-warm) calc(50lvh - 2px));
+  }
+  /* laptops: the last scene stands finished on the dark page for a moment before the light section comes over it (see Process) */
+  @media (min-width: 1024px) {
+    .why[data-live] .why-more {
+      padding-bottom: calc(var(--space) + 30svh);
+    }
   }
   /* the heading sits on the pinned stage, over the stripes (the script moves it here), at the left, in the middle of the screen */
   .why[data-live] .why-stage > .why-copy {

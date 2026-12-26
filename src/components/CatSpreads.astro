@@ -76,6 +76,7 @@ const shapes = [...bigShapes, ...smallShapes];
   import gsap from 'gsap';
   import { ScrollTrigger } from 'gsap/ScrollTrigger';
   import { mount } from '../scripts/lifecycle';
+  import { getLenis } from '../scripts/lenis';
   import { drawStripes } from '../scripts/stripes';
   import { scrollBox } from '../scripts/scroller';
 
@@ -192,9 +193,9 @@ const shapes = [...bigShapes, ...smallShapes];
 
   // ---- a phone, a tablet: one swipe, one cat ------------------------------------------------------------------------------------------------
   // The section is one screen that sticks, with a screen of room under it. When the scroll reaches it, the scroll box is stopped in the middle
-  // of that room and each swipe plays one change: the next cat's accordion (in time, not with the finger), or back. What is left of a fling
-  // moves only the room (the screen is stuck, nothing is seen to move) and is put back. Past the last cat (or before the first) the box is let
-  // go and glides on by itself. So a fling cannot run through the cats.
+  // of that room and each swipe makes one change: the next cat's accordion, or back. What is left of a fling moves only the room (the screen
+  // is stuck, nothing is seen to move) and is put back. So a fling cannot run through the cats. Past the last cat the page scrolls on under
+  // the finger; before the first the box is let go and glides back by itself.
   function stage(root: HTMLElement, box: HTMLElement) {
     const spreads = Array.from(root.querySelectorAll<HTMLElement>('[data-cat]'));
     root.dataset.stage = '';
@@ -207,6 +208,13 @@ const shapes = [...bigShapes, ...smallShapes];
       top = Math.round(root.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop);
     };
     measure();
+    // the intro above takes its full height only once its own script and styles are in: a measure taken before that put the section at the
+    // top of the page, and the reader was thrown onto the cats. So it is measured again whenever the intro changes its height.
+    const above = new ResizeObserver(() => {
+      measure();
+      if (locked) putAt(pin());
+    });
+    if (root.previousElementSibling) above.observe(root.previousElementSibling);
     const cats = spreads.map((spread) => {
       const draw = stripes(spread, height);
       const content = arrival(spread, '0px');
@@ -270,43 +278,47 @@ const shapes = [...bigShapes, ...smallShapes];
     };
     let refreshing = false; // a measure scrolls the box to the top and back: not the reader
 
+    // On a phone the box is scrolled by Lenis (scripts/lenis.ts), not by the browser. While the screen is held it is told to leave the finger
+    // alone (data-held), and it is put where the box is held, which also ends a glide it had running.
+    const putAt = (y: number) => {
+      getLenis()?.scrollTo(y, { immediate: true, force: true });
+      box.scrollTop = y;
+    };
     const lock = () => {
       locked = true;
+      box.dataset.held = '';
       box.style.overflowY = 'hidden';
       box.style.touchAction = 'none';
-      box.scrollTop = pin();
+      putAt(pin());
     };
     const unlock = () => {
       locked = false;
+      delete box.dataset.held;
       box.style.overflowY = '';
       box.style.touchAction = '';
     };
+    // Back before the first cat the box is let go and glides on by itself, a tween of our own.
     // (first to that edge of the room, which looks the same, so the glide moves the screen from its first frame)
     // (a finger still on the screen would stop the glide: it begins when the finger lifts)
     let down = false;
-    let pending: 1 | -1 | null = null;
-    const leave = (dir: 1 | -1) => {
+    let paging = false; // the finger is scrolling the page on (from the last cat): it is not caught again until the finger lifts
+    let pending = false;
+    const run = (to: number, duration: number, ease: string) => {
+      const from = { y: box.scrollTop };
+      glide = gsap.to(from, { y: to, duration, ease, onUpdate: () => (box.scrollTop = from.y), onComplete: () => (glide = null) });
+    };
+    const leave = () => {
       if (down) {
-        pending = dir;
+        pending = true;
         return;
       }
       // (the box stays held a moment more: what is left of the finger's momentum would carry the glide off)
       window.clearTimeout(wait);
-      wait = window.setTimeout(() => go(dir), 120);
-    };
-    const go = (dir: 1 | -1) => {
-      unlock();
-      const edge = dir > 0 ? top + height() : top;
-      box.scrollTop = edge;
-      // the glide is a tween of our own: the box's smooth scrolling started from where the box had been held, and was taken for the reader's
-      const at = { y: edge };
-      glide = gsap.to(at, {
-        y: dir > 0 ? edge + height() : edge - height() * 0.6,
-        duration: 0.9,
-        ease: 'power2.out', // it sets off at once and brakes
-        onUpdate: () => (box.scrollTop = at.y),
-        onComplete: () => (glide = null),
-      });
+      wait = window.setTimeout(() => {
+        unlock();
+        box.scrollTop = top;
+        run(top - height() * 0.6, 0.9, 'power2.out'); // it sets off at once and brakes
+      }, 120);
     };
     let glide: gsap.core.Tween | null = null;
     const stopGlide = () => {
@@ -314,15 +326,10 @@ const shapes = [...bigShapes, ...smallShapes];
       glide?.kill();
       glide = null;
     };
-    // go to step n; past the last cat, or back before the first, the page is let go
+    // go to step n; back before the first cat the page is let go
     const settle = (n: number) => {
-      if (n > last) {
-        follow((at = last));
-        leave(1);
-        return;
-      }
-      at = Math.max(-1, n);
-      follow(at, at < 0 ? () => leave(-1) : undefined);
+      at = Math.min(last, Math.max(-1, n));
+      follow(at, at < 0 ? leave : undefined);
     };
 
     const onScroll = () => {
@@ -330,9 +337,9 @@ const shapes = [...bigShapes, ...smallShapes];
       const y = box.scrollTop;
       const before = lastY;
       lastY = y;
-      if (glide) return;
+      if (glide || paging || top <= 0) return; // (top <= 0: not laid out yet)
       if (locked) {
-        if (Math.abs(y - pin()) > 1) box.scrollTop = pin();
+        if (Math.abs(y - pin()) > 1) putAt(pin());
         return;
       }
       const fromAbove = before < top - 1 && y >= top;
@@ -344,17 +351,19 @@ const shapes = [...bigShapes, ...smallShapes];
       if (at < 0) settle(0); // the first cat opens by itself as the screen is taken
     };
     // the page opened at the section or below it (a reload, going back): the cats are there
-    if (lastY >= top) {
+    if (lastY > 1 && top > 0 && lastY >= top) {
       showAll();
       if (lastY <= top + height()) lock();
     }
-    // the finger: it carries the accordion; lifted after a tenth of the screen, or with a quick flick, it takes one step, else it goes back
-    let drag: { y: number; ly: number; t: number; p0: number; moved: boolean } | null = null;
+    // the finger: it carries the accordion; lifted after a tenth of the screen, or with a quick flick, it takes one step, else it goes back.
+    // From the last cat a finger going up is handed back to the page (Lenis), which scrolls on with it as everywhere else.
+    type Drag = { y: number; ly: number; t: number; p0: number; at: number; moved: boolean };
+    let drag: Drag | null = null;
     const onStart = (e: TouchEvent) => {
       stopGlide(); // the finger takes over
       down = true;
       const y = e.touches[0].clientY;
-      drag = locked && e.touches.length === 1 ? { y, ly: y, t: performance.now(), p0: pos, moved: false } : null;
+      drag = locked && e.touches.length === 1 ? { y, ly: y, t: performance.now(), p0: pos, at, moved: false } : null;
     };
     const onMove = (e: TouchEvent) => {
       if (!locked) return;
@@ -364,16 +373,23 @@ const shapes = [...bigShapes, ...smallShapes];
       const moved = drag.y - drag.ly;
       if (Math.abs(moved) < 4 && !drag.moved) return;
       drag.moved = true;
+      if (drag.at === last && moved > 0) {
+        drag = null;
+        paging = true;
+        unlock();
+        putAt(top + height()); // (the far edge of the room looks the same as where it was held)
+        return;
+      }
       let q = drag.p0 + moved / (height() * 0.9);
       if (q > last) q = last; // past the last cat there is nothing to open
       follow(Math.max(-1, q));
     };
     const onEnd = () => {
       down = false;
-      if (pending !== null) {
-        const dir = pending;
-        pending = null;
-        leave(dir);
+      paging = false;
+      if (pending) {
+        pending = false;
+        leave();
       }
       if (!drag) return;
       const { y, ly, t, moved } = drag;
@@ -388,7 +404,7 @@ const shapes = [...bigShapes, ...smallShapes];
     const onRefreshInit = () => (refreshing = true);
     const onRefresh = () => {
       measure();
-      if (locked) box.scrollTop = pin();
+      if (locked) putAt(pin());
       lastY = box.scrollTop;
       refreshing = false;
     };
@@ -403,6 +419,7 @@ const shapes = [...bigShapes, ...smallShapes];
       stopGlide();
       stop();
       unlock();
+      above.disconnect();
       box.removeEventListener('scroll', onScroll);
       box.removeEventListener('touchstart', onStart);
       box.removeEventListener('touchmove', onMove);
@@ -797,29 +814,38 @@ const shapes = [...bigShapes, ...smallShapes];
     font-size: 0.85rem;
     line-height: 1.6;
   }
-  /* a tablet upright: the spots beside the portrait, which takes what the words leave */
+  /* (no spots here: on one screen they crowded the cat) */
+  .cats[data-stage] .cat-spots {
+    display: none;
+  }
+  /* a tablet upright: the portrait takes what the words leave */
   @media (min-width: 600px) and (orientation: portrait) {
     .cats[data-stage] .cat {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas: 'portrait' 'words';
       grid-template-rows: minmax(0, 1fr) auto;
     }
     .cats[data-stage] .cat-portrait {
       aspect-ratio: auto;
       min-height: 0;
       height: 100%;
-    }
-    .cats[data-stage] .cat-spots {
-      min-height: 0;
-      justify-content: space-around;
-      padding: 0;
-    }
-    .cats[data-stage] .cat-spot {
-      width: min(68%, 18svh);
-    }
-    .cats[data-stage] .cat-spot + .cat-spot {
-      width: min(76%, 21svh);
+      margin: 0;
+      border-radius: var(--radius);
     }
   }
-  /* a phone: the portrait takes what the words leave, the spots lie over its foot; the first paragraph only */
+  /* a tablet held sideways: words and portrait side by side */
+  @media (min-width: 900px) and (orientation: landscape) {
+    .cats[data-stage] .cat {
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-areas: 'words portrait';
+      column-gap: 5vw;
+    }
+    .cats[data-stage] .cat.flip {
+      grid-template-columns: auto minmax(0, 1fr);
+      grid-template-areas: 'portrait words';
+    }
+  }
+  /* a phone: the portrait takes what the words leave; the first paragraph only */
   @media (max-width: 599px) {
     .cats[data-stage] .cat {
       grid-template-columns: minmax(0, 1fr);
@@ -830,21 +856,6 @@ const shapes = [...bigShapes, ...smallShapes];
       aspect-ratio: auto;
       min-height: 0;
       height: 100%;
-    }
-    .cats[data-stage] .cat-spots {
-      grid-area: portrait;
-      align-self: end;
-      justify-self: end;
-      z-index: 1;
-      display: flex;
-      gap: 0.75rem;
-      padding: 0 0.9rem 0.9rem 0;
-      width: 56%;
-      justify-content: flex-end;
-    }
-    .cats[data-stage] .cat-spot,
-    .cats[data-stage] .cat-spot + .cat-spot {
-      width: 45%;
     }
     .cats[data-stage] h2 {
       font-size: clamp(2.8rem, 7.5svh, 4rem);

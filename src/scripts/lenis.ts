@@ -42,6 +42,8 @@ export function initLenis() {
     ...(native ? { syncTouch: false } : {}),
     ...(box ? { wrapper: box, content: box } : {}),
     smoothWheel: true,
+    // a scene that holds the screen and takes the finger itself (the cats of Our Cats) marks the box: the finger is then not ours
+    virtualScroll: () => !box || box.dataset.held === undefined,
     autoRaf: false,
     stopInertiaOnNavigate: true,
   });
@@ -84,7 +86,7 @@ export function initLenis() {
     const first = trail[0];
     trail = [];
     // (a page that is held still - a menu or a window is open - does not coast: the scrollTo below is forced and would move it anyway)
-    if (!l || l.isStopped || native || !SMOOTH_TOUCH_COAST_MAX || !last || !first) return;
+    if (!l || l.isStopped || native || box?.dataset.held !== undefined || !SMOOTH_TOUCH_COAST_MAX || !last || !first) return;
     const dt = last[0] - first[0];
     // the finger had already stopped (or there is too little to measure): no coasting
     const v = dt > 8 && performance.now() - last[0] < 80 ? (first[1] - last[1]) / dt : 0; // px/ms, positive = the page goes down

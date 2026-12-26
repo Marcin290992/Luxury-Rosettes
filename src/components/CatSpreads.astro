@@ -2,7 +2,8 @@
 // The three breeding cats of the Our Cats page, one spread each: a large portrait, two small photos cut to spots of a Bengal's coat, and the
 // words beside them (the layout drawn in FigCraft). A laptop: words, spots, portrait, the sides changing from cat to cat. A tablet held
 // upright: the spots and the portrait (to the edge of the screen) above, the words below. A phone: portrait, spots, words.
-// Each spread is opened by the accordion stripes over what is on the screen before it: the first over the held screen of the intro above
+// On a phone or a tablet the three are one screen that holds the page: one swipe, one cat (see the script), and each fits the screen whole.
+// On a laptop each spread is opened by the accordion stripes over what is on the screen before it: the first over the held screen of the intro above
 // (see ShrinkIntro.astro), every next one over the cat before it, which is held still meanwhile. The grounds go dark, light, dark.
 // The stripes bring only the ground: once it is whole, the portrait, the name, the words and the spots arrive one after another.
 import Photo from './Photo.astro';
@@ -32,6 +33,7 @@ const shapes = [...bigShapes, ...smallShapes];
       {cats.flatMap((_, i) => [0, 1].map((j) => <clipPath id={`cat-spot-${i}-${j}`} clipPathUnits="objectBoundingBox"><path d={shapes[(i * 2 + j) % shapes.length]} /></clipPath>))}
     </defs>
   </svg>
+  <div class="cats-screen">
   {
     cats.map((cat, i) => (
       <div class="cat-wrap" data-cat-wrap>
@@ -67,6 +69,7 @@ const shapes = [...bigShapes, ...smallShapes];
       </div>
     ))
   }
+  </div>
 </div>
 
 <script>
@@ -83,7 +86,7 @@ const shapes = [...bigShapes, ...smallShapes];
   // What stands on a spread arrives by itself, in time and not with the scroll, so it looks the same however fast the page is scrolled and never
   // stops half way. An element arrives once the ground is whole AND it is on the screen (on a phone the words are further down than the
   // portrait). Those that are ready together follow one another by their `at` (seconds). Only transforms and opacity move.
-  function arrival(spread: HTMLElement) {
+  function arrival(spread: HTMLElement, rootMargin = '0px 0px -5% 0px') {
     type Item = { el: Element; at: number; hide: () => void; show: (delay: number) => void; moved: Element[] };
     const items: Item[] = [];
     const add = (el: Element | null, at: number, moved: Element[], from: gsap.TweenVars[], to: gsap.TweenVars[]) => {
@@ -134,7 +137,7 @@ const shapes = [...bigShapes, ...smallShapes];
         entries.forEach((e) => (e.isIntersecting ? inView.add(e.target) : inView.delete(e.target)));
         flush();
       },
-      { rootMargin: '0px 0px -5% 0px' },
+      { rootMargin },
     );
     const hide = () => {
       items.forEach((item) => {
@@ -166,6 +169,254 @@ const shapes = [...bigShapes, ...smallShapes];
     };
   }
 
+  const STRIPES = 5;
+  // Clips a spread to the accordion at progress p (0..1) on a screen `height` px tall.
+  function stripes(spread: HTMLElement, height: () => number) {
+    const bands = Array.from({ length: STRIPES }, () => document.createElement('div')); // only hold the numbers drawStripes writes
+    return (p: number) => {
+      if (p >= 1) {
+        spread.style.clipPath = 'none';
+        return;
+      }
+      drawStripes(bands, p);
+      const band = height() / STRIPES;
+      const points = bands.map((el, i) => {
+        const full = parseFloat(el.style.transform.slice('scaleY('.length)) || 0;
+        const bottom = (i + 1) * band;
+        const top = bottom - full * (band + (full ? 1 : 0)); // the 1px closes the hairline between two full stripes
+        return `0px ${top.toFixed(1)}px, 100% ${top.toFixed(1)}px, 100% ${bottom.toFixed(1)}px, 0px ${bottom.toFixed(1)}px`;
+      });
+      spread.style.clipPath = `polygon(${points.join(', ')})`;
+    };
+  }
+
+  // ---- a phone, a tablet: one swipe, one cat ------------------------------------------------------------------------------------------------
+  // The section is one screen that sticks, with a screen of room under it. When the scroll reaches it, the scroll box is stopped in the middle
+  // of that room and each swipe plays one change: the next cat's accordion (in time, not with the finger), or back. What is left of a fling
+  // moves only the room (the screen is stuck, nothing is seen to move) and is put back. Past the last cat (or before the first) the box is let
+  // go and glides on by itself. So a fling cannot run through the cats.
+  function stage(root: HTMLElement, box: HTMLElement) {
+    const spreads = Array.from(root.querySelectorAll<HTMLElement>('[data-cat]'));
+    root.dataset.stage = '';
+    const height = () => box.clientHeight;
+    let top = 0; // where the section reaches the top of the screen; it stays stuck there for `height()` more (the room)
+    const pin = () => top + height() / 2; // where the box is held: room on both sides for what is left of a fling
+    const measure = () => {
+      root.style.setProperty('--vh', `${height()}px`);
+      root.previousElementSibling?.setAttribute('style', `${root.previousElementSibling.getAttribute('style')?.replace(/--vh:[^;]*;?/, '') ?? ''}--vh:${height()}px;`);
+      top = Math.round(root.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop);
+    };
+    measure();
+    const cats = spreads.map((spread) => {
+      const draw = stripes(spread, height);
+      const content = arrival(spread, '0px');
+      let p = -1;
+      const show = (next: number) => {
+        if (next === p) return;
+        p = next;
+        draw(p);
+        if (p >= GROUND_DONE) content.go();
+        else if (p === 0) content.reset();
+      };
+      show(0);
+      return { show, destroy: content.destroy };
+    });
+
+    // One number drives it all, as in the opening of Prime Triskelion (introStage.ts): -1 is nothing yet, 0, 1, 2 the cats; between two
+    // whole numbers the next cat's accordion stands that far open. `pos` follows `goal` smoothly, frame by frame: the goal is the finger
+    // while it drags and a whole number once it lifts, so the stage always comes to rest on a step, and a new gesture simply takes over.
+    const last = cats.length - 1;
+    const FOLLOW = 0.09; // the share of the way to the goal covered in a 60th of a second
+    let pos = -1;
+    let goal = -1;
+    let at = -1; // the step the stage is at, or going to
+    let locked = false;
+    let lastY = box.scrollTop;
+    let raf = 0;
+    let then = 0;
+    let arrived: (() => void) | undefined;
+    const render = () => cats.forEach((c, i) => c.show(Math.min(1, Math.max(0, pos - i + 1))));
+    const stop = () => {
+      cancelAnimationFrame(raf);
+      raf = 0;
+    };
+    const frame = (now: number) => {
+      const dt = Math.min(0.05, (now - then) / 1000);
+      then = now;
+      pos += (goal - pos) * (1 - Math.pow(1 - FOLLOW, dt * 60));
+      if (Math.abs(goal - pos) < 0.004) pos = goal;
+      render();
+      if (pos !== goal) {
+        raf = requestAnimationFrame(frame);
+        return;
+      }
+      raf = 0;
+      const done = arrived;
+      arrived = undefined;
+      done?.();
+    };
+    const follow = (to: number, done?: () => void) => {
+      goal = to;
+      arrived = done;
+      if (!raf) {
+        then = performance.now();
+        raf = requestAnimationFrame(frame);
+      }
+    };
+    const showAll = () => {
+      stop();
+      pos = goal = at = last;
+      render();
+    };
+    let refreshing = false; // a measure scrolls the box to the top and back: not the reader
+
+    const lock = () => {
+      locked = true;
+      box.style.overflowY = 'hidden';
+      box.style.touchAction = 'none';
+      box.scrollTop = pin();
+    };
+    const unlock = () => {
+      locked = false;
+      box.style.overflowY = '';
+      box.style.touchAction = '';
+    };
+    // (first to that edge of the room, which looks the same, so the glide moves the screen from its first frame)
+    // (a finger still on the screen would stop the glide: it begins when the finger lifts)
+    let down = false;
+    let pending: 1 | -1 | null = null;
+    const leave = (dir: 1 | -1) => {
+      if (down) {
+        pending = dir;
+        return;
+      }
+      // (the box stays held a moment more: what is left of the finger's momentum would carry the glide off)
+      window.clearTimeout(wait);
+      wait = window.setTimeout(() => go(dir), 120);
+    };
+    const go = (dir: 1 | -1) => {
+      unlock();
+      const edge = dir > 0 ? top + height() : top;
+      box.scrollTop = edge;
+      // the glide is a tween of our own: the box's smooth scrolling started from where the box had been held, and was taken for the reader's
+      const at = { y: edge };
+      glide = gsap.to(at, {
+        y: dir > 0 ? edge + height() : edge - height() * 0.6,
+        duration: 0.9,
+        ease: 'power2.out', // it sets off at once and brakes
+        onUpdate: () => (box.scrollTop = at.y),
+        onComplete: () => (glide = null),
+      });
+    };
+    let glide: gsap.core.Tween | null = null;
+    const stopGlide = () => {
+      window.clearTimeout(wait);
+      glide?.kill();
+      glide = null;
+    };
+    // go to step n; past the last cat, or back before the first, the page is let go
+    const settle = (n: number) => {
+      if (n > last) {
+        follow((at = last));
+        leave(1);
+        return;
+      }
+      at = Math.max(-1, n);
+      follow(at, at < 0 ? () => leave(-1) : undefined);
+    };
+
+    const onScroll = () => {
+      if (refreshing) return;
+      const y = box.scrollTop;
+      const before = lastY;
+      lastY = y;
+      if (glide) return;
+      if (locked) {
+        if (Math.abs(y - pin()) > 1) box.scrollTop = pin();
+        return;
+      }
+      const fromAbove = before < top - 1 && y >= top;
+      const fromBelow = before > top + height() + 1 && y <= top + height();
+      const within = y > top + 1 && y < top + height() - 1; // stopped part way out, and turned back
+      if (!fromAbove && !fromBelow && !within) return;
+      if (y < before && at < cats.length - 1 && !fromAbove) showAll(); // coming up from below
+      lock();
+      if (at < 0) settle(0); // the first cat opens by itself as the screen is taken
+    };
+    // the page opened at the section or below it (a reload, going back): the cats are there
+    if (lastY >= top) {
+      showAll();
+      if (lastY <= top + height()) lock();
+    }
+    // the finger: it carries the accordion; lifted after a tenth of the screen, or with a quick flick, it takes one step, else it goes back
+    let drag: { y: number; ly: number; t: number; p0: number; moved: boolean } | null = null;
+    const onStart = (e: TouchEvent) => {
+      stopGlide(); // the finger takes over
+      down = true;
+      const y = e.touches[0].clientY;
+      drag = locked && e.touches.length === 1 ? { y, ly: y, t: performance.now(), p0: pos, moved: false } : null;
+    };
+    const onMove = (e: TouchEvent) => {
+      if (!locked) return;
+      e.preventDefault();
+      if (!drag) return;
+      drag.ly = e.touches[0].clientY;
+      const moved = drag.y - drag.ly;
+      if (Math.abs(moved) < 4 && !drag.moved) return;
+      drag.moved = true;
+      let q = drag.p0 + moved / (height() * 0.9);
+      if (q > last) q = last; // past the last cat there is nothing to open
+      follow(Math.max(-1, q));
+    };
+    const onEnd = () => {
+      down = false;
+      if (pending !== null) {
+        const dir = pending;
+        pending = null;
+        leave(dir);
+      }
+      if (!drag) return;
+      const { y, ly, t, moved } = drag;
+      drag = null;
+      if (!moved) return;
+      const d = y - ly;
+      const speed = Math.abs(d) / Math.max(1, performance.now() - t); // px / ms
+      const commit = Math.abs(d) > height() * 0.1 || (speed > 0.4 && Math.abs(d) > 20);
+      settle(commit ? at + Math.sign(d) : at);
+    };
+    let wait = 0;
+    const onRefreshInit = () => (refreshing = true);
+    const onRefresh = () => {
+      measure();
+      if (locked) box.scrollTop = pin();
+      lastY = box.scrollTop;
+      refreshing = false;
+    };
+    ScrollTrigger.addEventListener('refreshInit', onRefreshInit);
+    box.addEventListener('scroll', onScroll, { passive: true });
+    box.addEventListener('touchstart', onStart, { passive: true });
+    box.addEventListener('touchmove', onMove, { passive: false });
+    box.addEventListener('touchend', onEnd, { passive: true });
+    box.addEventListener('touchcancel', onEnd, { passive: true });
+    ScrollTrigger.addEventListener('refresh', onRefresh);
+    return () => {
+      stopGlide();
+      stop();
+      unlock();
+      box.removeEventListener('scroll', onScroll);
+      box.removeEventListener('touchstart', onStart);
+      box.removeEventListener('touchmove', onMove);
+      box.removeEventListener('touchend', onEnd);
+      box.removeEventListener('touchcancel', onEnd);
+      ScrollTrigger.removeEventListener('refresh', onRefresh);
+      ScrollTrigger.removeEventListener('refreshInit', onRefreshInit);
+      cats.forEach((c) => c.destroy());
+      delete root.dataset.stage;
+      root.style.removeProperty('--vh');
+      spreads.forEach((spread) => (spread.style.clipPath = ''));
+    };
+  }
+
   // The accordion: five stripes of the screen rise from their own bottoms, the lowest first (the site's transition, see drawStripes), and the
   // next cat shows through them as they grow. The stripes are one clip-path on the spread, which stands still meanwhile (CSS sticky at the
   // top of its wrap). Every wrap is sticky too: once its spread has been read to the end it stays, its bottom at the
@@ -176,8 +427,13 @@ const shapes = [...bigShapes, ...smallShapes];
     if (!root) return;
     const wraps = Array.from(root.querySelectorAll<HTMLElement>('[data-cat-wrap]'));
     const mm = gsap.matchMedia();
-    mm.add('(prefers-reduced-motion: no-preference)', () => {
-      const STRIPES = 5;
+    const MOTION = '(prefers-reduced-motion: no-preference)';
+    const TOUCH = '(pointer: coarse) and (min-height: 560px)'; // (a phone held sideways is too low for a cat on one screen)
+    mm.add(`${TOUCH} and ${MOTION}`, () => {
+      const box = scrollBox();
+      return box ? stage(root, box) : undefined;
+    });
+    mm.add(`(pointer: fine) and ${MOTION}, (pointer: coarse) and (max-height: 559px) and ${MOTION}`, () => {
       const box = scrollBox(); // the touch devices' scroll box (null: the window scrolls)
       const screen = () => box?.clientHeight ?? window.innerHeight;
       const hold = () => {
@@ -193,23 +449,11 @@ const shapes = [...bigShapes, ...smallShapes];
 
       wraps.forEach((wrap) => {
         const spread = wrap.querySelector<HTMLElement>('[data-cat]')!;
-        const bands = Array.from({ length: STRIPES }, () => document.createElement('div')); // only hold the numbers drawStripes writes
         const content = arrival(spread);
+        const paint = stripes(spread, screen);
         const draw = (p: number) => {
           if (p >= GROUND_DONE) content.go();
-          if (p >= 1) {
-            spread.style.clipPath = 'none';
-            return;
-          }
-          drawStripes(bands, p);
-          const band = screen() / STRIPES;
-          const points = bands.map((el, i) => {
-            const full = parseFloat(el.style.transform.slice('scaleY('.length)) || 0;
-            const bottom = (i + 1) * band;
-            const top = bottom - full * (band + (full ? 1 : 0)); // the 1px closes the hairline between two full stripes
-            return `0px ${top.toFixed(1)}px, 100% ${top.toFixed(1)}px, 100% ${bottom.toFixed(1)}px, 0px ${bottom.toFixed(1)}px`;
-          });
-          spread.style.clipPath = `polygon(${points.join(', ')})`;
+          paint(p);
         };
         draw(0);
         ScrollTrigger.create({
@@ -494,6 +738,124 @@ const shapes = [...bigShapes, ...smallShapes];
     .cat-text {
       font-size: clamp(0.82rem, 1.7svh, 0.95rem);
       line-height: 1.7;
+    }
+  }
+
+  /* ---- a phone, a tablet: one screen, the cats on top of each other, each whole on it (the script sets data-stage) ---- */
+  .cats-screen {
+    display: contents;
+  }
+  .cats[data-stage] {
+    height: calc(2 * var(--vh, 100svh));
+    margin-top: calc(-2 * var(--vh, 100svh));
+  }
+  .cats[data-stage] .cats-screen {
+    display: block;
+    position: sticky;
+    top: 0;
+    height: var(--vh, 100svh);
+  }
+  /* the intro holds its last screen just long enough for the first cat to open over it (the section's two screens) */
+  :global(.si:has(+ .cats[data-stage]) .si-hold.si-hold) {
+    height: calc(2 * var(--vh, 100svh));
+  }
+  .cats[data-stage] .cat-wrap {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+  }
+  .cats[data-stage] .cat-wrap::after {
+    content: none;
+  }
+  .cats[data-stage] .cat {
+    position: relative;
+    isolation: isolate; /* a cat's spots lie over its own portrait, not over the next cat */
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+    align-content: stretch;
+    padding-top: 5.75rem;
+    padding-bottom: 1.25rem;
+    row-gap: 1rem;
+  }
+  .cats[data-stage] .cat-words {
+    min-width: 0;
+  }
+  .cats[data-stage] h2 {
+    margin-bottom: 0.5rem;
+  }
+  .cats[data-stage] dl {
+    margin-bottom: 0.7rem;
+    gap: 0.2rem;
+  }
+  .cats[data-stage] .cat-line {
+    margin-bottom: 0.6rem;
+    font-size: 1.2rem;
+  }
+  .cats[data-stage] .cat-text {
+    margin-bottom: 0.5rem;
+    font-size: 0.85rem;
+    line-height: 1.6;
+  }
+  /* a tablet upright: the spots beside the portrait, which takes what the words leave */
+  @media (min-width: 600px) and (orientation: portrait) {
+    .cats[data-stage] .cat {
+      grid-template-rows: minmax(0, 1fr) auto;
+    }
+    .cats[data-stage] .cat-portrait {
+      aspect-ratio: auto;
+      min-height: 0;
+      height: 100%;
+    }
+    .cats[data-stage] .cat-spots {
+      min-height: 0;
+      justify-content: space-around;
+      padding: 0;
+    }
+    .cats[data-stage] .cat-spot {
+      width: min(68%, 18svh);
+    }
+    .cats[data-stage] .cat-spot + .cat-spot {
+      width: min(76%, 21svh);
+    }
+  }
+  /* a phone: the portrait takes what the words leave, the spots lie over its foot; the first paragraph only */
+  @media (max-width: 599px) {
+    .cats[data-stage] .cat {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas: 'portrait' 'words';
+      grid-template-rows: minmax(0, 1fr) auto;
+    }
+    .cats[data-stage] .cat-portrait {
+      aspect-ratio: auto;
+      min-height: 0;
+      height: 100%;
+    }
+    .cats[data-stage] .cat-spots {
+      grid-area: portrait;
+      align-self: end;
+      justify-self: end;
+      z-index: 1;
+      display: flex;
+      gap: 0.75rem;
+      padding: 0 0.9rem 0.9rem 0;
+      width: 56%;
+      justify-content: flex-end;
+    }
+    .cats[data-stage] .cat-spot,
+    .cats[data-stage] .cat-spot + .cat-spot {
+      width: 45%;
+    }
+    .cats[data-stage] h2 {
+      font-size: clamp(2.8rem, 7.5svh, 4rem);
+    }
+    .cats[data-stage] .cat-text ~ .cat-text {
+      display: none;
+    }
+  }
+  @media (max-width: 599px) and (max-height: 720px) {
+    .cats[data-stage] .cat-text {
+      display: none;
     }
   }
 </style>

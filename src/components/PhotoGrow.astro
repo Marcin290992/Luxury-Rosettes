@@ -1,8 +1,7 @@
 ---
 import Photo from './Photo.astro';
 import type { ImageMetadata } from 'astro';
-import LetterButton from './LetterButton.astro';
-import FactCard from './FactCard.astro';
+import ClosingWords from './ClosingWords.astro';
 
 /**
  * Three photos side by side; scrolling grows the middle one to fill the screen (pushing the others out and dimming them), and a headline with a
@@ -13,13 +12,14 @@ import FactCard from './FactCard.astro';
 interface Props {
   images: [ImageMetadata, ImageMetadata, ImageMetadata]; // left, middle (the one that grows), right
   alts?: [string, string, string];
-  headline: [string, string]; // the second part is set in gold italics
-  fact: string; // the "Did you know?" beside the headline
+  eyebrow: string;
+  heading: string[]; // one entry per line
+  fact: string; // the "Did you know?" under the buttons
   cta: { label: string; href: string };
   // the last block of the page: as the footer rises under it the whole stage shrinks inward (scripts/footer-zoom.ts), like the closing photo of the home page
   ending?: boolean;
 }
-const { images, alts = ['', '', ''], headline, fact, cta, ending = false } = Astro.props;
+const { images, alts = ['', '', ''], eyebrow, heading, fact, cta, ending = false } = Astro.props;
 const [left, mid, right] = images;
 ---
 
@@ -39,11 +39,7 @@ const [left, mid, right] = images;
 
       <div class="pg-copy">
         <div class="pg-words" data-footer-words={ending ? '' : undefined}>
-          <FactCard class="pg-card">
-            <h2 slot="title" class="pg-title">{headline[0]} <em>{headline[1]}</em></h2>
-            {fact}
-          </FactCard>
-          <div class="pg-btn" data-pg-btn><LetterButton label={cta.label} href={cta.href} /></div>
+          <ClosingWords eyebrow={eyebrow} heading={heading} cta={cta} fact={fact} reveal={false} />
         </div>
       </div>
     </div>
@@ -72,10 +68,12 @@ const [left, mid, right] = images;
       const mid = root.querySelector<HTMLElement>('[data-pg-mid]')!;
       const right = root.querySelector<HTMLElement>('[data-pg-right]')!;
       const shade = root.querySelector<HTMLElement>('[data-pg-shade]')!;
-      const btn = root.querySelector<HTMLElement>('[data-pg-btn]')!;
+      const eyebrowLine = root.querySelector<HTMLElement>('.cw-eyebrow')!;
+      const btn = root.querySelector<HTMLElement>('.cw-ctas')!;
+      const factCard = root.querySelector<HTMLElement>('.cw-fact')!;
       root.dataset.live = '';
 
-      const title = SplitText.create(root.querySelector('.pg-title')!, { type: 'words', mask: 'words' });
+      const title = SplitText.create(root.querySelector('.cw-title')!, { type: 'words', mask: 'words' });
       splits.push(title);
       // the whole block of the headline is hidden until its moment on the timeline (it must not show while the photos are still tiles, nor
       // flash on the way in: it is visible in the plain layout until this script has run)
@@ -96,7 +94,8 @@ const [left, mid, right] = images;
         .timeline({ paused: true, defaults: { ease: 'power2.out' } })
         .fromTo(copy, { autoAlpha: 0, y: 18 }, { autoAlpha: 1, y: 0, duration: 1.4 }, 0)
         .fromTo(title.words, { yPercent: WORD_HIDDEN }, { yPercent: 0, duration: 1.5, stagger: 0.14 }, 0.2)
-        .fromTo(btn, { autoAlpha: 0, y: 14 }, { autoAlpha: 1, y: 0, duration: 1.2 }, 0.8);
+        .fromTo(eyebrowLine, { autoAlpha: 0, y: 14 }, { autoAlpha: 1, y: 0, duration: 1.2 }, 0.1)
+        .fromTo([btn, factCard], { autoAlpha: 0, y: 14 }, { autoAlpha: 1, y: 0, duration: 1.2, stagger: 0.2 }, 0.8);
       const WORDS_AT = 0.66; // the track's progress at which they are called in
 
       // The middle photo grows to the full width, the others are pushed out and dim. Slowly and evenly: over about a screen and a quarter of
@@ -143,7 +142,7 @@ const [left, mid, right] = images;
     min-height: 100vh;
     min-height: 100svh;
     display: grid;
-    place-items: end center;
+    place-items: center;
     overflow: hidden;
   }
   .pg-img--l,
@@ -163,30 +162,23 @@ const [left, mid, right] = images;
   .pg-shade {
     position: absolute;
     inset: 0;
-    /* the card carries the contrast of the words: only a soft shade under it */
-    background: linear-gradient(to top, rgba(12, 8, 6, 0.6), rgba(12, 8, 6, 0.15) 35%, rgba(12, 8, 6, 0) 60%);
+    background: linear-gradient(to bottom, rgba(13, 11, 9, 0.55), rgba(13, 11, 9, 0.35) 45%, rgba(13, 11, 9, 0.7)); /* as on Closing.astro */
     pointer-events: none;
   }
-  /* the card and the button sit at the bottom edge, the cat above them stays clear */
+  /* the words stand in the middle, as on the last screen of every page (Closing.astro) */
   .pg-copy {
     position: relative;
     z-index: 1;
     box-sizing: border-box;
     width: 100%;
-    padding: 0 1.5rem clamp(1rem, 3.5vh, 2rem);
+    padding: clamp(5.5rem, 14vh, 9rem) 1.5rem clamp(3rem, 8vh, 6rem);
+    color: var(--cream);
+    text-align: center;
   }
   .pg-words {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 1rem;
-  }
-  .pg-words > :global(.pg-card) {
-    width: min(62rem, 100%);
-  }
-  .pg-btn {
-    display: flex;
-    justify-content: center;
   }
   /* a tall screen shows a third of this wide photo: the head */
   @media (orientation: portrait) {
@@ -249,12 +241,11 @@ const [left, mid, right] = images;
       z-index: 3;
       display: flex;
       flex-direction: column;
-      justify-content: flex-end;
+      justify-content: center;
       pointer-events: none;
     }
-    .pg[data-live] .pg-btn {
+    .pg[data-live] :global(.cw-ctas) {
       pointer-events: auto;
-      visibility: hidden; /* the script shows it (autoAlpha) once the headline has come in */
     }
   }
 </style>

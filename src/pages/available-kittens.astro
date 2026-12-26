@@ -24,6 +24,16 @@ const ring = [
   { name: 'Elsa & Emma', line: 'Sisters', image: sisters },
 ];
 const kittens = (await getKittens()).filter((k) => k.photo);
+// what is true of every kitten here (the same as on the Our Cats page and in the answers on the home page)
+const facts = [
+  ['Registration', 'TICA registered'],
+  ['Health', 'HCM and PK-Def screening, vet checked'],
+  ['Goes home', 'From 12 to 14 weeks old'],
+  ['Comes with', 'A written health guarantee and a care guide'],
+];
+// the breeder's line starts with the state of a kitten that is taken ("Reserved, born ..."): it is shown apart from the rest of the line
+const reserved = (line: string) => line.startsWith('Reserved');
+const about = (line: string) => line.replace(/^Reserved,\s*/, '').replace(/^born/, 'Born');
 import { breadcrumb } from '../data/seo';
 ---
 
@@ -56,10 +66,20 @@ import { breadcrumb } from '../data/seo';
           <li class="row" id={k.name.toLowerCase()}>
             <div class="photo" style={`--clip:url(#kp-${i})`}><Photo src={k.photo!.src} width={k.photo!.width} height={k.photo!.height} alt={k.photo!.alt} widths={[600, 1000]} sizes="(min-width:1024px) 40vw, 90vw" /></div>
             <div class="text">
+              <p class:list={['state', { taken: reserved(k.line) }]}>{reserved(k.line) ? 'Reserved' : 'Available'}</p>
               <h2 data-line-reveal>{k.name}</h2>
-              <p class="line" data-line-reveal>{k.line}</p>
+              <p class="line" data-line-reveal>{about(k.line)}</p>
               <p class="about" data-line-reveal>{k.text}</p>
-              {!k.line.startsWith('Reserved') && <p class="cta"><a href={`#${k.name.toLowerCase()}`} data-contact-trigger>Reserve {k.name} →</a></p>}
+              {!reserved(k.line) && (
+                <>
+                  <dl class="facts">
+                    {facts.map(([term, value]) => (
+                      <div><dt>{term}</dt><dd>{value}</dd></div>
+                    ))}
+                  </dl>
+                  <p class="cta"><a href={`#${k.name.toLowerCase()}`} data-contact-trigger>Reserve {k.name} <span aria-hidden="true">→</span></a></p>
+                </>
+              )}
             </div>
           </li>
         ))
@@ -149,24 +169,32 @@ import { breadcrumb } from '../data/seo';
     .photo { transform: scale(var(--sx), var(--sy)); will-change: transform; }
     .photo :global(img) { transform: scale(calc(var(--zoom) / var(--sx)), calc(var(--zoom) / var(--sy))); will-change: transform; }
   }
-  h2 { font-family: var(--font-heading); font-weight: 400; font-size: clamp(1.8rem, 3vw, 2.6rem); margin: 0 0 0.4rem; }
-  /* the text always stands the same distance from its photo: the next to the photo edge of its column (the gap is the grid's) */
-  .text { max-width: 28rem; }
-  .row:nth-child(even) .text { justify-self: end; text-align: right; }
-  .text .line { margin: 0 0 1rem; opacity: 0.6; }
-  .text .about { margin: 0 0 1.5rem; line-height: 1.65; opacity: 0.8; }
+  /* the words of a kitten: its state, the name large, the breeder's sentence, then what every kitten has, as rows between hairlines. Always
+     the same distance from the photo (the gap is the grid's) and set from the left, on either side of it */
+  .text { width: 100%; max-width: 29rem; }
+  .row:nth-child(even) .text { justify-self: end; }
+  .state { display: flex; align-items: center; gap: 0.8rem; margin: 0 0 1.25rem; font-size: 0.7rem; font-weight: 500; letter-spacing: 0.24em; text-transform: uppercase; }
+  .state::before { content: ''; width: 2.5rem; height: 1px; background: var(--gold-deep); }
+  .state.taken { opacity: 0.5; }
+  h2 { font-family: var(--font-heading); font-weight: 300; font-size: clamp(3rem, 6vw, 5rem); line-height: 0.95; text-transform: uppercase; margin: 0 0 0.75rem; }
+  .text .line { margin: 0 0 1.5rem; font-family: var(--font-heading); font-style: italic; font-size: clamp(1.2rem, 1.7vw, 1.45rem); line-height: 1.3; }
+  .text .about { margin: 0 0 2rem; font-size: 0.95rem; line-height: 1.8; }
+  .facts { margin: 0 0 2rem; }
+  .facts div { display: grid; grid-template-columns: 8rem minmax(0, 1fr); gap: 1rem; align-items: baseline; padding: 0.85rem 0; border-top: 1px solid rgba(26, 26, 26, 0.18); }
+  .facts div:last-child { border-bottom: 1px solid rgba(26, 26, 26, 0.18); }
+  .facts dt { font-size: 0.66rem; font-weight: 500; letter-spacing: 0.2em; text-transform: uppercase; opacity: 0.6; }
+  .facts dd { margin: 0; font-size: 0.85rem; line-height: 1.5; }
   .text .cta { margin: 0; }
-  /* a finger needs a taller target than the line of text */
-  @media (pointer: coarse) {
-    .text .cta a { display: inline-block; padding: 0.8rem 0; }
+  .text a { display: inline-block; padding: 1rem 1.9rem; border: 1px solid var(--ink); border-radius: 999px; color: var(--ink); text-decoration: none; font-size: 0.7rem; font-weight: 500; letter-spacing: 0.2em; text-transform: uppercase; transition: background 0.3s, color 0.3s; }
+  @media (hover: hover) and (pointer: fine) {
+    .text a:hover { background: var(--ink); color: var(--paper); }
   }
-  .text a { color: var(--gold-deep); text-decoration: none; letter-spacing: 0.08em; }
   @media (max-width: 600px) {
     .lead { max-width: 62vw; }
   }
   @media (max-width: 700px) {
     .row { grid-template-columns: 1fr; }
     .row:nth-child(even) .photo { order: 0; }
-    .row:nth-child(even) .text { justify-self: start; text-align: left; }
+    .row:nth-child(even) .text { justify-self: start; }
   }
 </style>

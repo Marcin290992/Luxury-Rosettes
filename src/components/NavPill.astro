@@ -403,14 +403,6 @@ const isCurrent = (href: string) =>
     transition-delay: 0s !important;
     pointer-events: none;
   }
-  /* The picture of the old page does not keep the blur in every browser (seen on a MacBook Air: the page under the menu showed through,
-     sharp): the glass turns all but solid first, and only then is the picture taken (see GLASS_MS in nav-pill.ts). */
-  @media not all and (pointer: coarse) {
-    .nav-pill.leaving .nav-glass {
-      background: rgba(24, 20, 16, 0.97);
-      transition: background 0.18s ease !important;
-    }
-  }
   /* (a mouse only: on a phone or a tablet nothing hovers, the gold dot by the page you are on is the only mark) */
   @media (hover: hover) and (pointer: fine) {
     .nav-pill.leaving .chosen .nav-char { transform: translateY(-100%); }

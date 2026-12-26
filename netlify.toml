@@ -5,3 +5,41 @@
 # The project needs Node 22 or newer (see "engines" in package.json)
 [build.environment]
   NODE_VERSION = "22"
+
+# Page changes must answer a tap at once. By default every page is asked for again on each visit (a round trip to the server before the
+# transition can start), even right after it was fetched ahead. A page is now kept for 2 minutes, so a new deploy or an edit in Sanity
+# shows up at most 2 minutes late. The built files have their content in their names and never change.
+[[headers]]
+  for = "/_astro/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/"
+  [headers.values]
+    Cache-Control = "public, max-age=120"
+
+[[headers]]
+  for = "/about"
+  [headers.values]
+    Cache-Control = "public, max-age=120"
+
+[[headers]]
+  for = "/our-cats"
+  [headers.values]
+    Cache-Control = "public, max-age=120"
+
+[[headers]]
+  for = "/available-kittens"
+  [headers.values]
+    Cache-Control = "public, max-age=120"
+
+[[headers]]
+  for = "/awards"
+  [headers.values]
+    Cache-Control = "public, max-age=120"
+
+[[headers]]
+  for = "/gallery/*"
+  [headers.values]
+    Cache-Control = "public, max-age=120"

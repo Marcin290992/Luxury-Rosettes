@@ -38,6 +38,9 @@ const tune = (name: string, fallback: number) => {
     return fallback;
   }
 };
+// A Mac's trackpad and Magic Mouse go on sending movement long after a flick, and the page flew through its sections. There the wheel has a
+// speed limit: `perSecond` px of page per second, after a first `burst` px taken at once (so a small movement answers in full).
+export const MAC_WHEEL_LIMIT = { perSecond: tune('macspeed', 1400), burst: tune('macburst', 400) };
 // A finger: the page follows it 1:1; after it leaves, lenis.ts adds a coasting of its own (proportional to the release speed, softly capped): Lenis's own
 // grows as a POWER of the speed (a medium flick stopped dead, a hard one flew through sections).
 // lerp = how softly that coasting is eased (lower = a longer, softer glide; 0.5 and 0.3 stop within 200 ms = abrupt).

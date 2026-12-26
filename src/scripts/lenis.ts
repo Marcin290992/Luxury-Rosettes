@@ -1,7 +1,7 @@
 import Lenis from 'lenis';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { SMOOTH_WHEEL, SMOOTH_TOUCH, SMOOTH_TOUCH_COAST_MAX, SMOOTH_TOUCH_COAST_TAU, SMOOTH_TOUCH_GAIN, SMOOTH_TOUCH_GAIN_AFTER_EXPAND } from './settings';
+import { SMOOTH_WHEEL, SMOOTH_TOUCH, SMOOTH_TOUCH_COAST_MAX, SMOOTH_TOUCH_COAST_TAU, SMOOTH_TOUCH_GAIN, SMOOTH_TOUCH_GAIN_AFTER_EXPAND, MAC_WHEEL_LIMIT } from './settings';
 import { scrollBox } from './scroller';
 import { dbg } from './debug-log';
 
@@ -36,6 +36,21 @@ export function initLenis() {
     /* no storage: the default */
   }
 
+  // the Mac's speed limit (MAC_WHEEL_LIMIT): an allowance that refills with time and is spent by the wheel, in either direction
+  const mac = !box && /Mac/.test(navigator.platform);
+  let allowance = MAC_WHEEL_LIMIT.burst;
+  let wheelAt = 0;
+  const limitWheel = (data: { deltaY: number; event: Event }) => {
+    if (!mac || data.event.type !== 'wheel' || (data.event as WheelEvent).ctrlKey || !data.deltaY) return;
+    const now = performance.now();
+    allowance = Math.min(MAC_WHEEL_LIMIT.burst, allowance + ((now - wheelAt) / 1000) * MAC_WHEEL_LIMIT.perSecond);
+    wheelAt = now;
+    // (never exactly 0: Lenis would leave such an event to the browser, which would scroll the page itself)
+    const taken = Math.max(0.1, Math.min(Math.abs(data.deltaY), allowance));
+    allowance -= taken;
+    data.deltaY = Math.sign(data.deltaY) * taken;
+  };
+
   lenis = new Lenis({
     ...SMOOTH_WHEEL,
     ...SMOOTH_TOUCH,
@@ -43,7 +58,10 @@ export function initLenis() {
     ...(box ? { wrapper: box, content: box } : {}),
     smoothWheel: true,
     // a scene that holds the screen and takes the finger itself (the cats of Our Cats) marks the box: the finger is then not ours
-    virtualScroll: () => !box || box.dataset.held === undefined,
+    virtualScroll: (data) => {
+      limitWheel(data);
+      return !box || box.dataset.held === undefined;
+    },
     autoRaf: false,
     stopInertiaOnNavigate: true,
   });

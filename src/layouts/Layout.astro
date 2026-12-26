@@ -219,12 +219,16 @@ const jsonLd = [business, ...schema];
     document.startViewTransition = ((callback?: () => void | Promise<void>) => {
       const logoTransition = document.documentElement.classList.contains('logo-transition');
       // A Mac (Safari and Chrome alike) loses the blur in the picture of the old page: the page showed through the open menu, sharp. There the
-      // menu gets a layer of its own, which blurs what is under it, live (see ::view-transition-group(nav-menu) below). The name is given here,
-      // as the picture is about to be taken, and no sooner: an element with such a name stops seeing the page behind it, so on screen it would
-      // lose its glass. Only the old page's menu has it. Windows keeps the blur in the picture and needs none of this.
+      // menu gets layers of its own, and the glass one blurs what is under it, live (see ::view-transition-group(nav-glass) below). Three names,
+      // not one for the whole menu: an element with such a name stops its CHILDREN from seeing the page behind them, so a name on the menu took
+      // the glass away for the moment the picture is taken (a blink); the glass with a name of its own keeps seeing the page. Only the old
+      // page's menu has the names. Windows keeps the blur in the picture and needs none of this.
       if (/Mac/.test(navigator.platform) && !matchMedia('(pointer: coarse)').matches) {
-        const menu = document.querySelector<HTMLElement>('.nav-pill.leaving.expanded');
-        if (menu) menu.style.viewTransitionName = 'nav-menu';
+        const menu = document.querySelector('.nav-pill.leaving.expanded');
+        for (const part of ['glass', 'header', 'content']) {
+          const el = menu?.querySelector<HTMLElement>(`.nav-${part}`);
+          if (el) el.style.viewTransitionName = `nav-${part}`;
+        }
       }
       const transition = start(async () => {
         await callback?.();
@@ -539,19 +543,25 @@ const jsonLd = [business, ...schema];
       translate: 0 0;
     }
   }
-  /* The open menu as a layer of its own (a Mac only, see startViewTransition below): the glass is the layer's blur of the pages moving under it,
-     the picture on it is the menu's tint and words. It moves exactly as the old page does (the same size about the middle of the window, the
-     same slide), so it looks like a part of that page. */
-  ::view-transition-group(nav-menu) {
-    -webkit-backdrop-filter: blur(10px) saturate(140%);
-    backdrop-filter: blur(10px) saturate(140%);
-    border-radius: 28px;
+  /* The open menu in layers of its own (a Mac only, see startViewTransition below): the glass is its layer's blur of the pages moving under
+     it, with the menu's tint; the header and the list lie on it. All three move exactly as the old page does (the same size about the middle of
+     the window, the same slide), so the menu looks like a part of that page. */
+  ::view-transition-group(nav-glass),
+  ::view-transition-group(nav-header),
+  ::view-transition-group(nav-content) {
     transform-origin: 50vw 50vh;
     animation:
       1400ms linear both vt-back,
       1400ms linear both vt-leave-menu;
   }
-  ::view-transition-old(nav-menu) {
+  ::view-transition-group(nav-glass) {
+    -webkit-backdrop-filter: blur(10px) saturate(140%);
+    backdrop-filter: blur(10px) saturate(140%);
+    border-radius: 28px;
+  }
+  ::view-transition-old(nav-glass),
+  ::view-transition-old(nav-header),
+  ::view-transition-old(nav-content) {
     animation: none;
     mix-blend-mode: normal;
   }

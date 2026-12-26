@@ -90,19 +90,35 @@ const [left, mid, right] = images;
         { yPercent: 0, ease: 'none', scrollTrigger: { trigger: root, start: 'top bottom', end: 'top top', scrub: true } },
       );
 
-      // the middle photo grows to the full width, the others are pushed out and dim, then the headline and the button come in over it
+      // The headline, the card and the button arrive by themselves, in time and not with the scroll, once the photo has nearly grown: tied to
+      // the scroll they shot up as fast as the wheel turned, and could stop half way out of their windows. Scrolling back takes them away.
+      const words = gsap
+        .timeline({ paused: true, defaults: { ease: 'power2.out' } })
+        .fromTo(copy, { autoAlpha: 0, y: 18 }, { autoAlpha: 1, y: 0, duration: 1.4 }, 0)
+        .fromTo(title.words, { yPercent: WORD_HIDDEN }, { yPercent: 0, duration: 1.5, stagger: 0.14 }, 0.2)
+        .fromTo(btn, { autoAlpha: 0, y: 14 }, { autoAlpha: 1, y: 0, duration: 1.2 }, 0.8);
+      const WORDS_AT = 0.66; // the track's progress at which they are called in
+
+      // The middle photo grows to the full width, the others are pushed out and dim. Slowly and evenly: over about a screen and a quarter of
+      // scrolling, with the softest ease, and trailing the scroll by a second, so a turn of the wheel never makes it jump.
+      const GROW = 1.5; // of the timeline's 2.05
       const tl = gsap.timeline({
-        scrollTrigger: { trigger: track, start: 'top top', end: 'bottom bottom', scrub: true, invalidateOnRefresh: true },
+        defaults: { ease: 'sine.inOut' },
+        scrollTrigger: {
+          trigger: track,
+          start: 'top top',
+          end: 'bottom bottom',
+          scrub: 1,
+          invalidateOnRefresh: true,
+          onUpdate: (self) => (self.progress >= WORDS_AT ? words.timeScale(1).play() : words.timeScale(2).reverse()),
+        },
       });
-      tl.to(mid, { width: '100%', duration: 1, ease: 'power2.inOut' }, 0)
-        .to(stage, { paddingLeft: 0, paddingRight: 0, duration: 1, ease: 'power2.inOut' }, 0)
-        .fromTo(mid.querySelector('img'), { scale: 1.25 }, { scale: 1, duration: 1, ease: 'power2.inOut' }, 0)
-        .to([left, right], { opacity: 0.4, duration: 1, ease: 'none' }, 0)
-        .to(shade, { opacity: 1, duration: 0.5, ease: 'none' }, 0.6)
-        .fromTo(copy, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.01 }, 0.84)
-        .fromTo(title.words, { yPercent: WORD_HIDDEN }, { yPercent: 0, duration: 0.5, stagger: 0.06, ease: 'power3.out' }, 0.85)
-        .fromTo(btn, { autoAlpha: 0, y: 20 }, { autoAlpha: 1, y: 0, duration: 0.4, ease: 'power3.out' }, 1.3)
-        .to({}, { duration: 0.35 });
+      tl.to(mid, { width: '100%', duration: GROW }, 0)
+        .to(stage, { paddingLeft: 0, paddingRight: 0, duration: GROW }, 0)
+        .fromTo(mid.querySelector('img'), { scale: 1.18 }, { scale: 1, duration: GROW }, 0)
+        .to([left, right], { opacity: 0.4, duration: GROW, ease: 'none' }, 0)
+        .to(shade, { opacity: 1, duration: 0.7, ease: 'none' }, 0.9)
+        .to({}, { duration: 2.05 - GROW }, GROW); // the grown photo stands for a while
 
       return () => {
         delete root.dataset.live;
@@ -182,8 +198,8 @@ const [left, mid, right] = images;
   /* ---- with the script, from a tablet up: a tall track and a stage that sticks while the middle photo grows ---- */
   @media (min-width: 769px) {
     .pg[data-live] .pg-track {
-      height: 200vh;
-      height: 200svh;
+      height: 280vh;
+      height: 280svh;
     }
     .pg[data-live] .pg-stage {
       position: sticky;

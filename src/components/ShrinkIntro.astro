@@ -1,7 +1,9 @@
 ---
 import Photo from './Photo.astro';
 import type { ImageMetadata } from 'astro';
-import hero from '../assets/img/hero_img.webp';
+// Arya's studio close-up: her face fills the frame, so the screen stays full while the words leave and the photo shrinks (the home page's hero
+// has its own photo)
+import hero from '../assets/img/cats/arya.webp';
 
 /**
  * An opening for a page (after the Codegrid "Waabi Scroll Animation", see scripts/shrink-intro.ts): a photo fills the screen
@@ -27,7 +29,8 @@ const columns = [0, 1, 2, 3].map((c) => tiles.slice(c * 4, c * 4 + 4));
   <section class="si-hero" id="shrink-intro">
     <div class="si-pin">
       <div class="si-img">
-        <Photo src={hero} decorative widths={[900, 1600, 2400]} sizes="100vw" loading="eager" />
+        {/* a tall screen shows a slice of this square photo, so it needs a file wider than the screen */}
+        <Photo src={hero} decorative widths={[900, 1600]} sizes="(orientation: portrait) 220vw, 100vw" loading="eager" />
         <span class="si-shade" aria-hidden="true"></span>
       </div>
       <div class="si-header"><h1 set:html={headline} /></div>
@@ -113,6 +116,10 @@ const columns = [0, 1, 2, 3].map((c) => tiles.slice(c * 4, c * 4 + 4));
     height: 100%;
     object-fit: cover;
     display: block;
+  }
+  /* a wide screen cuts the square top and bottom: the eyes stay in */
+  .si-img :global(img) {
+    object-position: 50% 45%;
   }
   .si-shade {
     position: absolute;

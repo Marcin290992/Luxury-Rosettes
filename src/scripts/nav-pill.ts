@@ -150,12 +150,19 @@
       // everything that is still animating in the menu (the letters of a hover, the links coming in one after another) finishes at once, in
       // its final state, so that the picture of the old page is never taken with a half-done animation; the chosen link shows its finished hover
       nav.classList.add('leaving');
+      // A Mac (Safari and Chrome alike) loses the blur in the picture of the old page: the page showed through the open menu, sharp. There the
+      // menu gets a layer of its own in the transition, which blurs what is under it, live (see ::view-transition-group(nav-menu) in Layout.astro).
+      // Only the old page's menu has the name. Windows keeps the blur in the picture and needs none of this.
+      if (nav.classList.contains('expanded') && /Mac/.test(navigator.platform) && !window.matchMedia('(pointer: coarse)').matches) {
+        nav.style.viewTransitionName = 'nav-menu';
+      }
       link.classList.add('chosen');
       document.dispatchEvent(new CustomEvent('nav-menu', { detail: { open: false, leaving: true } })); // stays held until the page is gone
       // if the page never changes (no connection), the menu closes after all
       window.clearTimeout(giveUp);
       giveUp = window.setTimeout(() => {
         nav.classList.remove('leaving');
+        nav.style.viewTransitionName = '';
         link.classList.remove('chosen');
         document.documentElement.classList.remove('logo-transition');
         setOpen(false);

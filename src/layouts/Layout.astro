@@ -531,6 +531,33 @@ const jsonLd = [business, ...schema];
       translate: 0 0;
     }
   }
+  /* The open menu as a layer of its own (a Mac only, see `leave` in nav-pill.ts): the glass is the layer's blur of the pages moving under it,
+     the picture on it is the menu's tint and words. It moves exactly as the old page does (the same size about the middle of the window, the
+     same slide), so it looks like a part of that page. */
+  ::view-transition-group(nav-menu) {
+    -webkit-backdrop-filter: blur(10px) saturate(140%);
+    backdrop-filter: blur(10px) saturate(140%);
+    border-radius: 28px;
+    transform-origin: 50vw 50vh;
+    animation:
+      1400ms linear both vt-back,
+      1400ms linear both vt-leave-menu;
+  }
+  ::view-transition-old(nav-menu) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
+  @keyframes vt-leave-menu {
+    0%,
+    12% {
+      translate: 0 0;
+      animation-timing-function: cubic-bezier(0.65, 0, 0.25, 1);
+    }
+    85%,
+    100% {
+      translate: 0 -100vh;
+    }
+  }
   @keyframes vt-fade-out {
     to {
       opacity: 0;

@@ -19,6 +19,9 @@
     const logo = nav.querySelector<HTMLElement>('.nav-logo')!;
     const header = nav.querySelector<HTMLElement>('.nav-header')!;
 
+    // A Mac: the glass is the size of the pill itself, not a full-size layer revealed by clip-path (see .flow-glass in NavPill.astro)
+    nav.classList.toggle('flow-glass', /Mac/.test(navigator.platform) && !window.matchMedia('(pointer: coarse)').matches);
+
     // The logo is always available, even when the menu has never been opened.
     if (location.pathname !== '/') prefetch('/', { ignoreSlowConnection: true });
 

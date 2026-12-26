@@ -133,6 +133,17 @@ const isCurrent = (href: string) =>
     transition: background 0.4s ease, clip-path 0.6s var(--ease);
   }
 
+  /* A Mac: the clip-path's own animation ran apart from the panel that grows under it, and for a moment the bottom of the opening menu had no
+     glass (the page showed through). Here the glass is simply as big as the pill and grows with it: one movement, nothing to fall out of step.
+     (The fixed size was for the bent edge, which a Mac does not have, see glass-surface.ts.) */
+  .nav-pill.flow-glass .nav-glass {
+    height: auto;
+    bottom: -1px;
+    border-radius: inherit;
+    clip-path: none;
+    transition: background 0.25s ease;
+  }
+
   @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
     .nav-glass {
       -webkit-backdrop-filter: blur(var(--blur)) saturate(140%);

@@ -1,11 +1,9 @@
 ---
 import Photo from './Photo.astro';
-import FactCard from './FactCard.astro';
 import about from '../assets/img/story/about.webp';
 import parent from '../assets/img/cats/draco-ribbons.webp';
 import plaque from '../assets/img/story/awards.webp';
 import bis from '../assets/img/story/award4.webp';
-import finale from '../assets/img/cats/arya-rosettes.webp';
 
 // Only teasers: one photo, a title and one line each. The full stories live on their own pages (About, Our cats, Awards, Kittens), so nothing here repeats them.
 const items = [
@@ -43,18 +41,6 @@ const items = [
         ))
       }
 
-      <div class="cor-finale">
-        <Photo class="cor-finale-img" src={finale} alt="Arya curled up, her coat covered in large rosettes" widths={[900, 1600, 2400]} sizes="100vw" loading="lazy" />
-        <div class="cor-finale-scrim"></div>
-        <div class="cor-finale-copy">
-          <FactCard class="cor-fact">
-            <h2 slot="title">Born with <em>rosettes</em></h2>
-            A rosette is a spot in two tones: a darker outline around a warm centre, like the markings of a leopard or a jaguar.
-          </FactCard>
-          <div class="cor-ctas" aria-hidden="true"></div> <!-- no button here: the script still animates this element -->
-        </div>
-      </div>
-
       <div class="cor-progress" aria-hidden="true">
         <div class="cor-line"><div class="cor-fill"></div></div>
       </div>
@@ -78,7 +64,7 @@ const items = [
     padding: clamp(4rem, 10vh, 7rem) 1.5rem 3rem;
     display: grid;
     gap: 3rem;
-    /* paper texture: a faint film grain and a soft vignette. The colour itself is set by the script as the finale darkens. */
+    /* paper texture: a faint film grain and a soft vignette */
     background-image:
       radial-gradient(ellipse at center, transparent 55%, rgba(26, 20, 16, 0.07) 100%),
       url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.1 0 0 0 0 0.08 0 0 0 0 0.06 0.14 0 0 0 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
@@ -161,82 +147,27 @@ const items = [
     display: none;
   }
 
-  /* finale: the kittens photo with the call to action (stacked on mobile, full-screen on desktop) */
-  .cor-finale {
-    position: relative;
-    overflow: hidden;
-    border-radius: 10px;
-    aspect-ratio: 4 / 5;
-    color: #fff;
-  }
-  .cor-finale :global(.cor-finale-img) {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-  /* crop: the whole cat stays above the card (wide screens cut the top of the backdrop) */
-  .cor-finale :global(.cor-finale-img) {
-    object-position: 50% 85%;
-  }
-  @media (orientation: portrait) {
-    .cor-finale :global(.cor-finale-img) {
-      object-position: 80% 50%; /* a tall screen shows a third of the width: the head */
-    }
-  }
-  .cor-finale-scrim {
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(to top, rgba(0, 0, 0, 0.8), rgba(0, 0, 0, 0.45) 55%, rgba(0, 0, 0, 0.55));
-    opacity: 0.8;
-  }
-  .cor-finale-copy {
-    --fg: #fff;
-    --inv: var(--ink);
-    color: var(--fg);
-    position: absolute;
-    inset: 0;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    text-align: center;
-    padding: 8%;
-    /* the shadow follows the colour change of the text (white on the dark photo, dark on the light page at the start): it is the opposite colour of the text, so it never shows as a dirty halo */
-    text-shadow: 0 1px 18px color-mix(in srgb, var(--inv) 55%, transparent);
-  }
-  /* the heading and a curiosity in the glass card: in ink on the paper at first, white in its glass once the photo is there (--dark, set by the script) */
-  .cor-finale-copy > :global(.cor-fact) {
-    --fact-fg: var(--fg);
-    --fact-glass: var(--dark, 1);
-    width: min(62rem, 100%);
-  }
-  .cor-ctas:empty {
-    display: none;
-  }
-  .cor-ctas {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 1rem;
-  }
-
   /* ---- Desktop: sticky corridor (script sets data-pinned) ---- */
   .cor[data-pinned] {
     --bar: calc(100vh - 100svh);
     --bar: calc(100lvh - 100svh);
   }
   .cor[data-pinned] .cor-track {
-    /* one extra screen: the finale stays pinned while the page's paper slides up over it (see the rule below) */
+    /* one extra screen: the corridor stays pinned on its last photo while the next section slides up over it (see the rule below) */
     height: calc(200vh + var(--cor-travel));
     height: calc(200lvh + var(--cor-travel)); /* lvh: constant when the mobile address bar slides away */
   }
-  /* the sheet starts on that extra screen, so it covers the finale instead of waiting for it to scroll away
-     (~, not +: Astro puts this component's <script> between the section and the sheet) */
+  /* The page's next chapter (Why Bengals) starts two screens early: its stage sticks while the corridor still stands, clear at first, and the
+     two halves of its photo come up out of the corridor as its paper fades in over the last photo (why-bengals.ts). So the paper under it is
+     only painted below those two screens. (~, not +: Astro puts this component's <script> between the section and the sheet) */
   .cor[data-pinned] ~ :global(.content) {
-    margin-top: -100vh;
-    margin-top: -100lvh;
+    margin-top: -200vh;
+    margin-top: -200lvh;
+    background: linear-gradient(to bottom, transparent 200lvh, var(--paper) 200lvh);
+    box-shadow: none;
+  }
+  .cor[data-pinned] ~ :global(.content .why) {
+    background: transparent;
   }
   .cor[data-pinned] .cor-stage {
     position: sticky;
@@ -299,50 +230,6 @@ const items = [
     bottom: calc(5vh + var(--bar, 0px));
     z-index: 200;
     color: var(--ink);
-  }
-  .cor[data-pinned] .cor-finale {
-    position: absolute;
-    inset: 0;
-    aspect-ratio: auto;
-    border-radius: 0;
-    z-index: 20000;
-    visibility: hidden;
-    pointer-events: none;
-  }
-  .cor[data-pinned] .cor-finale :global(.cor-finale-img) {
-    opacity: 0;
-    will-change: transform, opacity;
-  }
-  /* once the photo is there it keeps drifting very slowly (the script drives `transform`, this drives `scale`) */
-  @media (prefers-reduced-motion: no-preference) {
-    .cor[data-pinned] .cor-finale :global(.cor-finale-img) {
-      animation: cor-drift 26s ease-in-out infinite alternate;
-    }
-  }
-  @keyframes cor-drift {
-    from { scale: 1; }
-    to { scale: 1.07; }
-  }
-  .cor[data-pinned] .cor-finale-scrim {
-    /* the card carries the contrast of the words: the photo only needs a soft shade under it and stays bright */
-    background: linear-gradient(to top, rgba(12, 8, 6, 0.6), rgba(12, 8, 6, 0.2) 30%, rgba(12, 8, 6, 0) 55%, rgba(12, 8, 6, 0.2));
-    opacity: 0;
-  }
-  .cor[data-pinned] .cor-ctas {
-    opacity: 0;
-    pointer-events: none;
-  }
-  .cor[data-pinned] .cor-finale-copy {
-    inset: 0 0 auto 0;
-    height: 100vh;
-    height: 100svh;
-    /* the words sit low: the kitten's face, in the upper part of the photo, stays clear */
-    box-sizing: border-box;
-    justify-content: flex-end;
-    padding: 0 1.5rem clamp(1rem, 3.5vh, 2rem);
-    opacity: 0;
-    pointer-events: none;
-    will-change: opacity, transform;
   }
   /* ---- Phones and tablets (script adds data-phone) ---- */
   .cor[data-phone] .cor-progress {

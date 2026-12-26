@@ -6,6 +6,7 @@ import wild from '../assets/img/cats/arya-tall.webp';
 import chester from '../assets/img/cats/kita-play.webp';
 import cosmo from '../assets/img/kittens/cuddle.webp';
 import { spots } from '../scripts/spots';
+import FactCard from './FactCard.astro';
 
 // One photo per trait. `side` is the side of the page the photo is
 // on, `speed` how far it drifts against the page while it passes, `tilt` how far the spot is turned (degrees).
@@ -36,6 +37,14 @@ const scenes = [
         <div class="why-half why-half--r" aria-hidden="true">
           <Photo src={kita} decorative widths={[800, 1400, 2000]} sizes="100vw" loading="lazy" />
         </div>
+      </div>
+
+      <!-- the two halves have become one photo and filled the screen: a curiosity about the coat comes over it, and leaves before the word -->
+      <div class="why-fact">
+        <FactCard class="why-card">
+          <h2 slot="title">Born with <em>rosettes</em></h2>
+          A rosette is a spot in two tones: a darker outline around a warm centre, like the markings of a leopard or a jaguar.
+        </FactCard>
       </div>
 
       <!-- Knockout: a sheet of paper with the word BENGALS cut out of it, over the photo. At first the letters are so huge
@@ -155,6 +164,25 @@ const scenes = [
   .why-knock,
   .why-stripes {
     display: none;
+  }
+  /* the curiosity under the photo (with the script it stands on the grown photo, see below) */
+  .why-fact {
+    display: flex;
+    justify-content: center;
+    margin-top: 1.25rem;
+  }
+  .why-fact > :global(.why-card) {
+    width: min(62rem, 100%);
+  }
+  .why[data-live] .why-fact {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: calc(100lvh - 100svh + clamp(1rem, 3.5vh, 2rem)); /* above a phone's address bar */
+    z-index: 3;
+    margin: 0;
+    padding: 0 1.5rem;
+    visibility: hidden; /* the script brings it in */
   }
   /* each tile shows its side of the same photo: the image is twice as wide as the tile */
   .why-half :global(img) {
@@ -338,7 +366,7 @@ const scenes = [
   }
   /* ---- pinned sequence (the script sets data-live) ---- */
   .why[data-live] .why-track {
-    --screens: 4.5; /* how many screens of scrolling the pinned part lasts (was 6.8, then 5.2: a shorter home page) */
+    --screens: 6.2; /* how many screens of scrolling the pinned part lasts (was 6.8: a shorter home page) */
     height: calc(100vh * var(--screens));
     height: calc(100lvh * var(--screens)); /* lvh: constant when the mobile address bar slides away */
     padding: 0;
@@ -353,6 +381,8 @@ const scenes = [
     overflow: hidden;
     display: grid;
     place-items: center;
+    /* (--veil: 0 = clear, the end of the corridor shows through; 1 = paper. why-bengals.ts) */
+    background: color-mix(in srgb, var(--paper) calc(var(--veil, 1) * 100%), transparent);
   }
   .why[data-live] .why-img {
     position: relative;
@@ -421,6 +451,15 @@ const scenes = [
     text-transform: uppercase;
   }
   /* each line sits in its own window: the heading rises into it from below */
+  /* (the card's heading is a card heading, not this chapter's big one) */
+  .why[data-live] .why-fact h2,
+  .why .why-fact h2 {
+    margin: 0;
+    font-size: clamp(1.7rem, 2.6vw, 2.5rem);
+    line-height: 1.05;
+    letter-spacing: normal;
+    text-transform: none;
+  }
   .why[data-live] .why-line {
     display: block; /* "Why" on one line, "Bengals?" on the next */
     overflow: hidden;
@@ -465,7 +504,7 @@ const scenes = [
   /* the pinned part is shorter on a phone and a tablet */
   @media (max-width: 1023px) {
     .why[data-live] .why-track {
-      --screens: 5; /* a little longer than on a laptop: the first photo opens on the pinned screen too (was 6.4: too much swiping) */
+      --screens: 6.7; /* a little longer than on a laptop: the first photo opens on the pinned screen too (was 6.4: too much swiping) */
     }
     /* On a phone and a tablet the heading stands in the upper part of the screen (under the pill) and the first scene (photo, statement,
        caption) sits right under it on the same pinned screen; the script moves it onto the stage and opens it there in place. Nothing is pulled

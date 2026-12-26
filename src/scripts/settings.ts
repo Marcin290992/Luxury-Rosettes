@@ -310,21 +310,11 @@ export const HERO = {
   },
 };
 
-// ---- photo corridor: camera, finale and colours ----------------------------------------------------------------------
+// ---- photo corridor: camera ----------------------------------------------------------------------
 export const CORRIDOR = {
-  colors: { ink: [26, 26, 26], paper: [250, 248, 243], white: [255, 255, 255], black: [0, 0, 0] },
-  // Finale, in steps from the first photo (items = number of photos): first the words arrive on the paper, then they
-  // turn white as the kittens photo fades in and everything goes dark.
-  textIn: [-0.95, -0.15], // relative to items: the words come in while the last photo is still passing (from -0.5 there was an empty screen between)
-  darken: [-0.1, 0.9], // starts as soon as the words are in (was 0.7: a step of words alone on empty paper)
-  endAfter: 1.5, // the dark finale holds 0.6 steps before the paper comes over it (was 2.7)
-  ctaFrom: 0.6, // the buttons arrive once this share of the darkening is done
-  ctaPad: 0.2,
-  interactiveAt: 0.6, // text and buttons accept clicks once this visible
+  endAfter: -0.6, // the corridor ends this many steps after `items`: the last photo stands a moment before the next section comes over it
   gate: [-1.3, -0.6], // the photos fade in while the title is still leaving (they used to wait until it was gone: an empty stretch)
   intro: { fadeStart: 0.2, fadeEnd: -0.7, grow: 1.5, scale: 0.5 }, // the title fades from -LEAD + fadeStart to fadeEnd, in steps
-  rise: { copy: 22, ctas: 14 },
-  finale: { zoom: 0.15, scrim: 1 }, // how dark is set by the scrim's gradient in Corridor.astro: heavy behind the words, clear above them
   // phones: tall, narrow photos that alternate sides; the one nearest the camera grows huge and runs off the edge of the
   // screen while the next one stands small on the other side
   dolly: {

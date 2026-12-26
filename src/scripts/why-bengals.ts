@@ -83,12 +83,26 @@
       gsap.set(eyebrow, { autoAlpha: 0, y: 12 });
       gsap.set(headLines, { yPercent: 115, autoAlpha: 0 }); // each line waits below its own window
 
-      tl.to({}, { duration: 0.3 }); // a beat on the full-screen photo
+      // the curiosity rises over the full photo, stands, and leaves before the paper closes in
+      const fact = section.querySelector<HTMLElement>('.why-fact')!;
+      tl.fromTo(fact, { autoAlpha: 0, y: 24 }, { autoAlpha: 1, y: 0, duration: 0.5, ease: 'power2.out' }, 2.8);
+      tl.to({}, { duration: 0.9 }, 3.3);
+      tl.to(fact, { autoAlpha: 0, y: -16, duration: 0.3, ease: 'power1.in' });
       tl.to(knock, { opacity: 1, duration: 0.6 }, '>');
       tl.to(zoom, { s: 1, duration: 1.5, ease: 'power3.inOut', onUpdate: place, immediateRender: false }, '<');
       tl.to({}, { duration: 0.4 }); // a beat on the finished word
       tl.addLabel('cover');
       tl.to(cover, { p: 1, duration: 2, onUpdate: () => drawStripes(stripes, cover.p) }, 'cover');
+      // 0. before all that, on the home page: the two halves come up out of the end of the corridor, from deep in it, while the paper fades
+      //    in over its last photo. It takes the first screen of this track (the track is a screen longer for it).
+      if (document.querySelector('.cor[data-pinned]')) {
+        const screens = Number(getComputedStyle(track).getPropertyValue('--screens')) || 6;
+        const rise = tl.duration() / (screens - 2);
+        tl.shiftChildren(rise, true);
+        tl.fromTo(img, { autoAlpha: 0, scale: 0.3 }, { autoAlpha: 1, scale: 1, duration: rise * 0.85, ease: 'power2.out' }, 0);
+        tl.fromTo(stage, { '--veil': 0 }, { '--veil': 1, duration: rise * 0.65, ease: 'sine.inOut' }, rise * 0.15);
+      }
+
       // The pinned chapter ends on the heading over the dark stripes, and the scenes that follow are pulled up into its last stretch (see
       // .why-more: a negative margin), so the first photo is already rising while the heading arrives.
       const more = section.querySelector<HTMLElement>('.why-more')!;

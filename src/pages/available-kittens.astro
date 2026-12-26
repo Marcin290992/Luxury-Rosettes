@@ -92,7 +92,9 @@ import { breadcrumb } from '../data/seo';
   // each kitten's name and words rise out of their masks as the row comes up (the same reveal as Process and Testimonials)
   mount(() => initLineReveal(Array.from(document.querySelectorAll<HTMLElement>('.list [data-line-reveal]'))), '.list');
 
-  mount(() => initKittenExpand(Array.from(document.querySelectorAll<HTMLElement>('.list .photo'))), '.list');
+  // at once, not put off like the other sections below the first screen (no selector, see mount): it is only a scroll listener, and a visitor who
+  // scrolled right away saw the spots open late. On another page there are no frames and it does nothing.
+  mount(() => initKittenExpand(Array.from(document.querySelectorAll<HTMLElement>('.list .photo'))));
 </script>
 
 <style>

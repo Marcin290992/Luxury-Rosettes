@@ -19,7 +19,7 @@ interface Card {
 interface Props {
   cards: Card[];
   // For a stack that follows a section which is held still (sticky): `pull` (negative) pulls the stack up over its end, so the first card sits on the
-  // screen from the moment the stripes have covered it; `lead` is the scrolling that first card is given to unfold, from the right to the left, in place
+  // screen while that section is still held; `lead` is the scrolling that first card is given to be opened by the accordion stripes, in place
   // (it does not come up from below), before the next card slides over it. Both are lengths, e.g. "-160svh" and "60svh".
   pull?: string;
   lead?: string;
@@ -54,12 +54,14 @@ const { cards, pull, lead } = Astro.props;
   import { SplitText } from 'gsap/SplitText';
   import { mount } from '../scripts/lifecycle';
   import { WORD_HIDDEN } from '../scripts/settings';
+  import { drawStripes } from '../scripts/stripes';
 
   gsap.registerPlugin(ScrollTrigger, SplitText);
 
   mount(() => {
     const mm = gsap.matchMedia();
     const splits: SplitText[] = [];
+    const reveals: HTMLElement[] = []; // their clip-path is taken off again with the rest
 
     // the scrolling the first card is given to unfold in place (0 if it just comes up like the others)
     const leadOf = (items: HTMLElement[]) => {
@@ -116,15 +118,38 @@ const { cards, pull, lead } = Astro.props;
       // (the words stay where they are: they do not leave while the next card covers this one)
     };
 
-    // the first card unfolds from the right to the left, in place, while the section under it stands still (it does not come up from below)
+    // The first card is opened by the accordion, in place, while the section under it stands still (it does not come up from below): five
+    // stripes of it rise from their own bottoms, the lowest first (the site's transition, see drawStripes in scripts/stripes.ts), and the cat
+    // shows through them as they grow. The stripes are one clip-path on the card.
+    const STRIPES = 5;
+    const bands = Array.from({ length: STRIPES }, () => document.createElement('div')); // only hold the numbers drawStripes writes
     const unfold = (items: HTMLElement[], root: HTMLElement, sticky = false) => {
       const reveal = items[0].querySelector<HTMLElement>('[data-cs-reveal]');
       if (!reveal || !leadOf(items)) return;
-      gsap.fromTo(
-        reveal,
-        { clipPath: 'inset(0% 0% 0% 100%)' },
-        { clipPath: 'inset(0% 0% 0% 0%)', ease: 'power1.inOut', onComplete: () => gsap.set(reveal, { clearProps: 'clipPath' }), scrollTrigger: { trigger: sticky ? root : items[0], start: 'top top', end: () => `+=${leadOf(items)}`, scrub: true, invalidateOnRefresh: true } },
-      );
+      const draw = (p: number) => {
+        if (p >= 1) {
+          reveal.style.clipPath = '';
+          return;
+        }
+        drawStripes(bands, p);
+        const points = bands.map((band, i) => {
+          const full = parseFloat(band.style.transform.slice('scaleY('.length)) || 0;
+          const bottom = ((i + 1) * 100) / STRIPES;
+          const top = bottom - full * (100 / STRIPES + (full ? 0.2 : 0)); // the 0.2 closes the hairline between two full stripes
+          return `0% ${top.toFixed(3)}%, 100% ${top.toFixed(3)}%, 100% ${bottom}%, 0% ${bottom}%`;
+        });
+        reveal.style.clipPath = `polygon(${points.join(', ')})`;
+      };
+      draw(0);
+      ScrollTrigger.create({
+        trigger: sticky ? root : items[0],
+        start: 'top top',
+        end: () => `+=${leadOf(items)}`,
+        invalidateOnRefresh: true,
+        onUpdate: (self) => draw(self.progress),
+        onRefresh: (self) => draw(self.progress),
+      });
+      reveals.push(reveal);
     };
 
     // ---- a laptop: the capture's mechanism, a pin on each card (all but the last) with pinSpacing off, and a scrub that follows the scroll ----
@@ -150,6 +175,7 @@ const { cards, pull, lead } = Astro.props;
       return () => {
         roots.forEach((root) => delete root.dataset.live);
         splits.splice(0).forEach((s) => s.revert());
+        reveals.splice(0).forEach((el) => (el.style.clipPath = ''));
       };
     });
 
@@ -177,6 +203,7 @@ const { cards, pull, lead } = Astro.props;
       return () => {
         roots.forEach((root) => delete root.dataset.live);
         splits.splice(0).forEach((s) => s.revert());
+        reveals.splice(0).forEach((el) => (el.style.clipPath = ''));
       };
     });
 

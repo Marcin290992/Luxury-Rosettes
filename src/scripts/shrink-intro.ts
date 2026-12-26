@@ -8,7 +8,6 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { SplitText } from 'gsap/SplitText';
 import { SHRINK_INTRO, WORD_HIDDEN, HERO } from './settings';
-import { drawStripes } from './stripes';
 import { getScrollY } from './scroller';
 
 gsap.registerPlugin(ScrollTrigger, SplitText);
@@ -110,21 +109,7 @@ export function initShrinkIntro(root: HTMLElement, o = SHRINK_INTRO) {
         { opacity: 0, ease: 'none', immediateRender: false, scrollTrigger: { trigger: about, start: 'top top-=45%', end: 'top top-=100%', scrub: true } },
       );
     }
-    // Then the stripes (the site's transition, the same as in the Why Bengals chapter and the stripe cover): in the last screen of the hold they rise
-    // from the bottom one after another and cover the screen in the colour of the dark page; the photo of the next section comes up while they close,
-    // so there is no empty dark screen between them.
-    const stripes = Array.from(about.querySelectorAll<HTMLElement>('.si-stripes > div'));
-    if (stripes.length) {
-      const draw = (p: number) => drawStripes(stripes, p);
-      draw(0);
-      ScrollTrigger.create({
-        trigger: about,
-        start: 'top top-=100%',
-        end: 'top top-=160%', // the photo of the next section starts to unfold where they end (see `pull` and `lead` of CatStack on the page)
-        onUpdate: (self) => draw(self.progress),
-        onRefresh: (self) => draw(self.progress),
-      });
-    }
+    // (the next section's first card is then opened over this one by accordion stripes, see CatStack)
 
     return () => {
       opening?.kill();

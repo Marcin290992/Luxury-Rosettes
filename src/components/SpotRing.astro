@@ -1,0 +1,33 @@
+---
+// The dotted line round a spot of the coat: the site's signature, drawn round every photo cut to a spot. The same curve as the photo's clip,
+// a little larger. Its parent is positioned and is NOT the clipped element (the clip would cut the ring off): it holds the ring and the clipped
+// photo side by side. --ring-out: how far the ring stands off the photo, as a share of its box (7% unless the place is tight).
+interface Props {
+  d?: string; // the spot (objectBoundingBox units); empty where a script draws it
+  class?: string;
+}
+const { d = '', class: extra } = Astro.props;
+---
+
+<svg class:list={['spot-ring', extra]} viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+  <path d={d} vector-effect="non-scaling-stroke"></path>
+</svg>
+
+<style is:global>
+  .spot-ring {
+    position: absolute;
+    left: calc(-1 * var(--ring-out, 7%));
+    top: calc(-1 * var(--ring-out, 7%));
+    width: calc(100% + 2 * var(--ring-out, 7%));
+    height: calc(100% + 2 * var(--ring-out, 7%));
+    overflow: visible;
+    pointer-events: none;
+  }
+  .spot-ring path {
+    fill: none;
+    stroke: var(--gold);
+    stroke-width: 1px;
+    stroke-dasharray: 3 6;
+    opacity: 0.8;
+  }
+</style>

@@ -96,8 +96,8 @@ function buildStoryMobile(story: HTMLElement, heroTl: gsap.core.Timeline, heroEn
   const nums = q('.num');
   const bigShape = story.querySelector<HTMLElement>('.big')!;
   const smallShape = story.querySelector<HTMLElement>('.small')!;
-  const bigPath = story.querySelector('#clipBig path')!;
-  const smallPath = story.querySelector('#clipSmall path')!;
+  const bigPath = [story.querySelector('#clipBig path')!, story.querySelector('.big-ring path')!];
+  const smallPath = [story.querySelector('#clipSmall path')!, story.querySelector('.small-ring path')!];
   const words = steps.map((s) => splitWords(s.querySelector<HTMLElement>('.heading')!));
   const extras = steps.map((s) => gsap.utils.toArray<HTMLElement>('.eyebrow, .cta', s));
   const last = steps.length - 1;
@@ -119,8 +119,8 @@ function buildStoryMobile(story: HTMLElement, heroTl: gsap.core.Timeline, heroEn
   // the story waits, invisible, under the dive; step 01 is built up in the hero's timeline (below), in place
   const progressEl = story.querySelector<HTMLElement>('.progress')!;
   const firstImgs = [bigLayers[0], smallLayers[0]].map((l) => l.querySelector('img')!);
-  bigPath.setAttribute('d', bigShapes[0]);
-  smallPath.setAttribute('d', smallShapes[0]);
+  bigPath.forEach((path) => path.setAttribute('d', bigShapes[0]));
+  smallPath.forEach((path) => path.setAttribute('d', smallShapes[0]));
   place();
   gsap.set(story, { autoAlpha: 0 });
   gsap.set(steps, { autoAlpha: 0 });
@@ -129,6 +129,11 @@ function buildStoryMobile(story: HTMLElement, heroTl: gsap.core.Timeline, heroEn
   gsap.set(extras.flat(), { autoAlpha: 0, y: RISE.text });
   gsap.set([bigLayers.slice(1), smallLayers.slice(1)], { autoAlpha: 0 });
   gsap.set(bigLayers[0], { clipPath: CLIP.closedX });
+  const rings = [story.querySelector('.big-ring')!, story.querySelector('.small-ring')!]; // the dotted line round each photo
+  // uncovered as its photo is (CLIP), with room for the ring that stands outside its own box
+  const RING = { open: 'inset(-8% -8% -8% -8%)', closedX: 'inset(-8% 108% -8% -8%)', closedY: 'inset(108% -8% -8% -8%)' };
+  gsap.set(rings[0], { clipPath: RING.closedX });
+  gsap.set(rings[1], { clipPath: RING.closedY });
   gsap.set(smallLayers[0], { clipPath: CLIP.closedY });
   gsap.set(firstImgs, { scale: ZOOM_IN });
   gsap.set(nums.slice(1), { autoAlpha: 0, y: RISE.count });
@@ -145,6 +150,8 @@ function buildStoryMobile(story: HTMLElement, heroTl: gsap.core.Timeline, heroEn
 
   // the entrance, as on a laptop: photo masks open while the images settle, the words rise, then the button and the progress line
   const E = S.entrance;
+  heroTl.fromTo(rings[0], { clipPath: RING.closedX }, { clipPath: RING.open, duration: E.bigMask, ease: 'power3.out' }, enterAt)
+    .fromTo(rings[1], { clipPath: RING.closedY }, { clipPath: RING.open, duration: E.smallMask, ease: 'power3.out' }, enterAt + E.smallDelay);
   heroTl
     .fromTo(story, { autoAlpha: 0 }, { autoAlpha: 1, duration: E.showDur }, enterAt)
     .fromTo(bigLayers[0], { clipPath: CLIP.closedX }, { clipPath: CLIP.open, duration: E.bigMask, ease: 'power3.out' }, enterAt)

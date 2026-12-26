@@ -1,5 +1,6 @@
 ---
 import Photo from './Photo.astro';
+import SpotRing from './SpotRing.astro';
 import LetterButton from './LetterButton.astro';
 import kittens from '../assets/img/kittens/blanket.webp';
 import ourCats from '../assets/img/cats/arya.webp';
@@ -64,6 +65,8 @@ const small = [
 
   <div class="photos">
     <div class="shape big">
+      <SpotRing class="big-ring" />
+      <div class="clip">
       {
         big.map((p) => (
           <div class="layer">
@@ -78,8 +81,11 @@ const small = [
           </div>
         ))
       }
+      </div>
     </div>
     <div class="shape small" aria-hidden="true">
+      <SpotRing class="small-ring" />
+      <div class="clip">
       {
         small.map((p) => (
           <div class="layer">
@@ -94,6 +100,7 @@ const small = [
           </div>
         ))
       }
+      </div>
     </div>
   </div>
 
@@ -146,6 +153,33 @@ const small = [
   }
   .small {
     display: none;
+  }
+  /* the dotted ring only where the photos are cut to spots (the two pinned layouts) */
+  .clip {
+    display: contents;
+  }
+  .story :global(.spot-ring) {
+    display: none;
+  }
+  .story[data-mobile] :global(.spot-ring),
+  .story[data-pinned] :global(.spot-ring) {
+    display: block;
+    --ring-out: 4%; /* these photos are large and stand close to the edges of the screen */
+  }
+  .story[data-mobile] .clip,
+  .story[data-pinned] .clip {
+    display: block;
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+  }
+  .story[data-mobile] .big .clip,
+  .story[data-pinned] .big .clip {
+    clip-path: url(#clipBig);
+  }
+  .story[data-mobile] .small .clip,
+  .story[data-pinned] .small .clip {
+    clip-path: url(#clipSmall);
   }
   .big {
     display: grid;
@@ -207,7 +241,6 @@ const small = [
   .story[data-mobile] .shape {
     position: absolute;
     display: block;
-    overflow: hidden;
   }
   /* svh = the viewport with the address bar showing; unlike px read from the script it never changes while scrolling */
   .story[data-mobile] {
@@ -220,7 +253,6 @@ const small = [
     }
   }
   .story[data-mobile] .big {
-    clip-path: url(#clipBig);
     z-index: 1;
     top: var(--nav);
     height: var(--band);
@@ -228,7 +260,6 @@ const small = [
     left: 34vw;
   }
   .story[data-mobile] .small {
-    clip-path: url(#clipSmall);
     z-index: 2;
     top: calc(var(--nav) + var(--band) * 0.5);
     height: calc(var(--band) * 0.5);
@@ -313,14 +344,12 @@ const small = [
   .story[data-pinned] .shape {
     position: absolute;
     display: block;
-    overflow: hidden;
   }
   .story[data-pinned] .big {
     right: 3vw;
     top: 6vh;
     width: 32vw;
     height: 91vh;
-    clip-path: url(#clipBig);
     z-index: 1;
   }
   .story[data-pinned] .small {
@@ -328,7 +357,6 @@ const small = [
     bottom: 3vh;
     width: 16.5vw;
     height: 46vh;
-    clip-path: url(#clipSmall);
     z-index: 2;
   }
   .story[data-pinned] .layer {

@@ -1,0 +1,523 @@
+---
+// The three breeding cats of the Our Cats page, one spread each: a large portrait, two small photos cut to spots of a Bengal's coat, and the
+// words beside them (the layout drawn in FigCraft). A laptop: words, spots, portrait, the sides changing from cat to cat. A tablet held
+// upright: the spots and the portrait (to the edge of the screen) above, the words below. A phone: portrait, spots, words.
+// Each spread is opened by the accordion stripes over what is on the screen before it: the first over the held screen of the intro above
+// (see ShrinkIntro.astro), every next one over the cat before it, which is held still meanwhile. The grounds go dark, light, dark.
+// The stripes bring only the ground: once it is whole, the portrait, the name, the words and the spots arrive one after another.
+import Photo from './Photo.astro';
+import SpotRing from './SpotRing.astro';
+import { bigShapes, smallShapes } from '../scripts/stage/shapes';
+import type { ImageMetadata } from 'astro';
+
+type Shot = { src: ImageMetadata; alt: string; position?: string };
+export interface Cat {
+  name: string;
+  role: string;
+  line: string;
+  text: string[];
+  facts: [string, string][];
+  portrait: Shot;
+  spots: [Shot, Shot];
+}
+interface Props {
+  cats: Cat[];
+}
+const { cats } = Astro.props;
+const shapes = [...bigShapes, ...smallShapes];
+---
+
+<div class="cats" data-cats>
+  <svg class="cat-defs" width="0" height="0" aria-hidden="true" focusable="false">
+    <defs>
+      {cats.flatMap((_, i) => [0, 1].map((j) => <clipPath id={`cat-spot-${i}-${j}`} clipPathUnits="objectBoundingBox"><path d={shapes[(i * 2 + j) % shapes.length]} /></clipPath>))}
+    </defs>
+  </svg>
+  {
+    cats.map((cat, i) => (
+      <div class="cat-wrap" data-cat-wrap>
+        <section class:list={['cat', { flip: i % 2 === 1, dark: i % 2 === 0 }]} data-cat aria-label={cat.name}>
+          <div class="cat-portrait">
+            <div class="cat-mask">
+              <div class="cat-hold">
+                <Photo src={cat.portrait.src} alt={cat.portrait.alt} widths={[700, 1100, 1600]} sizes="(min-width: 900px) 45vw, 100vw" loading={i === 0 ? 'eager' : 'lazy'} style={`object-position:${cat.portrait.position ?? '50% 50%'}`} />
+              </div>
+            </div>
+          </div>
+          <div class="cat-spots">
+            {cat.spots.map((s, j) => (
+              <div class="cat-spot">
+                <SpotRing d={shapes[(i * 2 + j) % shapes.length]} />
+                <div class="cat-shape" style={`clip-path:url(#cat-spot-${i}-${j})`}>
+                  <Photo src={s.src} alt={s.alt} widths={[300, 600]} sizes="(min-width: 900px) 14vw, 40vw" loading={i === 0 ? 'eager' : 'lazy'} style={`object-position:${s.position ?? '50% 50%'}`} />
+                </div>
+              </div>
+            ))}
+          </div>
+          <div class="cat-words">
+            <p class="cat-role">{cat.role}</p>
+            <h2><span>{cat.name}</span></h2>
+            <dl>
+              {cat.facts.map(([term, value]) => (
+                <div><dt>{term}</dt><dd>{value}</dd></div>
+              ))}
+            </dl>
+            <p class="cat-line">{cat.line}</p>
+            {cat.text.map((t) => <p class="cat-text">{t}</p>)}
+          </div>
+        </section>
+      </div>
+    ))
+  }
+</div>
+
+<script>
+  import gsap from 'gsap';
+  import { ScrollTrigger } from 'gsap/ScrollTrigger';
+  import { mount } from '../scripts/lifecycle';
+  import { drawStripes } from '../scripts/stripes';
+  import { scrollBox } from '../scripts/scroller';
+
+  gsap.registerPlugin(ScrollTrigger);
+
+  const GROUND_DONE = 0.97; // the accordion's progress at which the ground counts as whole
+
+  // What stands on a spread arrives by itself, in time and not with the scroll, so it looks the same however fast the page is scrolled and never
+  // stops half way. An element arrives once the ground is whole AND it is on the screen (on a phone the words are further down than the
+  // portrait). Those that are ready together follow one another by their `at` (seconds). Only transforms and opacity move.
+  function arrival(spread: HTMLElement) {
+    type Item = { el: Element; at: number; hide: () => void; show: (delay: number) => void; moved: Element[] };
+    const items: Item[] = [];
+    const add = (el: Element | null, at: number, moved: Element[], from: gsap.TweenVars[], to: gsap.TweenVars[]) => {
+      if (!el) return;
+      items.push({
+        el,
+        at,
+        moved,
+        hide: () => moved.forEach((m, i) => gsap.set(m, from[i])),
+        show: (delay) => moved.forEach((m, i) => gsap.to(m, { delay, ease: 'power3.out', duration: 0.8, ...to[i] })),
+      });
+    };
+    const rise = (el: Element | null, at: number) => add(el, at, el ? [el] : [], [{ y: 24, opacity: 0 }], [{ y: 0, opacity: 1 }]);
+
+    // the portrait is uncovered from its foot upwards (the mask goes up, what it holds stays put) and settles from a slight zoom
+    const portrait = spread.querySelector('.cat-portrait');
+    if (portrait) {
+      add(
+        portrait,
+        0,
+        [portrait.querySelector('.cat-mask')!, portrait.querySelector('.cat-hold')!, portrait.querySelector('img')!],
+        [{ yPercent: 101 }, { yPercent: -101 }, { scale: 1.14 }],
+        [{ yPercent: 0, duration: 0.9 }, { yPercent: 0, duration: 0.9 }, { scale: 1, duration: 1.5 }],
+      );
+    }
+    rise(spread.querySelector('.cat-role'), 0.2);
+    const name = spread.querySelector('h2');
+    if (name) add(name, 0.25, [name.firstElementChild!], [{ yPercent: 105 }], [{ yPercent: 0 }]);
+    rise(spread.querySelector('dl'), 0.38);
+    rise(spread.querySelector('.cat-line'), 0.48);
+    spread.querySelectorAll('.cat-text').forEach((el, i) => rise(el, 0.58 + i * 0.08));
+    spread.querySelectorAll('.cat-spot').forEach((el, i) => add(el, 0.65 + i * 0.16, [el], [{ scale: 0 }], [{ scale: 1, duration: 0.7 }]));
+
+    const shown = new Set<Item>();
+    const inView = new Set<Element>();
+    let ready = false;
+    const flush = () => {
+      if (!ready) return;
+      const next = items.filter((item) => !shown.has(item) && inView.has(item.el));
+      if (!next.length) return;
+      const first = Math.min(...next.map((item) => item.at));
+      next.forEach((item) => {
+        shown.add(item);
+        item.show(item.at - first);
+      });
+    };
+    const seen = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((e) => (e.isIntersecting ? inView.add(e.target) : inView.delete(e.target)));
+        flush();
+      },
+      { rootMargin: '0px 0px -5% 0px' },
+    );
+    const hide = () => {
+      items.forEach((item) => {
+        gsap.killTweensOf(item.moved);
+        item.hide();
+      });
+    };
+    hide();
+    items.forEach((item) => seen.observe(item.el));
+    return {
+      go: () => {
+        if (ready) return;
+        ready = true;
+        flush();
+      },
+      reset: () => {
+        if (!ready) return;
+        ready = false;
+        shown.clear();
+        hide();
+      },
+      destroy: () => {
+        seen.disconnect();
+        items.forEach((item) => {
+          gsap.killTweensOf(item.moved);
+          gsap.set(item.moved, { clearProps: 'transform,opacity' });
+        });
+      },
+    };
+  }
+
+  // The accordion: five stripes of the screen rise from their own bottoms, the lowest first (the site's transition, see drawStripes), and the
+  // next cat shows through them as they grow. The stripes are one clip-path on the spread, which stands still meanwhile (CSS sticky at the
+  // top of its wrap). Every wrap is sticky too: once its spread has been read to the end it stays, its bottom at the
+  // bottom of the screen, under the stripes of the next one. Its `top` depends on its height, so it is set here.
+  // No selector for mount(): it must run at once, not be put off like the other sections below the first screen.
+  mount(() => {
+    const root = document.querySelector<HTMLElement>('[data-cats]');
+    if (!root) return;
+    const wraps = Array.from(root.querySelectorAll<HTMLElement>('[data-cat-wrap]'));
+    const mm = gsap.matchMedia();
+    mm.add('(prefers-reduced-motion: no-preference)', () => {
+      const STRIPES = 5;
+      const box = scrollBox(); // the touch devices' scroll box (null: the window scrolls)
+      const screen = () => box?.clientHeight ?? window.innerHeight;
+      const hold = () => {
+        const h = screen();
+        root.style.setProperty('--vh', `${h}px`);
+        wraps.forEach((wrap) => (wrap.style.top = `${Math.min(0, h - wrap.offsetHeight)}px`));
+      };
+      hold();
+      const sizes = new ResizeObserver(hold);
+      wraps.forEach((wrap) => sizes.observe(wrap));
+      window.addEventListener('resize', hold);
+      const contents: ReturnType<typeof arrival>[] = [];
+
+      wraps.forEach((wrap) => {
+        const spread = wrap.querySelector<HTMLElement>('[data-cat]')!;
+        const bands = Array.from({ length: STRIPES }, () => document.createElement('div')); // only hold the numbers drawStripes writes
+        const content = arrival(spread);
+        const draw = (p: number) => {
+          if (p >= GROUND_DONE) content.go();
+          if (p >= 1) {
+            spread.style.clipPath = 'none';
+            return;
+          }
+          drawStripes(bands, p);
+          const band = screen() / STRIPES;
+          const points = bands.map((el, i) => {
+            const full = parseFloat(el.style.transform.slice('scaleY('.length)) || 0;
+            const bottom = (i + 1) * band;
+            const top = bottom - full * (band + (full ? 1 : 0)); // the 1px closes the hairline between two full stripes
+            return `0px ${top.toFixed(1)}px, 100% ${top.toFixed(1)}px, 100% ${bottom.toFixed(1)}px, 0px ${bottom.toFixed(1)}px`;
+          });
+          spread.style.clipPath = `polygon(${points.join(', ')})`;
+        };
+        draw(0);
+        ScrollTrigger.create({
+          trigger: wrap,
+          start: 'top top',
+          end: () => `+=${wrap.offsetHeight - spread.offsetHeight}`, // the room the spread stands still for
+          invalidateOnRefresh: true,
+          onUpdate: (self) => draw(self.progress),
+          onRefresh: (self) => draw(self.progress),
+          onLeaveBack: () => content.reset(), // the ground is gone again, nobody sees it: the next time it arrives anew
+        });
+        contents.push(content);
+      });
+      return () => {
+        contents.forEach((content) => content.destroy());
+        sizes.disconnect();
+        window.removeEventListener('resize', hold);
+        root.style.removeProperty('--vh');
+        wraps.forEach((wrap) => {
+          wrap.style.top = '';
+          wrap.querySelector<HTMLElement>('[data-cat]')!.style.clipPath = '';
+        });
+      };
+    });
+    return () => mm.revert();
+  });
+</script>
+
+<style>
+  .cats {
+    position: relative;
+    z-index: 2; /* above the intro's screen, which is held still under the first spread */
+  }
+  .cat-defs {
+    position: absolute;
+  }
+
+  /* the first spread is pulled up over the held screen of the intro, every next one over the end of the spread before it; each stands at
+     the top while the accordion opens it (the block after it is that length). The last one, once read, stands for a moment and then leaves by a
+     plain scroll, the next section right under it */
+  @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+    .cats {
+      margin-top: -220svh;
+    }
+    .cat-wrap {
+      position: sticky;
+    }
+    /* the last cat stays for this much scrolling, so that a quick turn of the wheel does not take her straight off the screen. Nothing
+       slides over her: the section that follows begins under this room */
+    .cats::after {
+      content: '';
+      display: block;
+      height: 70svh;
+    }
+    /* --rest: how long a read cat stands alone before the stripes of the next one begin */
+    .cat-wrap + .cat-wrap {
+      margin-top: calc(40svh - var(--vh, 100svh));
+    }
+    .cat-wrap::after {
+      content: '';
+      display: block;
+      height: 60svh;
+    }
+    .cat {
+      position: sticky;
+      top: 0;
+      clip-path: inset(100% 0 0 0); /* hidden until the script draws the stripes */
+    }
+  }
+
+  .cat {
+    --pad: 1.5rem;
+    --radius: 18px;
+    box-sizing: border-box;
+    min-height: 100vh;
+    min-height: 100lvh;
+    background: var(--paper);
+    color: var(--ink);
+    display: grid;
+    align-content: start;
+    gap: 1.25rem;
+    padding: 6rem var(--pad) 3.5rem;
+    grid-template-areas: 'portrait' 'spots' 'words';
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cat.dark {
+    background: var(--ink-warm);
+    color: var(--cream);
+  }
+  .cat-portrait {
+    grid-area: portrait;
+    border-radius: var(--radius);
+    overflow: hidden;
+    aspect-ratio: 1;
+  }
+  .cat-mask,
+  .cat-hold {
+    height: 100%;
+  }
+  .cat-mask {
+    overflow: hidden;
+    border-radius: inherit;
+  }
+  .cat-portrait :global(img),
+  .cat-spot :global(img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .cat-spots {
+    grid-area: spots;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .cat-spot {
+    position: relative;
+    width: 34%;
+    aspect-ratio: 1;
+  }
+  .cat-shape {
+    width: 100%;
+    height: 100%;
+  }
+  .cat-spot + .cat-spot {
+    width: 42%;
+  }
+  .cat-words {
+    grid-area: words;
+  }
+  .cat-role {
+    margin: 0 0 0.75rem;
+    font-family: var(--font-body);
+    font-size: 0.7rem;
+    font-weight: 500;
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+    color: var(--gold-deep);
+  }
+  h2 {
+    margin: 0 0 1.25rem;
+    font-family: var(--font-heading);
+    font-weight: 300;
+    font-size: clamp(3.6rem, 16vw, 5rem);
+    line-height: 0.95;
+    text-transform: uppercase;
+  }
+  /* the name rises through the heading's own window */
+  h2 {
+    overflow: hidden;
+  }
+  h2 span {
+    display: block;
+  }
+  dl {
+    margin: 0 0 1.5rem;
+    padding-top: 1.25rem;
+    position: relative;
+    display: grid;
+    gap: 0.5rem;
+    font-family: var(--font-body);
+  }
+  dl::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 3.5rem;
+    height: 1px;
+    background: var(--gold-deep);
+  }
+  dl div {
+    display: grid;
+    grid-template-columns: 7rem minmax(0, 1fr);
+    gap: 1rem;
+    align-items: baseline;
+  }
+  dt {
+    font-size: 0.66rem;
+    font-weight: 500;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--gold-deep);
+  }
+  dd {
+    margin: 0;
+    font-size: 0.88rem;
+    line-height: 1.5;
+  }
+  .cat-line {
+    margin: 0 0 1.25rem;
+    font-family: var(--font-heading);
+    font-style: italic;
+    font-weight: 300;
+    font-size: clamp(1.35rem, 2.1vw, 1.9rem);
+    line-height: 1.3;
+  }
+  .cat-text {
+    margin: 0 0 0.9rem;
+    font-family: var(--font-body);
+    font-size: 0.92rem;
+    line-height: 1.75;
+  }
+
+  /* a tablet held upright (and a narrow window): the spots beside the portrait, which runs to the edge of the screen; the words below */
+  @media (min-width: 600px) {
+    .cat {
+      --pad: 2.5rem;
+      grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+      grid-template-areas: 'spots portrait' 'words words';
+      column-gap: 2rem;
+      row-gap: 2rem;
+    }
+    .cat.flip {
+      grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+      grid-template-areas: 'portrait spots' 'words words';
+    }
+    .cat-portrait {
+      aspect-ratio: 7 / 10;
+      margin-right: calc(-1 * var(--pad));
+      border-radius: var(--radius) 0 0 var(--radius);
+    }
+    .flip .cat-portrait {
+      margin: 0 0 0 calc(-1 * var(--pad));
+      border-radius: 0 var(--radius) var(--radius) 0;
+    }
+    .cat-spots {
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: flex-start;
+      padding: 1rem 0;
+    }
+    .cat-spot {
+      width: 68%;
+    }
+    .cat-spot + .cat-spot {
+      width: 76%;
+      align-self: flex-end;
+    }
+    h2 {
+      font-size: 6rem;
+    }
+  }
+
+  /* a laptop, a tablet held sideways: one screen. Words, spots, portrait; every second cat the other way round */
+  @media (min-width: 900px) and (orientation: landscape) {
+    .cat,
+    .cat.flip {
+      --pad: 6vw;
+      height: auto;
+      align-content: center;
+      align-items: center;
+      column-gap: 2.5vw;
+      grid-template-columns: minmax(0, 1fr) 13vw auto;
+      grid-template-areas: 'words spots portrait';
+      padding: 6rem var(--pad) 2.5rem;
+    }
+    .cat.flip {
+      grid-template-columns: auto 13vw minmax(0, 1fr);
+      grid-template-areas: 'portrait spots words';
+    }
+    .cat-portrait,
+    .flip .cat-portrait {
+      margin: 0;
+      border-radius: var(--radius);
+      height: min(calc(100svh - 9rem), 52rem);
+      width: min(36vw, calc((100svh - 9rem) * 0.75), 39rem);
+      aspect-ratio: auto;
+    }
+    .cat-spots {
+      align-self: stretch;
+      align-items: center;
+      padding: 0;
+      margin-block: auto;
+      height: min(calc(100svh - 9rem), 52rem);
+    }
+    .cat-spot {
+      width: 86%;
+      align-self: flex-end;
+    }
+    .cat-spot + .cat-spot {
+      width: 100%;
+      align-self: flex-start;
+    }
+    .cat-words {
+      max-width: 31rem;
+    }
+    .flip .cat-words {
+      justify-self: end;
+    }
+    h2 {
+      font-size: clamp(4rem, min(9vw, 17svh), 9rem);
+      margin-bottom: min(1.25rem, 2svh);
+    }
+    dl {
+      margin-bottom: min(1.5rem, 2.4svh);
+      padding-top: min(1.25rem, 2svh);
+    }
+    .cat-line {
+      font-size: clamp(1.3rem, min(2vw, 3.4svh), 1.9rem);
+    }
+    .cat-text {
+      font-size: clamp(0.82rem, 1.7svh, 0.95rem);
+      line-height: 1.7;
+    }
+  }
+</style>

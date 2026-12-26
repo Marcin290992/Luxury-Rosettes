@@ -12,6 +12,7 @@ import { KITTEN_EXPAND } from './settings';
 export function initKittenExpand(frames: HTMLElement[], c = KITTEN_EXPAND): (() => void) | undefined {
   if (!frames.length || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const media = frames.map((f) => f.querySelector<HTMLElement>('img'));
+  const rings = frames.map((f) => f.querySelector<SVGElement>('.spot-ring')); // the dotted line comes in as the spot opens
   let raf = 0;
 
   const apply = () => {
@@ -33,6 +34,8 @@ export function initKittenExpand(frames: HTMLElement[], c = KITTEN_EXPAND): (() 
       const sy = (c.startHeight + (100 - c.startHeight) * e) / 100;
       frame.style.transform = `scale(${sx.toFixed(4)}, ${sy.toFixed(4)})`;
       const zoom = c.mediaZoom + (1 - c.mediaZoom) * e;
+      const ring = rings[i];
+      if (ring) ring.style.opacity = e.toFixed(3);
       const m = media[i];
       if (m) m.style.transform = `scale(${(zoom / sx).toFixed(4)}, ${(zoom / sy).toFixed(4)})`;
     });
@@ -53,6 +56,8 @@ export function initKittenExpand(frames: HTMLElement[], c = KITTEN_EXPAND): (() 
       f.style.transform = '';
       const m = media[i];
       if (m) m.style.transform = '';
+      const ring = rings[i];
+      if (ring) ring.style.opacity = '';
     });
   };
 }

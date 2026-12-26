@@ -96,7 +96,12 @@ export function initShrinkIntro(root: HTMLElement, o = SHRINK_INTRO) {
       gsap.fromTo(
         col,
         { x: narrowX(c.x), y: c.from },
-        { y: c.to, ease: 'none', scrollTrigger: { trigger: about, start: 'top bottom', end: 'bottom top', scrub: true } },
+        {
+          // whatever the screen's height, the tiles have all left it (the columns reach 112% of it) before the next section begins to open
+          y: () => Math.min(c.to, -1.2 * about.offsetHeight),
+          ease: 'none',
+          scrollTrigger: { trigger: about, start: 'top bottom', end: 'bottom top+=10%', scrub: true, invalidateOnRefresh: true },
+        },
       );
     });
 
@@ -109,7 +114,7 @@ export function initShrinkIntro(root: HTMLElement, o = SHRINK_INTRO) {
         { opacity: 0, ease: 'none', immediateRender: false, scrollTrigger: { trigger: about, start: 'top top-=45%', end: 'top top-=100%', scrub: true } },
       );
     }
-    // (the next section's first card is then opened over this one by accordion stripes, see CatStack)
+    // (the next section is then opened over this one by accordion stripes, see CatSpreads)
 
     return () => {
       opening?.kill();

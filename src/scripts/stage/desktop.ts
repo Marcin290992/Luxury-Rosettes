@@ -59,8 +59,8 @@ function build(stage: HTMLElement, story: HTMLElement) {
   const bigLayers = q('.big .layer');
   const smallLayers = q('.small .layer');
   const nums = q('.num');
-  const bigPath = story.querySelector('#clipBig path')!;
-  const smallPath = story.querySelector('#clipSmall path')!;
+  const bigPath = [story.querySelector('#clipBig path')!, story.querySelector('.big-ring path')!];
+  const smallPath = [story.querySelector('#clipSmall path')!, story.querySelector('.small-ring path')!];
   const words = steps.map((s) => splitWords(s.querySelector<HTMLElement>('.heading')!));
   const extras = steps.map((s) => gsap.utils.toArray<HTMLElement>('.eyebrow, .cta', s));
   const firstImgs = [bigLayers[0], smallLayers[0]].map((l) => l.querySelector('img')!);
@@ -85,8 +85,8 @@ function build(stage: HTMLElement, story: HTMLElement) {
   const LAYOUT = { big: BOXES_DESKTOP.big.map(box), small: BOXES_DESKTOP.small.map(box) };
 
   // ---- starting state (everything the timeline animates *from*) ----
-  bigPath.setAttribute('d', bigShapes[0]);
-  smallPath.setAttribute('d', smallShapes[0]);
+  bigPath.forEach((path) => path.setAttribute('d', bigShapes[0]));
+  smallPath.forEach((path) => path.setAttribute('d', smallShapes[0]));
   // the spot of the eye on screen is worked out by the hero (it depends on how the photo is cropped)
   const eye = () => readEye(heroImg, EYE_FALLBACK.laptop);
   const origin = () => originOf(eye());
@@ -108,6 +108,11 @@ function build(stage: HTMLElement, story: HTMLElement) {
   gsap.set(extras.flat(), { autoAlpha: 0, y: RISE.text });
   gsap.set([bigLayers.slice(1), smallLayers.slice(1)], { autoAlpha: 0 });
   gsap.set(bigLayers[0], { clipPath: CLIP.closedX });
+  const rings = [story.querySelector('.big-ring')!, story.querySelector('.small-ring')!]; // the dotted line round each photo
+  // uncovered as its photo is (CLIP), with room for the ring that stands outside its own box
+  const RING = { open: 'inset(-8% -8% -8% -8%)', closedX: 'inset(-8% 108% -8% -8%)', closedY: 'inset(108% -8% -8% -8%)' };
+  gsap.set(rings[0], { clipPath: RING.closedX });
+  gsap.set(rings[1], { clipPath: RING.closedY });
   gsap.set(smallLayers[0], { clipPath: CLIP.closedY });
   gsap.set(firstImgs, { scale: ZOOM_IN });
   gsap.set(nums, { autoAlpha: 0, y: RISE.count });
@@ -151,6 +156,8 @@ function build(stage: HTMLElement, story: HTMLElement) {
   // 2. Entrance: masks open, images settle from a slow zoom, heading rises line by line
   const E = S.entrance;
   const wordsAt = INTRO + E.wordsAt;
+  head.fromTo(rings[0], { clipPath: RING.closedX }, { clipPath: RING.open, duration: E.bigMask, ease: 'power3.out' }, INTRO)
+    .fromTo(rings[1], { clipPath: RING.closedY }, { clipPath: RING.open, duration: E.smallMask, ease: 'power3.out' }, INTRO + E.smallDelay);
   head.fromTo(bigLayers[0], { clipPath: CLIP.closedX }, { clipPath: CLIP.open, duration: E.bigMask, ease: 'power3.out' }, INTRO)
     .fromTo(firstImgs[0], { scale: ZOOM_IN }, { scale: 1, duration: E.bigImg, ease: 'power2.out' }, INTRO)
     .fromTo(smallLayers[0], { clipPath: CLIP.closedY }, { clipPath: CLIP.open, duration: E.smallMask, ease: 'power3.out' }, INTRO + E.smallDelay)

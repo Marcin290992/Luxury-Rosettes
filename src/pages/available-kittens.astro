@@ -9,6 +9,7 @@ import Footer from '../components/Footer.astro';
 import closeToPhoto from '../assets/img/kittens/elsa.webp';
 import closingPhoto from '../assets/img/kittens/basket.webp'; // not the photo of the home page's closing screen
 import { spots } from '../scripts/spots';
+import SpotRing from '../components/SpotRing.astro';
 import elsa from '../assets/img/kittens/elsa-frame.webp';
 import emma from '../assets/img/kittens/emma.webp';
 import eliksir from '../assets/img/kittens/eliksir.webp';
@@ -64,7 +65,10 @@ import { breadcrumb } from '../data/seo';
       {
         kittens.map((k, i) => (
           <li class="row" id={k.name.toLowerCase()}>
-            <div class="photo" style={`--clip:url(#kp-${i})`}><Photo src={k.photo!.src} width={k.photo!.width} height={k.photo!.height} alt={k.photo!.alt} widths={[600, 1000]} sizes="(min-width:1024px) 40vw, 90vw" /></div>
+            <div class="photo">
+              <SpotRing d={spots[i % spots.length]} />
+              <div class="shape" style={`--clip:url(#kp-${i})`}><Photo src={k.photo!.src} width={k.photo!.width} height={k.photo!.height} alt={k.photo!.alt} widths={[600, 1000]} sizes="(min-width:1024px) 40vw, 90vw" /></div>
+            </div>
             <div class="text">
               <p class:list={['state', { taken: reserved(k.line) }]}>{reserved(k.line) ? 'Reserved' : 'Available'}</p>
               <h2 data-line-reveal>{k.name}</h2>
@@ -161,12 +165,14 @@ import { breadcrumb } from '../data/seo';
   .kp-defs { position: absolute; width: 0; height: 0; }
   /* cut to a spot of the home page (the same shapes as "Your Bengal") */
   /* overflow: clip, because the photo is scaled up while closed and clip-path does not stop that from widening the page (a sideways scroll on a phone) */
-  .photo { aspect-ratio: 1; clip-path: var(--clip); overflow: clip; }
+  .photo { position: relative; aspect-ratio: 1; }
+  .shape { width: 100%; height: 100%; clip-path: var(--clip); overflow: clip; }
   .photo :global(img) { width: 100%; height: 100%; object-fit: cover; display: block; }
   /* closed (a small copy of the spot) until the script opens it as the photo comes up: no flash of the full photo. The spot itself never
      changes: the whole frame is scaled, and the picture inside is scaled back the other way, so it keeps its shape (see kitten-expand.ts) */
   @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
     .photo { transform: scale(var(--sx), var(--sy)); will-change: transform; }
+    .photo :global(.spot-ring) { opacity: 0; }
     .photo :global(img) { transform: scale(calc(var(--zoom) / var(--sx)), calc(var(--zoom) / var(--sy))); will-change: transform; }
   }
   /* the words of a kitten: its state, the name large, the breeder's sentence, then what every kitten has, as rows between hairlines. Always

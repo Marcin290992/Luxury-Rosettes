@@ -157,12 +157,13 @@ const items = [
     height: calc(200vh + var(--cor-travel));
     height: calc(200lvh + var(--cor-travel)); /* lvh: constant when the mobile address bar slides away */
   }
-  /* The page's next chapter (Why Bengals) starts early (2.6 screens): its stage sticks while the last photos of the corridor are still going
-     by, clear at first, and its photo comes up over them as its paper fades in (why-bengals.ts): the two always overlap, never an empty screen
-     between them. So the paper under it is only painted below the first two screens. (~, not +: Astro puts this component's <script> between the section and the sheet) */
+  /* The page's next chapter (Why Bengals) starts early (a little over two screens): its stage sticks while the corridor still stands, clear at
+     first, and its photo comes up as soon as the last card has gone, its paper fading in (why-bengals.ts): one after the other, with no empty
+     stretch between them. So the paper under it is only painted below the first two screens. (~, not +: Astro puts this component's <script>
+     between the section and the sheet) */
   .cor[data-pinned] ~ :global(.content) {
-    margin-top: -260vh;
-    margin-top: -260lvh;
+    margin-top: -218vh;
+    margin-top: -218lvh;
     background: linear-gradient(to bottom, transparent 200lvh, var(--paper) 200lvh);
     box-shadow: none;
   }

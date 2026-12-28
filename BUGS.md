@@ -353,3 +353,23 @@ Samo rozmycie paska podwajało pracę procesu graficznego przy karcie i napisie 
 **Stan:** właściciel potwierdził na Macu, że działa płynnie (commity `ee4a9c1`, `38e09d2`, `38f25c1`). Liczb fps z Maca nie zapisano. Nie wiadomo też, ile na scenach WebGL dało samo szkło, a ile lżejsze sceny i ślad kursora, bo zmieniły się naraz.
 
 **Gdyby wracało:** `?fps=1` pokazuje licznik klatek (`?fps=0` wyłącza), `?gl=full` wyłącza poprawki dla Maca, `?gl=light` je przywraca. Szukać `backdrop-filter`, maski SVG albo `mask-image` na czymś dużym, co się rusza lub skaluje. Odstępy między klatkami w emulacji nic nie pokazują (zawsze 16 ms): trzeba mierzyć czas procesora (`SystemInfo.getProcessInfo` w Chrome).
+
+## Home: karta „Born with rosettes” pojawiała się nagle
+
+**Objaw:** na zdjęciu kota po corridor karta z napisem „Born with rosettes” nie wchodziła płynnie, tylko wyskakiwała. Na każdym sprzęcie.
+
+**Przyczyna:** to nie był brak płynności, tylko za krótkie wejście. Animacja jest przywiązana do przewijania, a krycie karty miało krzywą `power3.out`, która prawie całą zmianę robi na samym początku. Karta przechodziła od niewidocznej do 62% (laptop) i 71% (telefon) na 1/10 wysokości ekranu, czyli przy jednym ruchu kółka lub krótkim machnięciu palcem. Znikała podobnie szybko.
+
+**Poprawka (wszystkie urządzenia):** `src/scripts/why-bengals.ts`, funkcja `factIn`.
+- Krycie narasta równo (`sine.inOut`) na około trzy razy dłuższym odcinku: 1,5 jednostki osi czasu zamiast 0,8 z szybkim startem.
+- Karta zaczyna wchodzić 0,8 jednostki wcześniej, gdy zdjęcie jeszcze się układa. Dzięki temu dłuższe wejście nie wydłużyło sekcji.
+- Nagłówek i opis wchodzą zaraz za kartą, też równo.
+- Zniknięcie trwa 0,75 zamiast 0,5 jednostki, a postój przed nim jest krótszy (0,35 zamiast 0,5).
+
+**Pomiar** (emulacja laptopa 1440 × 900, krycie karty co 1/10 ekranu przewijania):
+- przed: 0 → 0,62 → 0,94 → 1
+- po: 0 → 0,07 → 0,25 → 0,48 → 0,72 → 0,91 → 1
+
+**Stan:** sprawdzone w emulacji laptopa, telefonu i tabletu (commit `ea33b85`). Na prawdziwym sprzęcie jeszcze niepotwierdzone.
+
+**Gdyby wracało:** za szybko → dłuższy `duration` krycia w `factIn` i wcześniejszy start (`factIn(rise - 0.8)`). Wejście musi się skończyć przed zniknięciem karty (`factAt + 1` po przesunięciu o `rise`). Przy animacjach przywiązanych do przewijania nie używać dla krycia krzywych z szybkim startem (`power3.out`): wyglądają jak wyskoczenie.

@@ -62,14 +62,14 @@
 .cats-cover .cat-photo {
   overflow: hidden;
   border-radius: 6px;
-  aspect-ratio: 3 / 4;
+  aspect-ratio: 4 / 3;
   background: var(--placeholder);
 }
 .cats-cover .cat-photo img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 50% 22%; /* a crop keeps the head */
+  object-position: 50% 40%; /* if it is cropped at all, the head stays */
   display: block;
 }
 .cats-cover .cat h3 {

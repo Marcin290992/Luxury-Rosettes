@@ -105,11 +105,16 @@
       // glass was lost while the card came and went.
       const fact = section.querySelector<HTMLElement>('.why-fact > .fact-card')!;
       const factAt = direct ? 0 : 1.1;
-      // the card rises first and settles softly, then the heading and the words come up inside it one after the other; it leaves as quietly
-      tl.fromTo(fact, { autoAlpha: 0, y: 56 }, { autoAlpha: 1, y: 0, duration: 0.8, ease: 'power3.out', force3D: true }, factAt);
-      tl.fromTo(fact.children, { autoAlpha: 0, y: 18 }, { autoAlpha: 1, y: 0, duration: 0.65, stagger: 0.18, ease: 'power2.out', force3D: true }, factAt + 0.2);
-      tl.to({}, { duration: 0.5 }, factAt + 1);
-      tl.to(fact, { autoAlpha: 0, y: -24, duration: 0.5, ease: 'power2.inOut', force3D: true });
+      // The card and its words fade in evenly over a long stretch of scrolling. (With a quick start, power3.out, one turn of the wheel took the card
+      // from nothing to two thirds, and it seemed to pop up.) After the corridor it starts while the photo is still settling, see 0. below.
+      const factIn = (at: number) => {
+        tl.fromTo(fact, { autoAlpha: 0 }, { autoAlpha: 1, duration: 1.5, ease: 'sine.inOut' }, at);
+        tl.fromTo(fact, { y: 48 }, { y: 0, duration: 1.7, ease: 'sine.out', force3D: true }, at);
+        tl.fromTo(fact.children, { autoAlpha: 0, y: 14 }, { autoAlpha: 1, y: 0, duration: 1.1, stagger: 0.15, ease: 'sine.inOut', force3D: true }, at + 0.5);
+      };
+      if (!direct) factIn(factAt);
+      tl.to({}, { duration: 0.35 }, factAt + (direct ? 1 : 1.75));
+      tl.to(fact, { autoAlpha: 0, y: -24, duration: 0.75, ease: 'sine.inOut', force3D: true });
       tl.to(knock, { opacity: 1, duration: 0.6 }, '>');
       tl.to(zoom, { s: 1, duration: 1.5, ease: 'power3.inOut', onUpdate: place, immediateRender: false }, '<');
       tl.to({}, { duration: 0.4 }); // a beat on the finished word
@@ -122,6 +127,7 @@
         const screens = Number(getComputedStyle(track).getPropertyValue('--screens')) || 6;
         const rise = tl.duration() / (screens - 2);
         tl.shiftChildren(rise, true);
+        factIn(rise - 0.8);
         // Tied straight to the scroll, without the catching up of `tl`: scrolling back fast, the stage had already left the top of the screen
         // while the photo was still there, and it was seen sliding down cut in half. Now it goes back into the corridor the way it came.
         // on a phone and a tablet the last card grows huge and takes longer to run off the screen: the paper closes over it first,

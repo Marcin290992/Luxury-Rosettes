@@ -86,11 +86,11 @@
       // glass was lost while the card came and went.
       const fact = section.querySelector<HTMLElement>('.why-fact > .fact-card')!;
       const factAt = direct ? 0 : 1.1;
-      // the glass rises first and settles softly, then the heading and the words come up inside it one after the other; it leaves as quietly
-      tl.fromTo(fact, { autoAlpha: 0, y: 56 }, { autoAlpha: 1, y: 0, duration: 0.8, ease: 'power3.out' }, factAt);
-      tl.fromTo(fact.children, { autoAlpha: 0, y: 18 }, { autoAlpha: 1, y: 0, duration: 0.65, stagger: 0.18, ease: 'power2.out' }, factAt + 0.2);
+      // the card rises first and settles softly, then the heading and the words come up inside it one after the other; it leaves as quietly
+      tl.fromTo(fact, { autoAlpha: 0, y: 56 }, { autoAlpha: 1, y: 0, duration: 0.8, ease: 'power3.out', force3D: true }, factAt);
+      tl.fromTo(fact.children, { autoAlpha: 0, y: 18 }, { autoAlpha: 1, y: 0, duration: 0.65, stagger: 0.18, ease: 'power2.out', force3D: true }, factAt + 0.2);
       tl.to({}, { duration: 0.5 }, factAt + 1);
-      tl.to(fact, { autoAlpha: 0, y: -24, duration: 0.5, ease: 'power2.inOut' });
+      tl.to(fact, { autoAlpha: 0, y: -24, duration: 0.5, ease: 'power2.inOut', force3D: true });
       tl.to(knock, { opacity: 1, duration: 0.6 }, '>');
       tl.to(zoom, { s: 1, duration: 1.5, ease: 'power3.inOut', onUpdate: place, immediateRender: false }, '<');
       tl.to({}, { duration: 0.4 }); // a beat on the finished word
@@ -105,10 +105,15 @@
         tl.shiftChildren(rise, true);
         // Tied straight to the scroll, without the catching up of `tl`: scrolling back fast, the stage had already left the top of the screen
         // while the photo was still there, and it was seen sliding down cut in half. Now it goes back into the corridor the way it came.
+        // on a phone and a tablet the last card grows huge and takes longer to run off the screen: the paper closes over it first,
+        // and only then does the photo come
+        const wait = compact ? 0.24 : 0;
         gsap
           .timeline({ scrollTrigger: { trigger: track, start: 'top top', end: () => `+=${H()}`, scrub: true, invalidateOnRefresh: true, refreshPriority: -1 } })
-          .fromTo(img, { autoAlpha: 0, scale: 0.3 }, { autoAlpha: 1, scale: 1, duration: direct ? 1 : 0.75, ease: 'power1.out' }, 0)
-          .fromTo(stage, { '--veil': 0 }, { '--veil': 1, duration: 0.5, ease: 'sine.inOut' }, 0.1)
+          .fromTo(img, { scale: 0.6, borderRadius: 28 }, { scale: 1, borderRadius: 0, duration: 1 - wait, ease: 'sine.out' }, wait)
+          // calm: the last card has gone (Corridor.astro: the overlap), then the photo comes through softly, from not much smaller than full
+          .fromTo(img, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.55 - wait / 2, ease: 'sine.out' }, wait)
+          .fromTo(stage, { '--veil': 0 }, { '--veil': 1, duration: compact ? 0.3 : 0.5, ease: 'sine.inOut' }, compact ? 0.05 : 0.1)
           .to({}, { duration: 0.25 }, 0.75); // (as long as the longest tween with `direct`, so nothing changes there)
       }
 

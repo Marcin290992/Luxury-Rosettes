@@ -29,8 +29,14 @@
         scrollTrigger: { trigger: track, start: 'top top', end: 'bottom bottom', scrub: 1, invalidateOnRefresh: true, refreshPriority: -1 },
       });
 
+      // Phones and tablets after the corridor: the photo comes out of it straight to the whole screen, in one movement (see 0. below). It used to
+      // stop as a smaller picture first and grow in a second step, which took a lot of swiping.
+      const compact = window.innerWidth < 1024;
+      const direct = compact && !!document.querySelector('.cor[data-pinned]');
+
       // 1. the photo grows to fill the whole screen (the width and height are animated, so it re-crops instead of stretching)
-      tl.to(img, { width: () => stage.clientWidth, height: () => stage.clientHeight, duration: 1.4, ease: 'power2.inOut' }, 0);
+      if (direct) gsap.set(img, { width: '100vw', height: '100lvh' });
+      else tl.to(img, { width: () => stage.clientWidth, height: () => stage.clientHeight, duration: 1.4, ease: 'power2.inOut' }, 0);
       // 2. the paper closes in around the word: the letters start so big that the whole screen is inside them, then shrink
       //    to the width of the screen, so the photo ends up only in the letters.
       //    The word is placed at the centre of the stage and scaled around that centre by hand (a matrix on the <g>): GSAP's own
@@ -61,7 +67,6 @@
       stage.appendChild(copy);
       // Phones and tablets: the first scene (photo, statement, caption) lives on the pinned stage too, right under the heading, and appears
       // there in place (no sliding up from the bottom, no gap). The following scenes scroll as usual. It goes back to .why-more on revert.
-      const compact = window.innerWidth < 1024;
       const firstScene = compact ? more0.querySelector<HTMLElement>('.why-scene') : null;
       if (firstScene) stage.appendChild(firstScene);
       const eyebrow = copy.querySelector<HTMLElement>('.eyebrow')!;
@@ -73,9 +78,12 @@
       gsap.set(headLines, { yPercent: 115, autoAlpha: 0 }); // each line waits below its own window
 
       // the curiosity rises over the full photo, stands, and leaves before the paper closes in
-      const fact = section.querySelector<HTMLElement>('.why-fact')!;
-      tl.fromTo(fact, { autoAlpha: 0, y: 24 }, { autoAlpha: 1, y: 0, duration: 0.5, ease: 'power2.out' }, 1.1);
-      tl.to({}, { duration: 0.9 }, 1.6);
+      // The card itself is faded, never a box around it: inside a box that is half transparent the browser cannot blur what is behind, and the
+      // glass was lost while the card came and went.
+      const fact = section.querySelector<HTMLElement>('.why-fact > .fact-card')!;
+      const factAt = direct ? 0 : 1.1;
+      tl.fromTo(fact, { autoAlpha: 0, y: 24 }, { autoAlpha: 1, y: 0, duration: 0.5, ease: 'power2.out' }, factAt);
+      tl.to({}, { duration: 0.9 }, factAt + 0.5);
       tl.to(fact, { autoAlpha: 0, y: -16, duration: 0.3, ease: 'power1.in' });
       tl.to(knock, { opacity: 1, duration: 0.6 }, '>');
       tl.to(zoom, { s: 1, duration: 1.5, ease: 'power3.inOut', onUpdate: place, immediateRender: false }, '<');
@@ -93,9 +101,9 @@
         // while the photo was still there, and it was seen sliding down cut in half. Now it goes back into the corridor the way it came.
         gsap
           .timeline({ scrollTrigger: { trigger: track, start: 'top top', end: () => `+=${H()}`, scrub: true, invalidateOnRefresh: true, refreshPriority: -1 } })
-          .fromTo(img, { autoAlpha: 0, scale: 0.3 }, { autoAlpha: 1, scale: 1, duration: 0.75, ease: 'power1.out' }, 0)
+          .fromTo(img, { autoAlpha: 0, scale: 0.3 }, { autoAlpha: 1, scale: 1, duration: direct ? 1 : 0.75, ease: direct ? 'sine.inOut' : 'power1.out' }, 0)
           .fromTo(stage, { '--veil': 0 }, { '--veil': 1, duration: 0.5, ease: 'sine.inOut' }, 0.1)
-          .to({}, { duration: 0.25 }, 0.75);
+          .to({}, { duration: 0.25 }, 0.75); // (as long as the longest tween with `direct`, so nothing changes there)
       }
 
       // The pinned chapter ends on the heading over the dark stripes, and the scenes that follow are pulled up into its last stretch (see

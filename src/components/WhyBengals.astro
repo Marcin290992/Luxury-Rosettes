@@ -168,7 +168,6 @@ const scenes = [
     z-index: 3;
     margin: 0;
     padding: 0 1.5rem;
-    visibility: hidden; /* the script brings it in */
   }
   .why-copy {
     padding: clamp(3.5rem, 10vh, 7rem) 0 clamp(2rem, 6vh, 4rem);
@@ -483,7 +482,7 @@ const scenes = [
   /* the pinned part is shorter on a phone and a tablet */
   @media (max-width: 1023px) {
     .why[data-live] .why-track {
-      --screens: 5.9; /* a little longer than on a laptop: the first scene opens on the pinned screen too */
+      --screens: 5.45; /* the first scene opens on the pinned screen too */
     }
     /* On a phone and a tablet the heading stands in the upper part of the screen (under the pill) and the first scene (photo, statement,
        caption) sits right under it on the same pinned screen; the script moves it onto the stage and opens it there in place. Nothing is pulled

@@ -7,6 +7,7 @@
   import { lightMac } from './mac';
   import { drawStripes } from './stripes';
   import { KITTEN_EXPAND as K } from './settings';
+  import { fadeWhenLate, warmPhotos } from './warm-photos';
 
   gsap.registerPlugin(ScrollTrigger);
 
@@ -19,6 +20,11 @@
       const img = section.querySelector<HTMLElement>('.why-img')!;
 
       section.dataset.live = '';
+
+      // the corridor's photos and the face after them are ready before they are reached (Android draws the face on a canvas of its own)
+      const face = img.querySelector<HTMLImageElement>('img')!;
+      const stopWarm = warmPhotos([...document.querySelectorAll<HTMLImageElement>('.cor img'), face]);
+      const stopFade = isAndroid ? null : fadeWhenLate(face);
 
       const H = () => stage.clientHeight;
       const W = () => window.innerWidth;
@@ -68,7 +74,7 @@
       ScrollTrigger.addEventListener('refresh', place); // sizes can change; the centre is read again each time
 
       gsap.set(knock, { opacity: 0 });
-      if (light) gsap.set(img, { willChange: 'transform, opacity' }); // the photo with its masks is painted once and only scaled, not painted on every frame
+      if (!isAndroid) gsap.set(img, { willChange: 'transform, opacity' }); // the photo with its masks is painted once and only scaled, not painted on every frame
       // ...and the closed menu bar has no blur while this chapter is under it (the plain bar of the WebGL pages, see .plain-glass in NavPill.astro)
       const bar = light ? document.getElementById('main-nav') : null;
       if (bar)
@@ -106,14 +112,14 @@
       const fact = section.querySelector<HTMLElement>('.why-fact > .fact-card')!;
       const factAt = direct ? 0 : 1.1;
       // The card and its words fade in evenly over a long stretch of scrolling. (With a quick start, power3.out, one turn of the wheel took the card
-      // from nothing to two thirds, and it seemed to pop up.) After the corridor it starts while the photo is still settling, see 0. below.
+      // from nothing to two thirds, and it seemed to pop up.) After the corridor it starts as the photo has all but filled the screen, see 0. below.
       const factIn = (at: number) => {
-        tl.fromTo(fact, { autoAlpha: 0 }, { autoAlpha: 1, duration: 1.5, ease: 'sine.inOut' }, at);
-        tl.fromTo(fact, { y: 48 }, { y: 0, duration: 1.7, ease: 'sine.out', force3D: true }, at);
-        tl.fromTo(fact.children, { autoAlpha: 0, y: 14 }, { autoAlpha: 1, y: 0, duration: 1.1, stagger: 0.15, ease: 'sine.inOut', force3D: true }, at + 0.5);
+        tl.fromTo(fact, { autoAlpha: 0 }, { autoAlpha: 1, duration: 1.3, ease: 'sine.inOut' }, at);
+        tl.fromTo(fact, { y: compact ? 20 : 48 }, { y: 0, duration: 1.5, ease: 'sine.out', force3D: true }, at);
+        tl.fromTo(fact.children, { autoAlpha: 0, y: 14 }, { autoAlpha: 1, y: 0, duration: 1, stagger: 0.15, ease: 'sine.inOut', force3D: true }, at + 0.35);
       };
       if (!direct) factIn(factAt);
-      tl.to({}, { duration: 0.35 }, factAt + (direct ? 1 : 1.75));
+      tl.to({}, { duration: 0.35 }, factAt + (direct ? 1.15 : 1.5));
       tl.to(fact, { autoAlpha: 0, y: -24, duration: 0.75, ease: 'sine.inOut', force3D: true });
       tl.to(knock, { opacity: 1, duration: 0.6 }, '>');
       tl.to(zoom, { s: 1, duration: 1.5, ease: 'power3.inOut', onUpdate: place, immediateRender: false }, '<');
@@ -127,7 +133,7 @@
         const screens = Number(getComputedStyle(track).getPropertyValue('--screens')) || 6;
         const rise = tl.duration() / (screens - 2);
         tl.shiftChildren(rise, true);
-        factIn(rise - 0.8);
+        factIn(rise - (compact ? 0.15 : 0.35)); // not sooner: until the photo fills the screen the card would stand out past its edge, a grey box on the paper
         // Tied straight to the scroll, without the catching up of `tl`: scrolling back fast, the stage had already left the top of the screen
         // while the photo was still there, and it was seen sliding down cut in half. Now it goes back into the corridor the way it came.
         // on a phone and a tablet the last card grows huge and takes longer to run off the screen: the paper closes over it first,
@@ -135,9 +141,11 @@
         const wait = compact ? 0.24 : 0;
         gsap
           .timeline({ scrollTrigger: { trigger: track, start: 'top top', end: () => `+=${H()}`, scrub: true, invalidateOnRefresh: true, refreshPriority: -1 } })
-          .fromTo(img, { scale: 0.6, borderRadius: isAndroid ? 0 : 28 }, { scale: 1, borderRadius: 0, duration: 1 - wait, ease: 'sine.out' }, wait) // (Android: no rounding at all, a rounded cut that changes on every frame blinked)
+          // (only the size: corners that went from round to square made the browser paint the whole photo anew on every frame, and on Android they blinked)
+          .fromTo(img, { scale: 0.6 }, { scale: 1, duration: 1 - wait, ease: 'sine.out' }, wait)
           // calm: the last card has gone (Corridor.astro: the overlap), then the photo comes through softly, from not much smaller than full
-          .fromTo(img, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.55 - wait / 2, ease: 'sine.out' }, wait)
+          // (not quite 0: a layer at 0 is not painted until it is shown, and that work fell on the very frames in which the photo came in)
+          .fromTo(img, isAndroid ? { autoAlpha: 0 } : { opacity: 0.001 }, { ...(isAndroid ? { autoAlpha: 1 } : { opacity: 1 }), duration: 0.55 - wait / 2, ease: 'sine.out' }, wait)
           .fromTo(stage, { '--veil': 0 }, { '--veil': 1, duration: compact ? 0.3 : 0.5, ease: 'sine.inOut' }, compact ? 0.05 : 0.1)
           .to({}, { duration: 0.25 }, 0.75); // (as long as the longest tween with `direct`, so nothing changes there)
       }
@@ -244,6 +252,8 @@
         grownPaths.forEach((path) => path.removeAttribute('transform'));
         ScrollTrigger.removeEventListener('refresh', place);
         sheet?.destroy();
+        stopWarm();
+        stopFade?.();
         bar?.classList.remove('plain-glass');
         delete section.dataset.live;
         delete section.dataset.wide;

@@ -589,4 +589,12 @@ const scenes = [
       height: 62lvh;
     }
   }
+  /* phones and tablets (both ways up): no glass on the card, a plain dark ground. A blur over a moving photo is heavy on an iPhone */
+  @media (max-width: 1023px), (pointer: coarse) {
+    .why .why-fact > :global(.why-card) {
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+      background: rgba(13, 11, 9, calc(0.84 * var(--glass)));
+    }
+  }
 </style>

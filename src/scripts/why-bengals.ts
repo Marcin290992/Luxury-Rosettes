@@ -3,6 +3,8 @@
   import { ScrollTrigger } from 'gsap/ScrollTrigger';
   import { mount } from './lifecycle';
   import { isAndroid } from './android';
+  import { knockCanvas } from './knock-canvas';
+  import { lightMac } from './mac';
   import { drawStripes } from './stripes';
   import { KITTEN_EXPAND as K } from './settings';
 
@@ -46,11 +48,16 @@
       //    to the width of the screen, so the photo ends up only in the letters.
       //    The word is placed at the centre of the stage and scaled around that centre by hand (a matrix on the <g>): GSAP's own
       //    transform origin needs a bounding box, and elements inside a <mask> have none, so it scaled from the corner.
-      const knock = section.querySelector<SVGElement>('.why-knock')!;
-      const word = knock.querySelector<SVGGElement>('.why-knock-word')!;
-      const text = knock.querySelector<SVGTextElement>('.why-knock-text')!;
+      const knockSvg = section.querySelector<SVGElement>('.why-knock')!;
+      const word = knockSvg.querySelector<SVGGElement>('.why-knock-word')!;
+      const text = knockSvg.querySelector<SVGTextElement>('.why-knock-text')!;
       const zoom = { s: 8 };
+      // A Mac: the same sheet on a canvas. The SVG mask was painted anew over the whole Retina screen on every frame of the zoom (mac.ts)
+      const light = lightMac();
+      const sheet = light ? knockCanvas(knockSvg, text) : null;
+      const knock = sheet?.canvas ?? knockSvg;
       const place = () => {
+        if (sheet) return sheet.draw(zoom.s);
         const cx = stage.clientWidth / 2;
         const cy = stage.clientHeight / 2;
         text.setAttribute('x', String(cx));
@@ -61,6 +68,17 @@
       ScrollTrigger.addEventListener('refresh', place); // sizes can change; the centre is read again each time
 
       gsap.set(knock, { opacity: 0 });
+      if (light) gsap.set(img, { willChange: 'transform, opacity' }); // the photo with its masks is painted once and only scaled, not painted on every frame
+      // ...and the closed menu bar has no blur while this chapter is under it (the plain bar of the WebGL pages, see .plain-glass in NavPill.astro)
+      const bar = light ? document.getElementById('main-nav') : null;
+      if (bar)
+        ScrollTrigger.create({
+          trigger: section,
+          start: 'top top',
+          end: 'bottom top',
+          refreshPriority: -1,
+          onToggle: (self) => bar.classList.toggle('plain-glass', self.isActive),
+        });
 
       // 3. the stripes. When the word has settled, five stripes in the colour of the dark page rise from the bottom one after another
       //    and cover it, like the stripes of the awards page, and the heading of the dark page rises on top of them. They are the scroll
@@ -87,11 +105,16 @@
       // glass was lost while the card came and went.
       const fact = section.querySelector<HTMLElement>('.why-fact > .fact-card')!;
       const factAt = direct ? 0 : 1.1;
-      // the card rises first and settles softly, then the heading and the words come up inside it one after the other; it leaves as quietly
-      tl.fromTo(fact, { autoAlpha: 0, y: 56 }, { autoAlpha: 1, y: 0, duration: 0.8, ease: 'power3.out', force3D: true }, factAt);
-      tl.fromTo(fact.children, { autoAlpha: 0, y: 18 }, { autoAlpha: 1, y: 0, duration: 0.65, stagger: 0.18, ease: 'power2.out', force3D: true }, factAt + 0.2);
-      tl.to({}, { duration: 0.5 }, factAt + 1);
-      tl.to(fact, { autoAlpha: 0, y: -24, duration: 0.5, ease: 'power2.inOut', force3D: true });
+      // The card and its words fade in evenly over a long stretch of scrolling. (With a quick start, power3.out, one turn of the wheel took the card
+      // from nothing to two thirds, and it seemed to pop up.) After the corridor it starts while the photo is still settling, see 0. below.
+      const factIn = (at: number) => {
+        tl.fromTo(fact, { autoAlpha: 0 }, { autoAlpha: 1, duration: 1.5, ease: 'sine.inOut' }, at);
+        tl.fromTo(fact, { y: 48 }, { y: 0, duration: 1.7, ease: 'sine.out', force3D: true }, at);
+        tl.fromTo(fact.children, { autoAlpha: 0, y: 14 }, { autoAlpha: 1, y: 0, duration: 1.1, stagger: 0.15, ease: 'sine.inOut', force3D: true }, at + 0.5);
+      };
+      if (!direct) factIn(factAt);
+      tl.to({}, { duration: 0.35 }, factAt + (direct ? 1 : 1.75));
+      tl.to(fact, { autoAlpha: 0, y: -24, duration: 0.75, ease: 'sine.inOut', force3D: true });
       tl.to(knock, { opacity: 1, duration: 0.6 }, '>');
       tl.to(zoom, { s: 1, duration: 1.5, ease: 'power3.inOut', onUpdate: place, immediateRender: false }, '<');
       tl.to({}, { duration: 0.4 }); // a beat on the finished word
@@ -104,6 +127,7 @@
         const screens = Number(getComputedStyle(track).getPropertyValue('--screens')) || 6;
         const rise = tl.duration() / (screens - 2);
         tl.shiftChildren(rise, true);
+        factIn(rise - 0.8);
         // Tied straight to the scroll, without the catching up of `tl`: scrolling back fast, the stage had already left the top of the screen
         // while the photo was still there, and it was seen sliding down cut in half. Now it goes back into the corridor the way it came.
         // on a phone and a tablet the last card grows huge and takes longer to run off the screen: the paper closes over it first,
@@ -219,6 +243,8 @@
         more0.prepend(copy);
         grownPaths.forEach((path) => path.removeAttribute('transform'));
         ScrollTrigger.removeEventListener('refresh', place);
+        sheet?.destroy();
+        bar?.classList.remove('plain-glass');
         delete section.dataset.live;
         delete section.dataset.wide;
       };

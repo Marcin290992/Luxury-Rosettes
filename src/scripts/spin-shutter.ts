@@ -7,6 +7,8 @@
 // Markup: root > .ss-stage, ul.ss-items > li[data-href] > (img, .ss-title, .ss-sub), .ss-caption, .ss-live. The ring's centre is published as --ss-cx / --ss-cy.
 
 import { SPIN_SHUTTER } from './settings';
+import { renderScale } from './render-scale';
+import { lightMac } from './mac';
 
 type Options = { -readonly [K in keyof typeof SPIN_SHUTTER]: (typeof SPIN_SHUTTER)[K] extends boolean ? boolean : number };
 
@@ -325,6 +327,7 @@ export function initSpinShutter(root: HTMLElement, o: Options = SPIN_SHUTTER as 
   let raf = 0;
   let last = 0;
   let visible = false;
+  let paused = false;
   let destroyed = false;
   let lost = false;
   let backgroundAt = -10;
@@ -447,7 +450,7 @@ export function initSpinShutter(root: HTMLElement, o: Options = SPIN_SHUTTER as 
       sized = false;
       return false;
     }
-    const nextDpr = Math.min(view.devicePixelRatio || 1, Math.max(o.dpr, 0.5));
+    const nextDpr = Math.min(view.devicePixelRatio || 1, Math.max(o.dpr, 0.5), lightMac() ? Math.min(1.5, renderScale(nextWidth, nextHeight)) : Infinity);
     if (sized && nextWidth === width && nextHeight === height && nextDpr === dpr) return false;
     sized = true;
     width = nextWidth;
@@ -586,8 +589,10 @@ export function initSpinShutter(root: HTMLElement, o: Options = SPIN_SHUTTER as 
     }
   };
 
-  const schedule = () => {
+  // `force`: one frame even while the ring is paused (a canvas that has changed its size is empty until it is drawn again)
+  const schedule = (force = false) => {
     if (destroyed || lost || !visible || raf) return;
+    if (paused && !force && introState === 'done') return; // (an intro that has begun is played to its end)
     raf = requestAnimationFrame(frame);
   };
 
@@ -1098,8 +1103,21 @@ export function initSpinShutter(root: HTMLElement, o: Options = SPIN_SHUTTER as 
   root.addEventListener('keydown', onKey);
   motion.addEventListener('change', onMotion);
 
+  // A Mac: the ring stands still while the menu is open and while the page is leaving, so the blur of the menu's glass is worked out once, not on
+  // every frame (mac.ts). If the page never leaves, the menu's own `open: false` lets the ring go again.
+  const onMenu = (e: Event) => {
+    const { open, leaving } = (e as CustomEvent<{ open: boolean; leaving: boolean }>).detail;
+    const next = lightMac() && (open || leaving);
+    if (next === paused) return;
+    paused = next;
+    if (paused) return;
+    last = 0;
+    schedule();
+  };
+  doc.addEventListener('nav-menu', onMenu);
+
   const resizer = new ResizeObserver(() => {
-    if (readSize()) schedule();
+    if (readSize()) schedule(true);
   });
   resizer.observe(root);
 
@@ -1135,7 +1153,7 @@ export function initSpinShutter(root: HTMLElement, o: Options = SPIN_SHUTTER as 
     sized = false;
     geo.key = '';
     lost = false;
-    schedule();
+    schedule(true);
   };
   canvas.addEventListener('webglcontextlost', onLost);
   canvas.addEventListener('webglcontextrestored', onRestored);
@@ -1153,6 +1171,7 @@ export function initSpinShutter(root: HTMLElement, o: Options = SPIN_SHUTTER as 
     transitionWatch.disconnect();
     view.clearTimeout(transitionSafety);
     motion.removeEventListener('change', onMotion);
+    doc.removeEventListener('nav-menu', onMenu);
     stage.removeEventListener('pointerdown', onDown);
     stage.removeEventListener('pointermove', onMove);
     stage.removeEventListener('pointerup', onUp);

@@ -6,6 +6,7 @@
 
 import * as THREE from 'three';
 import { getLayer, loadTexture, textureRatio, coverWindow } from './luxurybengal-layer';
+import { lightMac } from './mac';
 
 const VERTEX = /* glsl */ `
 uniform vec2 uPointer;   // in the picture's own 0..1 space, y up
@@ -140,8 +141,20 @@ export function initPaperHover() {
     leaving.add(h);
   };
 
+  // A Mac: nothing lifts while the menu is open, so what its glass blurs stands still (mac.ts)
+  let menuOpen = false;
+  const onMenu = (e: Event) => {
+    menuOpen = lightMac() && (e as CustomEvent<{ open: boolean }>).detail.open;
+    if (!menuOpen) return;
+    loading = null;
+    if (current) release(current);
+    current = null;
+  };
+  document.addEventListener('nav-menu', onMenu);
+
   return {
     async enter(event: PointerEvent, img: HTMLImageElement) {
+      if (menuOpen) return;
       if (current?.img === img) return;
       if (current) {
         release(current);
@@ -209,6 +222,7 @@ export function initPaperHover() {
     },
 
     destroy() {
+      document.removeEventListener('nav-menu', onMenu);
       loading = null;
       stopFrames?.();
       stopFrames = undefined;

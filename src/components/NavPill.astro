@@ -154,15 +154,16 @@ const isCurrent = (href: string) =>
       backdrop-filter: blur(var(--blur)) var(--glass-filter) saturate(140%);
     }
   }
-  /* a Mac, for now: no glass, one solid colour (nav-pill.ts). Solid, because without the blur the page's words were read through the open menu */
-  .nav-pill.plain-glass,
-  .nav-pill.plain-glass.is-scrolled,
-  .nav-pill.plain-glass.expanded {
+  /* a Mac, a page with a WebGL scene (nav-pill.ts): the closed bar is one solid colour without the blur, the open menu is glass. The blur only ever
+     changes behind the solid colour, so its switching is not seen: opening, it is on at once and the colour then thins out; closing, the colour
+     fills in first and the blur goes when the menu has folded. */
+  .nav-pill.plain-glass:not(.expanded) {
     --glass: rgb(24, 20, 16);
   }
-  .nav-pill.plain-glass .nav-glass {
+  .nav-pill.plain-glass:not(.expanded) .nav-glass {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
+    transition: background 0.25s ease, -webkit-backdrop-filter 0s 0.35s, backdrop-filter 0s 0.35s;
   }
   /* without blur support: a solid-enough background */
   @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {

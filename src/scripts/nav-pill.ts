@@ -4,7 +4,7 @@
   import { mount } from './lifecycle';
   import { glassSurface } from './glass-surface';
   import { getLenis } from './lenis';
-  import { lightMac } from './mac';
+  import { hasScene, lightMac } from './mac';
   import { getScrollY, onPageScroll, scrollBox } from './scroller';
   import { NAV_SCROLLED_AT as SCROLLED_AT } from './settings';
 
@@ -23,8 +23,9 @@
     // A Mac: the glass is the size of the pill itself, not a full-size layer revealed by clip-path (see .flow-glass in NavPill.astro)
     nav.classList.toggle('flow-glass', /Mac/.test(navigator.platform) && !window.matchMedia('(pointer: coarse)').matches);
 
-    // ...and for now it is no glass at all there, a plain dark bar: the blur was worked out anew on every frame of a WebGL scene (mac.ts)
-    nav.classList.toggle('plain-glass', lightMac());
+    // ...and on a page with a WebGL scene the closed bar is plain dark there: its blur was worked out anew on every frame of the scene (mac.ts).
+    // The open menu is glass on every page, because the scene under it stands still (the `nav-menu` event below)
+    nav.classList.toggle('plain-glass', lightMac() && hasScene());
 
     // The logo is always available, even when the menu has never been opened.
     if (location.pathname !== '/') prefetch('/', { ignoreSlowConnection: true });

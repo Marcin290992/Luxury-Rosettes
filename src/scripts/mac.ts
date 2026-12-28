@@ -18,3 +18,6 @@ export const lightMac = () => isMac() && !wantsFull();
 
 /** A page whose WebGL scene fills the screen (the gallery, the awards). */
 export const hasFullScene = () => !!document.querySelector('.sp-scene, .lg-root');
+
+/** A page with a WebGL scene that moves under the menu (those two and the kittens' ring): there the closed bar has no glass, see nav-pill.ts. */
+export const hasScene = () => hasFullScene() || !!document.querySelector('.ss-stage');

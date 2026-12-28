@@ -125,7 +125,8 @@ const total = String(items.length).padStart(2, '0');
 
   /* ---- with the script: one pinned screen in a tall track ---- */
   .al[data-live] {
-    height: calc((1 + var(--al-length)) * 100svh);
+    /* the screen itself, the travel of the photos, a short rest on the last award and one screen for the closing section to slide over it */
+    height: calc((2.2 + var(--al-length)) * 100svh);
   }
   /* The list comes up while the stripes of the spiral are still rising, not after them (that was a long empty dark stretch of scrolling):
      it is pulled up by one screen over the end of the spiral's pin, so it reaches the top of the screen exactly when the pin ends. Its own
@@ -236,8 +237,13 @@ const total = String(items.length).padStart(2, '0');
      the upper middle of the screen (its middle line is --al-mid), and the words of its award stand under it. The names are left out. The
      photos above and below the current one fade into the dark at the top and the bottom of the screen. ---- */
   @media (max-width: 1000px) {
+    /* the photo and its words stand together in the middle of the screen; --al-photo is the photo's width, its height three quarters of it */
     .al[data-live] {
-      --al-mid: 0.38;
+      --al-mid: 0.47;
+      --al-photo: min(88vw, 52svh);
+    }
+    .al[data-live] .al-img {
+      aspect-ratio: 4 / 3;
     }
     .al[data-live] .al-pin::before,
     .al[data-live] .al-pin::after {
@@ -255,8 +261,8 @@ const total = String(items.length).padStart(2, '0');
     }
     .al[data-live] .al-pin::after {
       bottom: 0;
-      height: 48svh;
-      background: linear-gradient(transparent, var(--ink-warm) 16%);
+      top: calc(var(--al-mid) * 100svh + var(--al-photo) * 0.375 + 2px); /* from just under the current photo: the next one is hidden behind the words */
+      background: linear-gradient(transparent, var(--ink-warm) 1.5rem);
     }
     .al[data-live] .al-index {
       top: 5.4rem;
@@ -267,13 +273,13 @@ const total = String(items.length).padStart(2, '0');
       display: none;
     }
     .al[data-live] .al-images {
-      width: min(88%, 52svh * 1.78);
-      gap: 16svh; /* the photos are small here and move at the speed of the page: the room between them gives each award its time */
+      width: var(--al-photo);
+      gap: 10svh; /* the photos are small here and move at the speed of the page: the room between them gives each award its time */
     }
     .al[data-live] .al-details {
       left: 1.5rem;
       right: 1.5rem;
-      top: 62svh;
+      top: calc(var(--al-mid) * 100svh + var(--al-photo) * 0.375 + 1.75rem);
       width: auto;
       translate: none;
     }
@@ -286,11 +292,11 @@ const total = String(items.length).padStart(2, '0');
     }
   }
   @media (min-width: 600px) and (max-width: 1000px) {
+    .al[data-live] {
+      --al-photo: min(74vw, 60svh);
+    }
     .al[data-live] .al-index {
       left: 2.5rem;
-    }
-    .al[data-live] .al-images {
-      width: min(74%, 52svh * 1.78);
     }
     .al[data-live] .al-details {
       left: 2.5rem;

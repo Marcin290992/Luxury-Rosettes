@@ -310,15 +310,15 @@ export const HERO = {
   mediaZoom: 1.18, // the photo settles from this scale
   timeline: {
     zoom: 2.8,
-    chars: { at: 0.45, dur: 1.3, stagger: 0.05 },
-    rail: { at: 1.7, dur: 1 },
-    nav: { at: 1.2, dur: 1.9, ease: 'power2.inOut' }, // the menu pill arrives slowly: it fades in and settles down a little (navRise), no sudden appearance
+    chars: { at: 0.05, dur: 1.1, stagger: 0.04 },
+    rail: { at: 0.45, dur: 0.9 },
+    nav: { at: 0.15, dur: 1.3, ease: 'power2.out' }, // the menu pill starts at once and settles softly: it fades in and comes down a little (navRise), no sudden appearance
   },
 };
 
 // ---- photo corridor: camera ----------------------------------------------------------------------
 export const CORRIDOR = {
-  endAfter: -0.6, // the corridor ends this many steps after `items`: the last photo stands a moment before the next section comes over it
+  endAfter: -0.25, // the corridor ends this many steps after `items`: the last card is well past the camera before the next photo comes up out of the corridor
   gate: [-1.3, -0.6], // the photos fade in while the title is still leaving (they used to wait until it was gone: an empty stretch)
   intro: { fadeStart: 0.2, fadeEnd: -0.7, grow: 1.5, scale: 0.5 }, // the title fades from -LEAD + fadeStart to fadeEnd, in steps
   // phones: tall, narrow photos that alternate sides; the one nearest the camera grows huge and runs off the edge of the

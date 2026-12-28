@@ -198,7 +198,7 @@ import hero from '../assets/img/hero_img.webp';
           navCoarse
             ? { '--nav-y': '0px', visibility: 'visible', duration: 1.1, ease: 'power3.out', clearProps: 'visibility,--nav-y' }
             : { '--intro': 1, '--nav-y': '0px', visibility: 'visible', duration: T.nav.dur, ease: T.nav.ease, clearProps: '--intro,visibility,--nav-y' },
-          navCoarse ? T.nav.at - 0.3 : T.nav.at,
+          navCoarse ? Math.max(0, T.nav.at - 0.3) : T.nav.at,
         );
         if (nav && !navCoarse) opening.to(nav.querySelector('.nav-header'), { opacity: 1, duration: T.nav.dur, ease: T.nav.ease, clearProps: 'opacity' }, T.nav.at);
       }

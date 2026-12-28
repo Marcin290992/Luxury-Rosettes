@@ -99,7 +99,11 @@ export function initLuxuryRosettesList(root: HTMLElement, o = LUXURY_ROSETTES_LI
       scrollTrigger: {
         trigger: root,
         start: 'top top',
-        end: 'bottom bottom',
+        // as long as the column travels; the rest of the track is the list standing on its last award
+        end: () => {
+          measure();
+          return `+=${startY - endY}`;
+        },
         scrub: o.scrub,
         invalidateOnRefresh: true,
         onRefresh: () => {

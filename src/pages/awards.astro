@@ -47,10 +47,6 @@ import { breadcrumb } from '../data/seo';
     photos={photos}
   />
   <LuxuryRosettesList items={awards} />
-  <!-- closes the list before the last screen: a short dashed rule and one sentence that leads to "Who will be the next one?" -->
-  <div class="record-end">
-    <p>Three titles so far. The record is still open.</p>
-  </div>
   <!-- the last screen, as on the home page: the photo shrinks as the footer rises -->
   <div class="ending">
     <Closing fact="The modern Bengal breed began with Jean Mill, a breeder in the United States who crossed domestic cats with the Asian leopard cat." photo={closingPhoto} eyebrow="The line continues" heading={['Who will be', 'the next one?']} cta={{ label: 'Available kittens', href: '/available-kittens' }} />
@@ -66,44 +62,17 @@ import { breadcrumb } from '../data/seo';
 </script>
 
 <style>
-  .record-end {
-    position: relative;
-    z-index: 2;
-    background: var(--ink-warm);
-    color: var(--cream);
-    padding: 0 1.5rem var(--space);
-    text-align: center;
-  }
-  .record-end::before {
-    content: '';
-    display: block;
-    width: 9rem;
-    margin: 0 auto 2rem;
-    border-top: 1px dashed var(--gold);
-  }
-  .record-end p {
-    margin: 0;
-    font-family: var(--font-heading);
-    font-size: clamp(1.5rem, 2.4vw, 2.4rem);
-    line-height: 1.2;
-    text-wrap: balance;
-  }
-  /* it stands in the empty part under the last photo of the pinned list, so no bare dark band is scrolled through. The photos move at the
-     speed of the page, so the distance to the last one stays the same as it comes up. */
-  :global(.al[data-live]) ~ .record-end {
-    margin-top: -12svh;
-    background: linear-gradient(transparent 12svh, var(--ink-warm) 12svh);
-  }
-  @media (max-width: 1000px) {
-    :global(.al[data-live]) ~ .record-end {
-      margin-top: -8svh;
-      background: linear-gradient(transparent 8svh, var(--ink-warm) 8svh);
-    }
-  }
   .ending {
     position: relative;
     z-index: 5;
     background: #0d0b09;
+  }
+  /* The way out of the list, as between sections elsewhere: the list stands still on its last award and the closing screen slides up over it
+     with a sharp edge. The list keeps the room for this at the end
+     of its track (LuxuryRosettesList.astro). */
+  :global(.al[data-live]) ~ .ending {
+    margin-top: -100svh;
+    box-shadow: 0 -1.5rem 3rem rgba(0, 0, 0, 0.45);
   }
   /* with the effect on, the footer's top part overlaps the photo's lower edge (the footer is clear there) */
   .ending[data-fx] > :global(footer) {

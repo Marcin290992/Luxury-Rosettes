@@ -107,7 +107,7 @@
         // while the photo was still there, and it was seen sliding down cut in half. Now it goes back into the corridor the way it came.
         gsap
           .timeline({ scrollTrigger: { trigger: track, start: 'top top', end: () => `+=${H()}`, scrub: true, invalidateOnRefresh: true, refreshPriority: -1 } })
-          .fromTo(img, { autoAlpha: 0, scale: 0.3 }, { autoAlpha: 1, scale: 1, duration: direct ? 1 : 0.75, ease: direct ? 'sine.inOut' : 'power1.out' }, 0)
+          .fromTo(img, { autoAlpha: 0, scale: 0.3 }, { autoAlpha: 1, scale: 1, duration: direct ? 1 : 0.75, ease: 'power1.out' }, 0)
           .fromTo(stage, { '--veil': 0 }, { '--veil': 1, duration: 0.5, ease: 'sine.inOut' }, 0.1)
           .to({}, { duration: 0.25 }, 0.75); // (as long as the longest tween with `direct`, so nothing changes there)
       }

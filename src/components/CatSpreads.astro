@@ -83,6 +83,7 @@ const shapes = [...bigShapes, ...smallShapes];
   gsap.registerPlugin(ScrollTrigger);
 
   const GROUND_DONE = 0.97; // the accordion's progress at which the ground counts as whole
+  const GROUND_LEAVING = 0.8; // ...and below which, on the way back, what stands on it leaves
 
   // What stands on a spread arrives by itself, in time and not with the scroll, so it looks the same however fast the page is scrolled and never
   // stops half way. An element arrives once the ground is whole AND it is on the screen (on a phone the words are further down than the
@@ -148,9 +149,15 @@ const shapes = [...bigShapes, ...smallShapes];
     };
     hide();
     items.forEach((item) => seen.observe(item.el));
+    // leaving is a quick soft fade (a filter, so it does not fight the opacity the arrival itself moves), then everything is put away
+    let fades: gsap.core.Tween[] = [];
+    const putAway = () => {
+      fades.splice(0).forEach((t) => t.progress(1));
+    };
     return {
       go: () => {
         if (ready) return;
+        putAway(); // a fade still running would hide what is arriving now
         ready = true;
         flush();
       },
@@ -158,7 +165,18 @@ const shapes = [...bigShapes, ...smallShapes];
         if (!ready) return;
         ready = false;
         shown.clear();
-        hide();
+        fades = items.map((item) => {
+          gsap.killTweensOf(item.moved);
+          return gsap.to(item.el, {
+            filter: 'opacity(0)',
+            duration: 0.2,
+            ease: 'none',
+            onComplete: () => {
+              item.hide();
+              gsap.set(item.el, { clearProps: 'filter' });
+            },
+          });
+        });
       },
       destroy: () => {
         seen.disconnect();
@@ -224,7 +242,9 @@ const shapes = [...bigShapes, ...smallShapes];
         p = next;
         draw(p);
         if (p >= GROUND_DONE) content.go();
-        else if (p === 0) content.reset();
+        // closing again: the words and the photo leave as the ground starts to go, so that, turned back half way, the ground opens first and
+        // they arrive on it anew (they used to stay and open together with the stripes)
+        else if (p < GROUND_LEAVING) content.reset();
       };
       show(0);
       return { show, destroy: content.destroy };

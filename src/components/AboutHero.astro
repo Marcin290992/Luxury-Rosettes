@@ -41,6 +41,7 @@ const { eyebrow, title, photos } = Astro.props;
           data-reveal={p.reveal}
           data-opacity={p.opacity}
           data-phone-opacity={p.phoneOpacity}
+          data-phone-slot={p.phoneOpacity === undefined ? undefined : ''}
           data-scale={p.scale ? 'true' : 'false'}
           style={`--t:${p.d[0]};--l:${p.d[1]};--w:${p.d[2]};--mt:${p.m[0]};--ml:${p.m[1]};--mw:${p.m[2]};--z:${p.z};--o:${p.opacity};--mo:${p.phoneOpacity ?? p.opacity};aspect-ratio:${p.aspect}`}
         >
@@ -152,6 +153,10 @@ const { eyebrow, title, photos } = Astro.props;
     }
     .ah-pic {
       opacity: var(--mo);
+    }
+    /* a photo that is faint only on a phone must not lie over the main one */
+    .ah-slot[data-phone-slot] {
+      z-index: 1;
     }
   }
 

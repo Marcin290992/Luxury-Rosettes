@@ -351,6 +351,13 @@ const jsonLd = [business, ...schema];
       font-size: min(calc(100% + max(0px, (min(100vw, 178vh) - 1440px) * 0.008)), 140%);
     }
   }
+  /* A tablet held upright: read at arm's length, so the type (and what is sized with it) is a step larger: about 17px of root size at 834px
+     wide, 18.5px at 1024px. */
+  @media (min-width: 700px) and (max-width: 1199px) and (orientation: portrait) {
+    html {
+      font-size: min(calc(100% + (100vw - 700px) * 0.008), 118%);
+    }
+  }
   /* The dashed rule: the page's one recurring line (hero rail, progress lines, dividers).
      Elements with data-dash draw themselves in from the left when they scroll into view. */
   .dash {

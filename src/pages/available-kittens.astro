@@ -273,4 +273,11 @@ import { breadcrumb } from '../data/seo';
     .row:nth-child(even) .photo { order: 0; }
     .row:nth-child(even) .text { justify-self: start; }
   }
+  /* a tablet held upright: the photo large on top, the words under it (side by side the photos were small) */
+  @media (min-width: 701px) and (max-width: 1199px) and (orientation: portrait) {
+    .row { grid-template-columns: minmax(0, 1fr); justify-items: center; }
+    .row:nth-child(even) .photo { order: 0; }
+    .row .photo { width: min(80%, 40rem); }
+    .row .text, .row:nth-child(even) .text { justify-self: center; }
+  }
 </style>

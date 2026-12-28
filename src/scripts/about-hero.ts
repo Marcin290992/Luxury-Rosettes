@@ -22,7 +22,7 @@ export function initAboutHero(root: HTMLElement): () => void {
   const splits: SplitText[] = [];
 
   mm.add('(prefers-reduced-motion: no-preference)', () => {
-    const phone = matchMedia('(max-width: 768px)').matches;
+    const phone = matchMedia('(max-width: 768px), (max-width: 1199px) and (orientation: portrait)').matches;
     const pics = slots.map((s) => s.querySelector<HTMLElement>('.ah-pic')!);
     const target = (slot: HTMLElement) => Number((phone ? slot.dataset.phoneOpacity : undefined) ?? slot.dataset.opacity ?? 1);
 

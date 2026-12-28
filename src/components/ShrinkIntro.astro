@@ -291,4 +291,12 @@ const columns = [0, 1, 2, 3].map((c) => tiles.slice(c * 4, c * 4 + 4));
       padding: 2rem;
     }
   }
+  /* a tablet (either way up, narrower than a laptop): the small photos are pictures, not specks */
+  @media (min-width: 700px) and (max-width: 1000px) {
+    .si-hero[data-live] + .si-about .si-tile {
+      width: 150px;
+      height: 150px;
+      opacity: 0.4;
+    }
+  }
 </style>

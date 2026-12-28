@@ -128,6 +128,7 @@ const jsonLd = [business, ...schema];
   import { initLenis, destroyLenis } from '../scripts/lenis';
   import { initDebug } from '../scripts/debug-log';
   import { initAndroidPhotos } from '../scripts/android-photos';
+  import { initAndroidSpots } from '../scripts/android-spots';
   import { setupScrollRestore } from '../scripts/scroll-restore';
   import { settleLayout } from '../scripts/scroller';
   import { refreshWhenSettled } from '../scripts/refresh-when-settled';
@@ -247,6 +248,7 @@ const jsonLd = [business, ...schema];
   }
 
   mount(initAndroidPhotos);
+  mount(initAndroidSpots);
 
   initDebug(); // only does anything when the page is opened with ?debug=1
   setupScrollRestore(); // going back returns to the section the reader left; any other way in opens a page at its top

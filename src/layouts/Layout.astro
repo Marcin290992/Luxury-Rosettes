@@ -343,6 +343,14 @@ const jsonLd = [business, ...schema];
     --dash-divider: 1px dashed rgba(26, 26, 26, 0.3); /* dividers between blocks */
     --dash-strong: 1px dashed #1a1a1a; /* the line that fills in over a track */
   }
+  /* Large monitors (24" and up): the whole page is set in rem, so the type, and the columns and photos sized with it, grow with the screen.
+     Up to a 1440px laptop nothing changes; about 18px of root size on a 1920 x 1080 monitor, 22px on a 2560 x 1440 one. The height counts too
+     (178vh: the width of a 16:9 screen of that height), so a wide but low window does not get type that no longer fits it. */
+  @media (min-width: 1441px) {
+    html {
+      font-size: min(calc(100% + max(0px, (min(100vw, 178vh) - 1440px) * 0.008)), 140%);
+    }
+  }
   /* The dashed rule: the page's one recurring line (hero rail, progress lines, dividers).
      Elements with data-dash draw themselves in from the left when they scroll into view. */
   .dash {

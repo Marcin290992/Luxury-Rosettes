@@ -3,6 +3,7 @@
 // The camera looks at the z = 0 plane from a fixed distance, so a DOM rectangle can be turned into a world rectangle and a plane laid over it.
 
 import * as THREE from 'three';
+import { renderScale } from './render-scale';
 
 const CAMERA_DISTANCE = 5;
 const FIELD_OF_VIEW = 75;
@@ -36,7 +37,6 @@ function buildLayer(zIndex: number): Layer {
   (box && getComputedStyle(box).display !== 'contents' ? box : document.body).append(host);
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.setClearColor(0x000000, 0);
   renderer.domElement.style.cssText = 'display:block;width:100%;height:100%';
   host.append(renderer.domElement);
@@ -50,6 +50,7 @@ function buildLayer(zIndex: number): Layer {
   const fit = () => {
     view.w = window.innerWidth;
     view.h = window.innerHeight;
+    renderer.setPixelRatio(renderScale(view.w, view.h));
     renderer.setSize(view.w, view.h, false);
     camera.aspect = view.w / view.h;
     camera.updateProjectionMatrix();

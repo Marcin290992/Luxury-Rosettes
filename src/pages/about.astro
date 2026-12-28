@@ -231,18 +231,19 @@ import { breadcrumb } from '../data/seo';
      tall a screen they were mostly empty paper) */
   @media (min-width: 700px) and (max-width: 1199px) and (orientation: portrait) {
     .beats {
-      padding: 2rem 2.5rem 0;
+      padding: 2rem 6vw 0;
     }
     .beat,
     .beat--photo {
       min-height: 0;
       padding: 4.5rem 0;
+      max-width: none;
     }
     .beat--photo {
       flex-direction: row;
       align-items: center;
       justify-content: space-between;
-      gap: 4rem;
+      gap: 2.5rem;
     }
     .beat--photo ~ .beat--photo {
       flex-direction: row-reverse;
@@ -252,7 +253,7 @@ import { breadcrumb } from '../data/seo';
     }
     .beat--photo .beat-fig {
       flex: none;
-      width: 36%; /* (by the class too: the narrow screens' rule further down would win) */
+      width: 42%; /* (by the class too: the narrow screens' rule further down would win) */
       align-self: center;
     }
     .statement {
@@ -385,6 +386,20 @@ import { breadcrumb } from '../data/seo';
     .pillar-list {
       grid-template-columns: repeat(3, 1fr);
       gap: 3rem;
+    }
+  }
+  /* a tablet held upright: one left edge down the whole page, the opening's (AboutHero; the dark part: BreedGuide) */
+  @media (min-width: 700px) and (max-width: 1199px) and (orientation: portrait) {
+    .path,
+    .pillars {
+      padding-left: 6vw;
+      padding-right: 6vw;
+    }
+  }
+  /* a tablet, either way up: no single word left on the last line */
+  @media (min-width: 700px) and (pointer: coarse) {
+    .statement {
+      text-wrap: balance;
     }
   }
 </style>

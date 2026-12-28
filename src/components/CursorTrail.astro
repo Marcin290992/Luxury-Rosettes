@@ -9,6 +9,7 @@
 
 <script>
   import { mount } from '../scripts/lifecycle';
+  import { lightMac, hasFullScene } from '../scripts/mac';
 
   mount(() => {
     const canvas = document.getElementById('cursor-canvas') as HTMLCanvasElement | null;
@@ -25,6 +26,11 @@
       dot?.remove();
       return;
     }
+    // a Mac: this full-screen canvas lies over everything, so it is there only while the ribbon moves, and over a WebGL scene it is drawn at one
+    // pixel to one (scripts/mac.ts)
+    const light = lightMac();
+    const show = (on: boolean) => light && (canvas.style.visibility = on ? '' : 'hidden');
+    show(false);
     const config = {
       friction: 0.5,
       lines: 20, // how many thin lines are in the bundle
@@ -103,7 +109,7 @@
     };
 
     const resize = () => {
-      const dpr = window.devicePixelRatio || 1;
+      const dpr = light && hasFullScene() ? 1 : window.devicePixelRatio || 1;
       width = window.innerWidth;
       height = window.innerHeight;
       canvas.width = width * dpr;
@@ -134,6 +140,7 @@
       } else {
         running = false;
         ctx.clearRect(0, 0, width, height);
+        show(false);
       }
     };
 
@@ -143,6 +150,7 @@
       if (!lines.length) makeLines(); // start at the first pointer position
       if (!running) {
         running = true;
+        show(true);
         raf = requestAnimationFrame(frame);
       }
     };

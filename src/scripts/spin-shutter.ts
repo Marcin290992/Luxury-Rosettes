@@ -7,6 +7,8 @@
 // Markup: root > .ss-stage, ul.ss-items > li[data-href] > (img, .ss-title, .ss-sub), .ss-caption, .ss-live. The ring's centre is published as --ss-cx / --ss-cy.
 
 import { SPIN_SHUTTER } from './settings';
+import { renderScale } from './render-scale';
+import { lightMac } from './mac';
 
 type Options = { -readonly [K in keyof typeof SPIN_SHUTTER]: (typeof SPIN_SHUTTER)[K] extends boolean ? boolean : number };
 
@@ -447,7 +449,7 @@ export function initSpinShutter(root: HTMLElement, o: Options = SPIN_SHUTTER as 
       sized = false;
       return false;
     }
-    const nextDpr = Math.min(view.devicePixelRatio || 1, Math.max(o.dpr, 0.5));
+    const nextDpr = Math.min(view.devicePixelRatio || 1, Math.max(o.dpr, 0.5), lightMac() ? Math.min(1.5, renderScale(nextWidth, nextHeight)) : Infinity);
     if (sized && nextWidth === width && nextHeight === height && nextDpr === dpr) return false;
     sized = true;
     width = nextWidth;

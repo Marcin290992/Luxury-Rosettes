@@ -129,6 +129,8 @@ const jsonLd = [business, ...schema];
   import { initDebug } from '../scripts/debug-log';
   import gsap from 'gsap';
   import { isAndroid } from '../scripts/android';
+  import { lightMac } from '../scripts/mac';
+  import { initFpsMeter } from '../scripts/fps-meter';
   import { initAndroidPhotos } from '../scripts/android-photos';
   import { initAndroidSpots } from '../scripts/android-spots';
   import { initAndroidScenes } from '../scripts/android-scenes';
@@ -258,6 +260,7 @@ const jsonLd = [business, ...schema];
   mount(initAndroidScenes);
 
   initDebug(); // only does anything when the page is opened with ?debug=1
+  initFpsMeter(); // only with ?fps=1
   setupScrollRestore(); // going back returns to the section the reader left; any other way in opens a page at its top
 
   // The new page's picture is taken right after the swap callback returns, but the page is not built yet then: its pins and spacers appear a
@@ -279,8 +282,11 @@ const jsonLd = [business, ...schema];
           if (el) el.style.viewTransitionName = `nav-${part}`;
         }
       }
+      const plainMenu = lightMac(); // (the menu has no glass there, so its layer does not blur either)
+      document.documentElement.classList.toggle('plain-menu', plainMenu);
       const transition = start(async () => {
         await callback?.();
+        document.documentElement.classList.toggle('plain-menu', plainMenu); // (the router rewrites <html>'s classes)
         if (logoTransition) document.documentElement.classList.add('logo-transition');
         settleLayout();
       });
@@ -636,6 +642,10 @@ const jsonLd = [business, ...schema];
     -webkit-backdrop-filter: blur(10px) saturate(140%);
     backdrop-filter: blur(10px) saturate(140%);
     border-radius: 28px;
+  }
+  html.plain-menu::view-transition-group(nav-glass) {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
   ::view-transition-old(nav-glass),
   ::view-transition-old(nav-header),

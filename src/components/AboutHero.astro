@@ -48,7 +48,7 @@ const { eyebrow, title, photos } = Astro.props;
           <div class="ah-drift">
             <div class="ah-mouse" data-mouse={p.mouse}>
               <div class="ah-pic">
-                <Photo src={p.src} alt={i === 0 ? p.alt : ''} widths={[400, 800, 1200]} sizes={i === 0 ? '(min-width:769px) 36vw, 90vw' : '(min-width:769px) 16vw, 40vw'} loading="eager" draggable="false" />
+                <Photo src={p.src} alt={i === 0 ? p.alt : ''} widths={[400, 800, 1200]} sizes={i === 0 ? '(min-width:769px) 41vw, 90vw' : '(min-width:769px) 16vw, 40vw'} loading="eager" draggable="false" />
               </div>
             </div>
           </div>
@@ -157,6 +157,14 @@ const { eyebrow, title, photos } = Astro.props;
     /* a photo that is faint only on a phone must not lie over the main one */
     .ah-slot[data-phone-slot] {
       z-index: 1;
+    }
+  }
+
+  /* a tablet held upright: the same layout, the main photo a little larger */
+  /* (from 769px: below that the phone's layout is in force, and the two must not mix) */
+  @media (min-width: 769px) and (max-width: 1199px) and (orientation: portrait) {
+    .ah-slot:first-child {
+      width: 41%;
     }
   }
 

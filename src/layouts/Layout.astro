@@ -127,6 +127,11 @@ const jsonLd = [business, ...schema];
   import { mount } from '../scripts/lifecycle';
   import { initLenis, destroyLenis } from '../scripts/lenis';
   import { initDebug } from '../scripts/debug-log';
+  import gsap from 'gsap';
+  import { isAndroid } from '../scripts/android';
+  import { initAndroidPhotos } from '../scripts/android-photos';
+  import { initAndroidSpots } from '../scripts/android-spots';
+  import { initAndroidScenes } from '../scripts/android-scenes';
   import { setupScrollRestore } from '../scripts/scroll-restore';
   import { settleLayout } from '../scripts/scroller';
   import { refreshWhenSettled } from '../scripts/refresh-when-settled';
@@ -245,6 +250,13 @@ const jsonLd = [business, ...schema];
     document.addEventListener('pointercancel', () => release(true), options);
   }
 
+  // Android blinked where a scrubbed scale starts or ends: GSAP puts the element on a layer of its own while it moves and takes it off at the two
+  // ends, and each change drew a frame without the photo. There it stays on its layer.
+  if (isAndroid) gsap.config({ force3D: true });
+  mount(initAndroidPhotos);
+  mount(initAndroidSpots);
+  mount(initAndroidScenes);
+
   initDebug(); // only does anything when the page is opened with ?debug=1
   setupScrollRestore(); // going back returns to the section the reader left; any other way in opens a page at its top
 
@@ -343,6 +355,21 @@ const jsonLd = [business, ...schema];
     --dash-divider: 1px dashed rgba(26, 26, 26, 0.3); /* dividers between blocks */
     --dash-strong: 1px dashed #1a1a1a; /* the line that fills in over a track */
   }
+  /* Large monitors (24" and up): the whole page is set in rem, so the type, and the columns and photos sized with it, grow with the screen.
+     Up to a 1440px laptop nothing changes; about 18px of root size on a 1920 x 1080 monitor, 22px on a 2560 x 1440 one. The height counts too
+     (178vh: the width of a 16:9 screen of that height), so a wide but low window does not get type that no longer fits it. */
+  @media (min-width: 1441px) {
+    html {
+      font-size: min(calc(100% + max(0px, (min(100vw, 178vh) - 1440px) * 0.008)), 140%);
+    }
+  }
+  /* A tablet held upright: read at arm's length, so the type (and what is sized with it) is a step larger: about 17px of root size at 834px
+     wide, 18.5px at 1024px. */
+  @media (min-width: 700px) and (max-width: 1199px) and (orientation: portrait) {
+    html {
+      font-size: min(calc(100% + (100vw - 700px) * 0.008), 118%);
+    }
+  }
   /* The dashed rule: the page's one recurring line (hero rail, progress lines, dividers).
      Elements with data-dash draw themselves in from the left when they scroll into view. */
   .dash {
@@ -370,7 +397,8 @@ const jsonLd = [business, ...schema];
     button {
       touch-action: manipulation; /* no wait for a second tap */
     }
-    [data-pressed] {
+    /* (not the gallery's photos: a picture that dims and shrinks under every touch, also the one that starts a scroll, seemed to blink) */
+    [data-pressed]:not(.lg-link) {
       opacity: 0.6 !important;
       scale: 0.97;
       transition-duration: 0s !important;
@@ -426,6 +454,19 @@ const jsonLd = [business, ...schema];
 </style>
 
 <style is:global>
+  /* Android: photos drawn on a canvas over the <img>s (scripts/photo-canvas.ts). The <img>s stay for screen readers and only carry the movement */
+  [data-painted] img {
+    opacity: 0 !important;
+    will-change: auto !important;
+  }
+  [data-painted='']:not(#_) {
+    clip-path: none !important;
+    background: none !important;
+  }
+  [data-painted='face'] img {
+    -webkit-mask-image: none !important;
+    mask-image: none !important;
+  }
   /* The menu is open: the page behind it does not scroll (any device, any way: wheel, finger, keys) */
   /* NOT on body: when html is overflow:hidden it is the one that locks the window (its overflow goes to the viewport). A body that is
      overflow:hidden too becomes a scroll container of its own, and every position:sticky stage inside it (the "Every kitten, a story"

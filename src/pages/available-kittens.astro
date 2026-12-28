@@ -21,6 +21,7 @@ import playing from '../assets/img/kittens/playing.webp';
 import resting from '../assets/img/kittens/resting.webp';
 import treeStretch from '../assets/img/kittens/tree-stretch.webp';
 import basket from '../assets/img/kittens/basket.webp';
+import lookingUp from '../assets/img/kittens/looking-up.webp';
 import { getKittens } from '../data/litters';
 import { KITTEN_EXPAND as K } from '../scripts/settings';
 
@@ -126,7 +127,7 @@ import { breadcrumb } from '../data/seo';
   </main>
   <!-- the last screen, as on the home page: the photo shrinks as the footer rises -->
   <div class="ending">
-    <Closing fact="Young Bengals go through a “fuzzy” stage, when a soft haze hides the pattern. The clear markings return as they grow." photo={basket} eyebrow="Not sure yet?" heading={['The parents', 'behind them']} cta={{ label: 'Our cats', href: '/our-cats/' }} />
+    <Closing fact="Young Bengals go through a “fuzzy” stage, when a soft haze hides the pattern. The clear markings return as they grow." photo={lookingUp} light eyebrow="Not sure yet?" heading={['The parents', 'behind them']} cta={{ label: 'Our cats', href: '/our-cats/' }} />
     <Footer />
   </div>
 </Layout>
@@ -271,5 +272,12 @@ import { breadcrumb } from '../data/seo';
     .row { grid-template-columns: 1fr; }
     .row:nth-child(even) .photo { order: 0; }
     .row:nth-child(even) .text { justify-self: start; }
+  }
+  /* a tablet held upright: the photo large on top, the words under it (side by side the photos were small) */
+  @media (min-width: 701px) and (max-width: 1199px) and (orientation: portrait) {
+    .row { grid-template-columns: minmax(0, 1fr); justify-items: center; }
+    .row:nth-child(even) .photo { order: 0; }
+    .row .photo { width: min(80%, 40rem); }
+    .row .text, .row:nth-child(even) .text { justify-self: center; }
   }
 </style>

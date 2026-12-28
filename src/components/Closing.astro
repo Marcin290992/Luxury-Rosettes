@@ -12,6 +12,7 @@ interface Props {
   heading?: string[]; // one entry per line
   cta?: { label: string; href: string };
   fact?: string; // the "Did you know?" under the buttons: a different one on every page
+  light?: boolean; // a passed photo on a pale ground, with its subject to the right: the words stand beside it (under it on a phone) on a darker shade
 }
 const {
   photo = defaultPhoto,
@@ -19,16 +20,17 @@ const {
   eyebrow = 'Your Bengal awaits',
   heading = ['Is a Bengal', 'right for you?'],
   cta = { label: 'View available kittens', href: '/available-kittens/' },
+  light = false,
   fact = 'Many Bengals love water: a running tap or a filling bath can be an invitation to play.',
 } = Astro.props;
 // the default photo is composed for the words beside the cat (laptops) or under its face (phones): the `side` layout below.
 // A photo that a page passes in stays centred, with the words over its middle
-const side = !Astro.props.photo;
+const side = !Astro.props.photo || light;
 const focus = focusProp ?? (side ? undefined : '50% 50%');
 ---
 
 <!-- Full-screen photo with the closing line. When the footer rises, the photo is clipped inward and the footer scales in (scripts/footer-zoom.ts). -->
-<section class:list={['end', { side }]} id="enquire" data-footer-clip>
+<section class:list={['end', { side, light }]} id="enquire" data-footer-clip>
   <div class="bg" aria-hidden="true">
     <Photo class="photo" src={photo} decorative widths={[900, 1600, 2400]} sizes="100vw" loading="lazy" draggable="false" data-footer-photo style={focus && `object-position:${focus}`} />
     <i class="shade"></i>
@@ -104,6 +106,24 @@ const focus = focusProp ?? (side ? undefined : '50% 50%');
     }
     .side .shade {
       background: linear-gradient(to top, rgba(13, 11, 9, 0.85), rgba(13, 11, 9, 0.6) 35%, rgba(13, 11, 9, 0) 65%);
+    }
+    .side.light .photo {
+      top: -15%;
+    }
+    .side.light .shade {
+      background: linear-gradient(to top, rgba(13, 11, 9, 0.92), rgba(13, 11, 9, 0.75) 40%, rgba(13, 11, 9, 0.1) 70%);
+    }
+  }
+  /* a pale photo: a deeper shade where the words stand, and the top of the picture kept (the ears) */
+  .side.light .photo {
+    object-position: 70% 0%;
+  }
+  @media (min-width: 1024px) {
+    .side.light .photo {
+      object-position: 100% 0%;
+    }
+    .side.light .shade {
+      background: linear-gradient(to right, rgba(13, 11, 9, 0.88), rgba(13, 11, 9, 0.7) 38%, rgba(13, 11, 9, 0.12) 68%, rgba(13, 11, 9, 0.2));
     }
   }
 </style>

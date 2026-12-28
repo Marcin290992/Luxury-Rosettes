@@ -3,6 +3,7 @@
 // `interactive` for wheel, drag and keys).
 
 import { clamp } from './math';
+import { isAndroid } from './android';
 
 export interface DollyOptions {
   itemWidth?: number;
@@ -120,6 +121,7 @@ export function createDolly(root: HTMLElement, tiles: HTMLElement[], options: Do
   let height = 0;
   let tileWidth = 0;
   let tileHeight = 0;
+  let lens = o.perspective; // the perspective the stage is really seen in: the one in its CSS
   let target = min;
   let shown = min;
   let speed = 0;
@@ -140,6 +142,7 @@ export function createDolly(root: HTMLElement, tiles: HTMLElement[], options: Do
   const layout = () => {
     width = root.clientWidth;
     height = root.clientHeight;
+    lens = parseFloat(getComputedStyle(root).perspective) || o.perspective;
     tileWidth = Math.max(MIN_TILE, Math.min(o.itemWidth, width - SIDE_MARGIN));
     tileHeight = tileWidth / Math.max(MIN_ASPECT, o.aspectRatio);
     for (const tile of tiles) {
@@ -198,6 +201,13 @@ export function createDolly(root: HTMLElement, tiles: HTMLElement[], options: Do
       tile.style.setProperty('--a', alpha.toFixed(3));
       // the stage is flattened (overflow hidden), so stack by depth: nearer tiles paint over farther ones
       tile.style.zIndex = String(Math.round(Z_BASE - depth));
+      if (isAndroid) {
+        // the same place and size worked out here, without a 3D perspective: a tile that runs off the edge of the screen in 3D blinked there
+        const s = lens / (lens + depth);
+        const fromTop = tile.offsetTop + tileHeight / 2 - height / 2; // the tile's middle from the vanishing point (the middle of the stage)
+        tile.style.transform = `translate(${(x * s).toFixed(2)}px, ${((fromTop + y) * s - fromTop).toFixed(2)}px) scale(${(s * swell).toFixed(4)})`;
+        return;
+      }
       tile.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, ${(-depth).toFixed(1)}px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) scale(${swell.toFixed(4)})`;
     });
     if (nearest >= 0 && nearest !== lastIndex) {

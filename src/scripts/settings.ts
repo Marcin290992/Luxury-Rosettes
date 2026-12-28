@@ -379,7 +379,7 @@ export const SHRINK_INTRO = {
   overlap: 0.5, // screens of the pinned part during which the next section is already rising under it
   headerEnd: 0.25, // the headline has left the screen by here
   shrink: [0.2, 0.8], // the photo shrinks to its tile between these
-  tile: { wide: 150, narrow: 100 }, // px, the side of the tile
+  tile: { wide: 150, tablet: 240, narrow: 100 }, // px, the side of the tile
   radius: 10, // px, the rounding the tile ends with
   scrub: 0.5, // seconds the picture takes to catch up with the scroll
   // the four columns of photos: where each starts and ends (px), so they drift at different speeds. They end above the top of the screen: the

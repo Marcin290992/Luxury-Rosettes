@@ -91,13 +91,13 @@ const isCurrent = (href: string) =>
     --blur: 10px;
     --intro: 1; /* 0-1: how much of the pill is shown while it arrives with the home page's intro (see Hero.astro) */
     --nav-y: 0px;
-    --open-h: calc(var(--head) + 2px + min(100dvh - 7rem, 700px)); /* the pill's height when open (the script puts the measured one here) */
+    --open-h: calc(var(--head) + 2px + min(100dvh - 7rem, 44rem)); /* the pill's height when open (the script puts the measured one here) */
 
     position: fixed;
     top: 1.25rem;
     left: 50%;
     translate: -50% var(--nav-y);
-    width: min(94vw, 660px);
+    width: min(94vw, 41rem);
     z-index: 1000;
     color: var(--text);
     border: 1px solid color-mix(in srgb, var(--border) calc(var(--intro) * 100%), transparent);
@@ -299,7 +299,7 @@ const isCurrent = (href: string) =>
      height as well (the dvh values below), so the whole panel, footer included, fits on a low screen without scrolling. */
   .nav-inner {
     box-sizing: border-box; /* the padding is part of the height, or the panel would be taller than the space it gets */
-    min-height: min(calc(100dvh - 7rem), 700px);
+    min-height: min(calc(100dvh - 7rem), 44rem);
     padding: 0.75rem 1.5rem min(1.5rem, 2.4dvh);
     display: flex;
     flex-direction: column;

@@ -11,6 +11,7 @@ import { SplitText } from 'gsap/SplitText';
 import * as THREE from 'three';
 import { LUXURY_ROSETTES_SPIRAL, WEBGL_ENABLED } from './settings';
 import { clamp01 } from './luxuryrosettes-spiral-common';
+import { renderScale } from './render-scale';
 import { loadPhotos } from './luxuryrosettes-spiral-photos';
 import { createFall } from './luxuryrosettes-spiral-fall';
 import { createSpiral } from './luxuryrosettes-spiral-path';
@@ -54,7 +55,6 @@ export function initLuxuryRosettesSpiral(root: HTMLElement, o = LUXURY_ROSETTES_
     const words = createWords(root, top, bottom, line, stripes);
 
     // ---- three.js ----
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setClearColor(0x000000, 0);
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(52, 1, 0.1, 500);
@@ -68,6 +68,7 @@ export function initLuxuryRosettesSpiral(root: HTMLElement, o = LUXURY_ROSETTES_
       camera.lookAt(0, 0, 0);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
+      renderer.setPixelRatio(renderScale(w, h));
       renderer.setSize(w, h, false);
     };
     fit();
@@ -183,7 +184,10 @@ export function initLuxuryRosettesSpiral(root: HTMLElement, o = LUXURY_ROSETTES_
       grid.update(H);
       words.draw(shown * vh * total, vh, Math.max(0, 1 - 4 * H), exit, Math.max(0, 1 - 3 * H)); // the line and the words fade out as the grid arrives
 
-      if (!document.hidden) renderer.render(scene, camera); // a page that is not on the screen is not drawn (a white canvas on iOS Safari)
+      // At the end the stripes cover the whole scene while the list scrolls over it: nothing of the canvas is seen, so nothing is drawn (it was drawn
+      // on every frame under the list, and on a large screen the list stuttered). A page that is not on the screen is not drawn either (a white canvas
+      // on iOS Safari).
+      if (!document.hidden && !(shown > 0.999 && target > 0.999)) renderer.render(scene, camera);
     };
     gsap.ticker.add(draw);
 

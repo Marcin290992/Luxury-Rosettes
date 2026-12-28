@@ -9,6 +9,8 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { SplitText } from 'gsap/SplitText';
 import { SHRINK_INTRO, WORD_HIDDEN, HERO } from './settings';
 import { getScrollY } from './scroller';
+import { isAndroid } from './android';
+import { Picture, begin, makeCanvas } from './photo-canvas';
 
 gsap.registerPlugin(ScrollTrigger, SplitText);
 
@@ -31,8 +33,10 @@ export function initShrinkIntro(root: HTMLElement, o = SHRINK_INTRO) {
     const header = root.querySelector<HTMLElement>('.si-header')!;
     const about = root.querySelector<HTMLElement>('.si-about')!;
     const columns = Array.from(root.querySelectorAll<HTMLElement>('.si-col'));
+    const photo = img.querySelector<HTMLElement>('img');
 
     track.dataset.live = '';
+    const state = { p: 0 };
     root.style.setProperty('--si-length', String(o.length));
     root.style.setProperty('--si-overlap', String(o.overlap));
     // like every other text of the site, the words sit in their own windows and move through them (no fading)
@@ -51,7 +55,8 @@ export function initShrinkIntro(root: HTMLElement, o = SHRINK_INTRO) {
       // previous page (the scrub catches up with a delay), and the photo then showed gaps at the sides and the bottom until the first scroll
       const k = getScrollY() <= 2 ? 0 : between(p, o.shrink[0], o.shrink[1]);
       track.style.setProperty('--si-strip', k === 0 ? '1' : '0');
-      const tile = narrow ? o.tile.narrow : o.tile.wide;
+      const tile = !narrow ? o.tile.wide : window.innerWidth >= 700 ? o.tile.tablet : o.tile.narrow;
+      if (isAndroid) return shrinkOnCanvas(k, tile);
       // before it starts to shrink the photo is simply the whole pin (100%, not a measured pixel size: on a phone the measure taken during the page
       // transition could be stale and left gaps at the sides and the bottom until the first scroll)
       gsap.set(img, {
@@ -61,17 +66,65 @@ export function initShrinkIntro(root: HTMLElement, o = SHRINK_INTRO) {
       });
     };
 
+    // Android: a new width and height on every frame had the photo drawn again each time, and it could not keep up (white breaking through at the
+    // foot of the screen). There the shrinking photo is drawn on a canvas (photo-canvas.ts), with the same crop, rounding and shade. It is
+    // there from the start, not only once the photo begins to shrink: the change from the one to the other blinked. At the top the photo itself is
+    // under it, and is what a page transition takes its picture of.
+    const canvas = isAndroid ? makeCanvas() : null;
+    const picture = isAndroid ? new Picture(img.querySelector('img')!, () => draw(state.p)) : null;
+    let leaving = false;
+    let drawn = '';
+    const onLeave = () => {
+      leaving = true;
+      if (canvas) canvas.style.visibility = 'hidden';
+      img.style.opacity = '';
+    };
+    if (canvas) document.addEventListener('astro:before-preparation', onLeave);
+    if (canvas) {
+      canvas.style.visibility = 'hidden';
+      img.after(canvas);
+    }
+    function shrinkOnCanvas(k: number, tile: number) {
+      if (!canvas || !picture?.ready || leaving) return;
+      const W = pin.clientWidth;
+      const H = pin.clientHeight;
+      const w = gsap.utils.interpolate(W, tile, k);
+      const h = gsap.utils.interpolate(H, tile, k);
+      const x = (W - w) / 2;
+      const y = (H - h) / 2;
+      const zoom = photo ? Number(gsap.getProperty(photo, 'scale')) || 1 : 1; // (the opening may still be settling)
+      const now = [W, H, k, zoom, picture.version].join();
+      if (now === drawn) return;
+      drawn = now;
+      const ctx = begin(canvas, W, H, 1.5); // (the file has no more detail than that on a whole screen)
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, gsap.utils.interpolate(0, o.radius, k));
+      ctx.clip();
+      ctx.save();
+      ctx.translate(W / 2, H / 2);
+      ctx.scale(zoom, zoom);
+      ctx.translate(-W / 2, -H / 2);
+      picture.cover(ctx, x, y, w, h, '50% 45%'); // (object-position in ShrinkIntro.astro)
+      ctx.restore();
+      const shade = ctx.createLinearGradient(0, y + h, 0, y); // .si-shade
+      shade.addColorStop(0, 'rgba(0, 0, 0, 0.7)');
+      shade.addColorStop(0.55, 'rgba(0, 0, 0, 0.1)');
+      shade.addColorStop(1, 'rgba(0, 0, 0, 0.35)');
+      ctx.fillStyle = shade;
+      ctx.fillRect(x, y, w, h);
+      canvas.style.visibility = 'inherit';
+      img.style.opacity = k === 0 ? '' : '0';
+    }
+
     // The opening is the home page's: the photo settles from a slow zoom and the letters of the headline rise out of their windows one after
     // another (the numbers are the hero's, see HERO in settings.ts). It waits for the page transition, which takes ~1s.
-    const photo = img.querySelector<HTMLElement>('img');
     const T = HERO.timeline;
     gsap.set(headWords.chars, { yPercent: WORD_HIDDEN });
     if (photo) gsap.set(photo, { scale: HERO.mediaZoom });
-    opening = gsap.timeline({ defaults: { ease: 'power3.out' }, delay: 1.05 });
+    opening = gsap.timeline({ defaults: { ease: 'power3.out' }, delay: 1.05, onUpdate: () => canvas && draw(state.p) });
     if (photo) opening.to(photo, { scale: 1, duration: T.zoom }, 0);
     opening.to(headWords.chars, { yPercent: 0, duration: T.chars.dur, stagger: T.chars.stagger }, T.chars.at);
 
-    const state = { p: 0 };
     draw(0);
     const scrubbed = gsap.to(state, {
       p: 1,
@@ -89,6 +142,8 @@ export function initShrinkIntro(root: HTMLElement, o = SHRINK_INTRO) {
       draw(0);
     };
     const settleTimers = [150, 500, 1000, 1800, 3000].map((ms) => window.setTimeout(settle, ms));
+
+    const stopTiles = isAndroid ? Array.from(root.querySelectorAll<HTMLElement>('.si-tile')).map(bakeTile) : [];
 
     // the columns of photos drift up, each at its own speed (on a narrow screen they stand in a line)
     columns.forEach((col, i) => {
@@ -110,6 +165,11 @@ export function initShrinkIntro(root: HTMLElement, o = SHRINK_INTRO) {
 
     return () => {
       opening?.kill();
+      document.removeEventListener('astro:before-preparation', onLeave);
+      stopTiles.forEach((stop) => stop());
+      canvas?.remove();
+      picture?.destroy();
+      img.style.opacity = '';
       settleTimers.forEach((t) => window.clearTimeout(t));
       delete track.dataset.live;
       track.style.removeProperty('--si-strip');
@@ -125,5 +185,42 @@ export function initShrinkIntro(root: HTMLElement, o = SHRINK_INTRO) {
   return () => {
     mm.revert();
     headWords?.revert();
+  };
+}
+
+// Android: the small photos rise over the foot of the screen, each with a filter, an opacity and a rounded cut of its own, sixteen of them worked out
+// anew on every frame. There each is drawn once, as it is styled, and only moved.
+function bakeTile(tile: HTMLElement) {
+  const photo = tile.querySelector('img')!;
+  photo.loading = 'eager';
+  const canvas = makeCanvas();
+  const plain = { filter: 'none', opacity: '1', overflow: 'visible', borderRadius: '0', position: 'relative' };
+  const clear = () => Object.keys(plain).forEach((key) => (tile.style[key as keyof typeof plain] = ''));
+  const paint = () => {
+    const w = tile.offsetWidth;
+    const h = tile.offsetHeight;
+    if (!picture.ready || !w || !h) return;
+    clear();
+    const { filter, opacity, borderTopLeftRadius } = getComputedStyle(tile);
+    const ctx = begin(canvas, w, h);
+    ctx.beginPath();
+    ctx.roundRect(0, 0, w, h, parseFloat(borderTopLeftRadius) || 0);
+    ctx.clip();
+    ctx.filter = filter;
+    ctx.globalAlpha = Number(opacity);
+    picture.cover(ctx, 0, 0, w, h, getComputedStyle(photo).objectPosition);
+    Object.assign(tile.style, plain);
+    photo.style.visibility = 'hidden';
+    if (!canvas.isConnected) tile.appendChild(canvas);
+  };
+  const picture: Picture = new Picture(photo, paint);
+  const sizes = new ResizeObserver(paint);
+  sizes.observe(tile);
+  return () => {
+    sizes.disconnect();
+    picture.destroy();
+    canvas.remove();
+    clear();
+    photo.style.visibility = '';
   };
 }

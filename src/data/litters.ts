@@ -16,8 +16,8 @@ export type Kitten = {
 };
 
 const SAMPLE_KITTENS: Kitten[] = [
-  { name: 'Elsa', line: 'Female, born 11 September 2026', photo: { src: elsa, alt: 'Elsa, a Bengal kitten' }, text: 'Elsa is curious and confident, always the first to see what is going on. She loves chasing feather toys and climbing, then settles down for a cuddle. Vaccinated and microchipped.' },
-  { name: 'Emma', line: 'Female, born 11 September 2026', photo: { src: emma, alt: 'Emma, a Bengal kitten' }, text: 'Emma is gentle and affectionate and likes to stay close to her people. She enjoys games with balls and toy mice, and a warm lap for a nap afterwards. Vaccinated and microchipped.' },
+  { name: 'Elsa', line: 'Reserved, born 11 September 2026', photo: { src: elsa, alt: 'Elsa, a Bengal kitten' }, text: 'Elsa is curious and confident, always the first to see what is going on. She loves chasing feather toys and climbing, then settles down for a cuddle. Vaccinated and microchipped.' },
+  { name: 'Emma', line: 'Reserved, born 11 September 2026', photo: { src: emma, alt: 'Emma, a Bengal kitten' }, text: 'Emma is gentle and affectionate and likes to stay close to her people. She enjoys games with balls and toy mice, and a warm lap for a nap afterwards. Vaccinated and microchipped.' },
   { name: 'Eliksir', line: 'Reserved, born 11 September 2026', photo: { src: eliksir, alt: 'Eliksir, a Bengal kitten' }, text: 'Eliksir is a lively, playful kitten who loves to run, jump and explore every corner. Eliksir has already found a family.' },
 ];
 

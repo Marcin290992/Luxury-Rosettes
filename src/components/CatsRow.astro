@@ -2,21 +2,19 @@
 import Photo from './Photo.astro';
 import kita1 from '../assets/img/cats/kita.webp';
 import draco1 from '../assets/img/cats/draco.webp';
-import arya from '../assets/img/cats/arya-look.webp';
-import draco2 from '../assets/img/cats/draco-tall.webp';
+import arya1 from '../assets/img/cats/arya-full.webp';
 import '../styles/cats/base.css';
 import '../styles/cats/desktop.css';
 import '../styles/cats/mobile.css';
 
-// The breeding cats in turn. Only the photos here: the words are on the Our cats page, the titles on the Awards page. The name stays as the photo's alt text.
+// The three breeding cats, each once: a photo and a name (their stories are on the Our cats page, the titles on the Awards page).
+// The photos are wide and so are the cards, on every screen: each cat is shown whole.
 const cats = [
-  { name: 'Kita', image: kita1 },
-  { name: 'Draco', image: draco2 },
-  { name: 'Arya', image: arya },
-  { name: 'Draco', image: draco1, still: true },
+  { name: 'Kita', role: 'Queen', image: kita1 },
+  { name: 'Draco', role: 'Stud', image: draco1 },
+  { name: 'Arya', role: 'Queen', image: arya1, still: true }, // the whole of her, to the edges: no drift
 ];
 
-// Last stop of the row. Wording taken from the story section; to be replaced with the final copy
 ---
 
 <!--
@@ -31,15 +29,17 @@ const cats = [
       <div class="cats-intro">
         <h2>Where they come from</h2>
         <p class="lead">
-          Every litter begins with the two of them. Kita and Draco are part of our family, and everything we hope for in a Bengal. Every litter is planned with care.
+          Every litter begins with them. Kita, Draco and Arya are part of our family, and everything we hope for in a Bengal. Every litter is planned with care.
         </p>
       </div>
       {
         cats.map((c) => (
           <article class="cat">
             <div class="cat-photo">
-              <Photo src={c.image} alt={c.name} widths={[500, 800, 1100]} sizes="(min-width:1024px) 28vw, 80vw" data-still={c.still ? "" : undefined} />
+              <Photo src={c.image} alt={c.name} widths={[600, 900, 1400]} sizes="(min-width:1024px) 45vw, 90vw" data-still={c.still ? "" : undefined} />
             </div>
+            <h3>{c.name}</h3>
+            <p>{c.role}</p>
           </article>
         ))
       }

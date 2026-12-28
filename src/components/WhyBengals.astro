@@ -178,8 +178,23 @@ const scenes = [
     --S: min(100lvh, 152vw, calc((100svh - 19rem) * 1.65));
     --fx: 50vw;
     --fy: min(45svh, calc(100svh - 12rem - 0.29 * var(--S)));
-    background: #10151f;
     overflow: hidden;
+    /* The ground continues the photo's own backdrop, so no rectangle shows round it. To the right: the colours of the photo's right edge at the
+       same height (its studio light), which die away further out. To the left, where the photo's edge is the cat's side, plain shadow. */
+    --top: calc(var(--fy) - 0.4 * var(--S));
+    background:
+      linear-gradient(to right, #0b121a calc(var(--fx) - 0.3 * var(--S)), transparent var(--fx)),
+      linear-gradient(to right, transparent calc(var(--fx) + 0.37 * var(--S)), #0a1018 calc(var(--fx) + 0.37 * var(--S) + 34vw)),
+      linear-gradient(to bottom,
+        #0c141d var(--top),
+        #101820 calc(var(--top) + 0.2 * var(--S)),
+        #171c28 calc(var(--top) + 0.3 * var(--S)),
+        #1d2532 calc(var(--top) + 0.4 * var(--S)),
+        #333b4c calc(var(--top) + 0.5 * var(--S)),
+        #272f3f calc(var(--top) + 0.6 * var(--S)),
+        #0c141d calc(var(--top) + 0.7 * var(--S)),
+        #080b14 calc(var(--top) + 0.8 * var(--S)),
+        #05090f calc(var(--top) + var(--S)));
   }
   @media (orientation: landscape) {
     .why[data-live] .why-img {
@@ -194,9 +209,9 @@ const scenes = [
     height: var(--S);
     max-width: none;
     left: calc(var(--fx) - 0.63 * var(--S));
-    top: calc(var(--fy) - 0.4 * var(--S));
-    -webkit-mask-image: linear-gradient(to right, transparent, #000 16%, #000 92%, transparent), linear-gradient(to bottom, transparent, #000 8%, #000 86%, transparent);
-    mask-image: linear-gradient(to right, transparent, #000 16%, #000 92%, transparent), linear-gradient(to bottom, transparent, #000 8%, #000 86%, transparent);
+    top: var(--top);
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 32%, #000 84%, transparent), linear-gradient(to bottom, transparent, #000 10%, #000 88%, transparent);
+    mask-image: linear-gradient(to right, transparent, #000 32%, #000 84%, transparent), linear-gradient(to bottom, transparent, #000 10%, #000 88%, transparent);
     -webkit-mask-composite: source-in;
     mask-composite: intersect;
   }

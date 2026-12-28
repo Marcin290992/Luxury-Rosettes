@@ -23,17 +23,20 @@ export interface LuxuryBengalGallery {
   photos: LuxuryBengalPhoto[];
 }
 
-// [file, title, year], in the order of the grid; the first two are shown large, side by side
+// [file, title, year], in the order of the grid, in three blocks (studio and home photos never side by side): the studio portraits, at home,
+// the shows. The first two are shown large, side by side. Left out on purpose: the kittens in front of the Mona Lisa and weak show-hall shots
 const LIST: [string, string, string][] = [
-  ['cats/arya', 'Arya', '2026'], ['cats/draco', 'Draco', '2024'], ['kittens/sisters', 'Elsa & Emma', '2026'], ['cats/kita', 'Kita', '2026'],
-  ['kittens/basket', 'Litter of Draco & Kita', '2026'], ['story/award6', 'Show day', '2024'], ['kittens/elsa', 'Elsa', '2026'], ['cats/arya-tall', 'Arya', '2026'],
-  ['cats/kita-tree', 'Kita', '2026'], ['cats/draco-show', 'Draco', '2024'], ['kittens/emma', 'Emma', '2026'],
-  ['cats/kita-awards', 'Kita', '2026'], ['kittens/eliksir', 'Eliksir', '2026'], ['cats/arya-look', 'Arya', '2026'], ['story/show-2023', 'Kita at the show', '2023'],
-  ['cats/draco-tall', 'Draco', '2024'], ['kittens/emma-hands', 'Emma', '2026'], ['story/award1', 'Draco', '2024'],
-  ['cats/kita-play', 'Kita', '2026'], ['kittens/blanket', 'Kitten', '2026'], ['story/show-2024', 'Kita', '2024'], ['kittens/elsa-frame', 'Elsa', '2026'],
-  ['cats/draco-ribbons', 'Draco', '2024'], ['kittens/sofa', 'Litter of Draco & Kita', '2026'], ['cats/arya-full', 'Arya', '2026'], ['story/award5', 'Rosettes', '2023'],
-  ['kittens/resting', 'Kitten', '2026'], ['cats/kita-bed', 'Kita', '2026'], ['kittens/playing', 'Kitten', '2026'], ['story/about', 'With the breeder', '2024'],
-  ['kittens/eliksir-play', 'Eliksir', '2026'], ['story/show-2023-row', 'The show hall', '2023'], ['story/awards', 'The trophy', '2024'], ['story/award4', 'Show day', '2024'],
+  // portraits
+  ['cats/arya', 'Arya', '2026'], ['cats/arya-full', 'Arya', '2026'], ['cats/arya-look', 'Arya', '2026'], ['cats/arya-tall', 'Arya', '2026'],
+  ['cats/kita-awards', 'Kita', '2026'],
+  // at home
+  ['cats/kita', 'Kita', '2026'], ['cats/draco', 'Draco', '2024'], ['kittens/basket', 'Litter of Draco & Kita', '2026'], ['cats/kita-play', 'Kita', '2026'],
+  ['cats/kita-bed', 'Kita', '2026'], ['kittens/sofa', 'Litter of Draco & Kita', '2026'], ['kittens/emma', 'Emma', '2026'], ['kittens/emma-hands', 'Emma', '2026'],
+  ['kittens/blanket', 'Kitten', '2026'], ['kittens/resting', 'Kitten', '2026'], ['kittens/playing', 'Kitten', '2026'],
+  // the shows
+  ['cats/draco-show', 'Draco', '2024'], ['cats/draco-tall', 'Draco', '2024'], ['story/award1', 'Draco', '2024'], ['cats/draco-ribbons', 'Draco', '2024'],
+  ['story/award6', 'Show day', '2024'], ['story/show-2023', 'Kita at the show', '2023'], ['story/about', 'With the breeder', '2024'],
+  ['story/awards', 'The trophy', '2024'],
 ];
 const SOURCES = LIST.map(([file]) => {
   const m = found[`../assets/img/${file}.webp`];

@@ -2,7 +2,6 @@
 import Layout from '../../layouts/Layout.astro';
 import NavPill from '../../components/NavPill.astro';
 import LuxuryBengalGallery from '../../components/LuxuryBengalGallery.astro';
-import closingPhoto from '../../assets/img/kittens/sisters.webp';
 import { getLuxuryBengalGalleries } from '../../data/luxurybengal';
 
 // The gallery page: on white, a spiral of paper photos flies, and when it lands the photo grid is there (no hero, no chooser).
@@ -20,7 +19,7 @@ import { breadcrumb } from '../../data/seo';
   <NavPill />
   <!-- the page opens straight on the photos, so its heading is for search engines and screen readers only -->
   <h1 class="page-name">Bengal cat and kitten photo gallery</h1>
-  <LuxuryBengalGallery gallery={gallery} start="grid" intro={spiral} closing={closingPhoto} />
+  <LuxuryBengalGallery gallery={gallery} start="grid" intro={spiral} />
 </Layout>
 
 <style>

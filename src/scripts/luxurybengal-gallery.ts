@@ -875,12 +875,28 @@ export function initLuxuryBengalGallery(root: HTMLElement): () => void {
   const linkClicks: Array<() => void> = [];
   // The finger (or the pointer) is down a moment before the click: that is when the sheet's shader and the picture are put on the GPU, so the flight
   // that starts with the click does not stutter at its first frame.
-  const linkWarms: Array<() => void> = [];
+  const linkWarms: Array<(event: PointerEvent) => void> = [];
   items.forEach((item, i) => {
     const link = item.querySelector<HTMLElement>('.lg-link')!;
     linkClicks[i] = () => openPicture(images[i]);
-    linkWarms[i] = () => {
+    const warm = () => {
       if (sheetsOn && interactive && !lightboxOpen) void warmSheet(images[i].currentSrc || images[i].src);
+    };
+    // A finger that comes down may be starting a scroll: it is waited for a moment, and a finger that moves prepares nothing (every swipe over
+    // the photos used to set the graphics card to work, under the scroll).
+    linkWarms[i] = (event) => {
+      if (event.pointerType !== 'touch') return warm();
+      const press = new AbortController();
+      const timer = window.setTimeout(done, 90, true);
+      function done(tap: boolean) {
+        window.clearTimeout(timer);
+        press.abort();
+        if (tap) warm();
+      }
+      const options = { signal: press.signal, passive: true };
+      window.addEventListener('pointermove', (e) => Math.hypot(e.clientX - event.clientX, e.clientY - event.clientY) > 8 && done(false), options);
+      window.addEventListener('pointerup', () => done(true), options);
+      window.addEventListener('pointercancel', () => done(false), options);
     };
     link.addEventListener('click', linkClicks[i]);
     link.addEventListener('pointerdown', linkWarms[i], { passive: true });
@@ -1292,7 +1308,7 @@ export function initLuxuryBengalGallery(root: HTMLElement): () => void {
     items.forEach((item, i) => {
       const link = item.querySelector('.lg-link');
       link?.removeEventListener('click', linkClicks[i]);
-      link?.removeEventListener('pointerdown', linkWarms[i]);
+      link?.removeEventListener('pointerdown', linkWarms[i] as EventListener);
     });
     box.removeEventListener('click', closePicture);
     openFlight?.kill();

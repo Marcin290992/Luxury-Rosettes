@@ -48,7 +48,7 @@ const { eyebrow, title, photos } = Astro.props;
           <div class="ah-drift">
             <div class="ah-mouse" data-mouse={p.mouse}>
               <div class="ah-pic">
-                <Photo src={p.src} alt={i === 0 ? p.alt : ''} widths={[400, 800, 1200]} sizes={i === 0 ? '(min-width:769px) 46vw, 90vw' : '(min-width:769px) 16vw, 40vw'} loading="eager" draggable="false" />
+                <Photo src={p.src} alt={i === 0 ? p.alt : ''} widths={[400, 800, 1200]} sizes={i === 0 ? '(min-width:769px) 41vw, 90vw' : '(min-width:769px) 16vw, 40vw'} loading="eager" draggable="false" />
               </div>
             </div>
           </div>
@@ -161,10 +161,10 @@ const { eyebrow, title, photos } = Astro.props;
   }
 
   /* a tablet held upright: the same layout, the main photo a little larger */
-  @media (min-width: 700px) and (max-width: 1199px) and (orientation: portrait) {
+  /* (from 769px: below that the phone's layout is in force, and the two must not mix) */
+  @media (min-width: 769px) and (max-width: 1199px) and (orientation: portrait) {
     .ah-slot:first-child {
-      left: 47%;
-      width: 47%;
+      width: 41%;
     }
   }
 

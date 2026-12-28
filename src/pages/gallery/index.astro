@@ -15,8 +15,22 @@ import { breadcrumb } from '../../data/seo';
 <Layout
   title="Bengal Cat & Kitten Photo Gallery — Luxury Rosettes"
   description="Photos of Bengal cats and kittens from Luxury Rosettes in High Wycombe, UK: brown spotted coats, kittens and show days."
-  schema={[breadcrumb(['Gallery', '/gallery'])]}
+  schema={[breadcrumb(['Gallery', '/gallery/'])]}
 >
   <NavPill />
+  <!-- the page opens straight on the photos, so its heading is for search engines and screen readers only -->
+  <h1 class="page-name">Bengal cat and kitten photo gallery</h1>
   <LuxuryBengalGallery gallery={gallery} start="grid" intro={spiral} closing={closingPhoto} />
 </Layout>
+
+<style>
+  .page-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+</style>

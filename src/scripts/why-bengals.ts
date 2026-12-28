@@ -2,6 +2,7 @@
   import gsap from 'gsap';
   import { ScrollTrigger } from 'gsap/ScrollTrigger';
   import { mount } from './lifecycle';
+  import { isAndroid } from './android';
   import { drawStripes } from './stripes';
   import { KITTEN_EXPAND as K } from './settings';
 
@@ -110,7 +111,7 @@
         const wait = compact ? 0.24 : 0;
         gsap
           .timeline({ scrollTrigger: { trigger: track, start: 'top top', end: () => `+=${H()}`, scrub: true, invalidateOnRefresh: true, refreshPriority: -1 } })
-          .fromTo(img, { scale: 0.6, borderRadius: 28 }, { scale: 1, borderRadius: 0, duration: 1 - wait, ease: 'sine.out' }, wait)
+          .fromTo(img, { scale: 0.6, borderRadius: 28 }, { scale: 1, borderRadius: isAndroid ? 1 : 0, duration: 1 - wait, ease: 'sine.out' }, wait) // (Android keeps 1px: losing the rounding at the edges blinked)
           // calm: the last card has gone (Corridor.astro: the overlap), then the photo comes through softly, from not much smaller than full
           .fromTo(img, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.55 - wait / 2, ease: 'sine.out' }, wait)
           .fromTo(stage, { '--veil': 0 }, { '--veil': 1, duration: compact ? 0.3 : 0.5, ease: 'sine.inOut' }, compact ? 0.05 : 0.1)

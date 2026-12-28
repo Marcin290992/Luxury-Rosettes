@@ -242,7 +242,7 @@ import { breadcrumb } from '../data/seo';
       flex-direction: row;
       align-items: center;
       justify-content: space-between;
-      gap: 2.5rem;
+      gap: 4rem;
     }
     .beat--photo ~ .beat--photo {
       flex-direction: row-reverse;
@@ -250,9 +250,9 @@ import { breadcrumb } from '../data/seo';
     .beat--photo .beat-text {
       flex: 1;
     }
-    .beat-fig {
+    .beat--photo .beat-fig {
       flex: none;
-      width: 42%;
+      width: 36%; /* (by the class too: the narrow screens' rule further down would win) */
       align-self: center;
     }
     .statement {

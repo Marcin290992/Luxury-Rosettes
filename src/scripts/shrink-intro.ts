@@ -9,6 +9,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { SplitText } from 'gsap/SplitText';
 import { SHRINK_INTRO, WORD_HIDDEN, HERO } from './settings';
 import { getScrollY } from './scroller';
+import { isAndroid } from './android';
 
 gsap.registerPlugin(ScrollTrigger, SplitText);
 
@@ -52,6 +53,7 @@ export function initShrinkIntro(root: HTMLElement, o = SHRINK_INTRO) {
       const k = getScrollY() <= 2 ? 0 : between(p, o.shrink[0], o.shrink[1]);
       track.style.setProperty('--si-strip', k === 0 ? '1' : '0');
       const tile = !narrow ? o.tile.wide : window.innerWidth >= 700 ? o.tile.tablet : o.tile.narrow;
+      if (isAndroid) return shrinkByScale(k, tile);
       // before it starts to shrink the photo is simply the whole pin (100%, not a measured pixel size: on a phone the measure taken during the page
       // transition could be stale and left gaps at the sides and the bottom until the first scroll)
       gsap.set(img, {
@@ -60,6 +62,33 @@ export function initShrinkIntro(root: HTMLElement, o = SHRINK_INTRO) {
         borderRadius: gsap.utils.interpolate(0, o.radius, k),
       });
     };
+
+    // Android: a new width and height on every frame had the photo drawn again each time, and it could not keep up (white breaking through at the
+    // foot of the screen). There the photo keeps one size, a square that covers the screen (the file is square), and only its scale and its cut
+    // change: the graphics card does both without drawing it again. It looks the same.
+    let box = '';
+    function shrinkByScale(k: number, tile: number) {
+      const W = pin.clientWidth;
+      const H = pin.clientHeight;
+      const S = Math.max(W, H);
+      const left = (W - S) / 2;
+      const top = (H - S) * 0.45; // (where object-position puts it, see ShrinkIntro.astro)
+      const cx = W / 2 - left; // the middle of the screen, on the square
+      const cy = H / 2 - top;
+      if (box !== `${W}x${H}`) {
+        box = `${W}x${H}`;
+        gsap.set(img, { left, top, right: 'auto', bottom: 'auto', margin: 0, width: S, height: S, transformOrigin: `${cx}px ${cy}px` });
+      }
+      const w = gsap.utils.interpolate(W, tile, k);
+      const h = gsap.utils.interpolate(H, tile, k);
+      const s = Math.max(w, h) / S;
+      const cut = (v: number) => `${Math.max(0, v).toFixed(1)}px`;
+      const round = gsap.utils.interpolate(0, o.radius, k) / s;
+      gsap.set(img, {
+        scale: s,
+        clipPath: `inset(${cut(cy - h / s / 2)} ${cut(S - cx - w / s / 2)} ${cut(S - cy - h / s / 2)} ${cut(cx - w / s / 2)} round ${round.toFixed(1)}px)`,
+      });
+    }
 
     // The opening is the home page's: the photo settles from a slow zoom and the letters of the headline rise out of their windows one after
     // another (the numbers are the hero's, see HERO in settings.ts). It waits for the page transition, which takes ~1s.

@@ -127,6 +127,8 @@ const jsonLd = [business, ...schema];
   import { mount } from '../scripts/lifecycle';
   import { initLenis, destroyLenis } from '../scripts/lenis';
   import { initDebug } from '../scripts/debug-log';
+  import gsap from 'gsap';
+  import { isAndroid } from '../scripts/android';
   import { initAndroidPhotos } from '../scripts/android-photos';
   import { initAndroidSpots } from '../scripts/android-spots';
   import { setupScrollRestore } from '../scripts/scroll-restore';
@@ -247,6 +249,9 @@ const jsonLd = [business, ...schema];
     document.addEventListener('pointercancel', () => release(true), options);
   }
 
+  // Android blinked where a scrubbed scale starts or ends: GSAP puts the element on a layer of its own while it moves and takes it off at the two
+  // ends, and each change drew a frame without the photo. There it stays on its layer.
+  if (isAndroid) gsap.config({ force3D: true });
   mount(initAndroidPhotos);
   mount(initAndroidSpots);
 

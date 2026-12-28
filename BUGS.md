@@ -308,7 +308,7 @@ Sprawdzone na telefonie przez właściciela: działa. Commit `2373326`.
 - `photo-canvas.ts` + `android-scenes.ts`: oko, łatki historii, łatki Why Bengals i twarz po corridor są rysowane na canvasie. Canvas to jeden gotowy obraz: widać nową klatkę albo poprzednią, nigdy pustą. GSAP dalej porusza ukrytymi `<img>`, a canvas po każdej klatce powtarza ich `transform`, przycięcie i krycie, więc animacje są te same. Przed przejściem między stronami canvasy znikają (`astro:before-preparation`) i zostają zwykłe zdjęcia.
 - `dolly-gallery.ts` (corridor): pozycja i rozmiar liczone w 2D zamiast perspektywy 3D. Perspektywa musi być ta z CSS sceny (1000 px), nie `perspective` z ustawień (900).
 - `CatSpreads.astro` (harmonijka): pięć pełnych pasów w kolorze tła zamiast `clip-path` na całym ekranie. Treść kota znika, zanim pasy się rozsuną.
-- `why-bengals.ts`: zdjęcie po corridor nie ma zaokrąglonych rogów w trakcie wejścia.
+- `why-bengals.ts`: zdjęcie po corridor nie ma zaokrąglonych rogów w trakcie wejścia (później usunięte na wszystkich urządzeniach).
 
 **Druga runda: hero w Our Cats.** Po powyższym glitche zniknęły wszędzie poza tym hero. Obliczenia były dobre (klatka po klatce w emulacji zdjęcie maleje równo), zostały trzy ryzykowne miejsca w `shrink-intro.ts`:
 - Podmiana `<img>` na canvas dokładnie w chwili, gdy zdjęcie rusza. Teraz canvas leży na zdjęciu od początku i niczego się nie podmienia.
@@ -361,15 +361,34 @@ Samo rozmycie paska podwajało pracę procesu graficznego przy karcie i napisie 
 **Przyczyna:** to nie był brak płynności, tylko za krótkie wejście. Animacja jest przywiązana do przewijania, a krycie karty miało krzywą `power3.out`, która prawie całą zmianę robi na samym początku. Karta przechodziła od niewidocznej do 62% (laptop) i 71% (telefon) na 1/10 wysokości ekranu, czyli przy jednym ruchu kółka lub krótkim machnięciu palcem. Znikała podobnie szybko.
 
 **Poprawka (wszystkie urządzenia):** `src/scripts/why-bengals.ts`, funkcja `factIn`.
-- Krycie narasta równo (`sine.inOut`) na około trzy razy dłuższym odcinku: 1,5 jednostki osi czasu zamiast 0,8 z szybkim startem.
-- Karta zaczyna wchodzić 0,8 jednostki wcześniej, gdy zdjęcie jeszcze się układa. Dzięki temu dłuższe wejście nie wydłużyło sekcji.
+- Krycie narasta równo (`sine.inOut`) przez 1,3 jednostki osi czasu, zamiast 0,8 z szybkim startem.
+- Karta zaczyna wchodzić dopiero, gdy zdjęcie prawie wypełnia ekran (0,35 jednostki przed końcem jego wejścia, na telefonie i tablecie 0,15). Pierwsza wersja (`ea33b85`) zaczynała o 0,8 wcześniej i karta wystawała za zdjęcie jako szary prostokąt na jasnym tle.
 - Nagłówek i opis wchodzą zaraz za kartą, też równo.
-- Zniknięcie trwa 0,75 zamiast 0,5 jednostki, a postój przed nim jest krótszy (0,35 zamiast 0,5).
+- Zniknięcie trwa 0,75 zamiast 0,5 jednostki.
 
 **Pomiar** (emulacja laptopa 1440 × 900, krycie karty co 1/10 ekranu przewijania):
 - przed: 0 → 0,62 → 0,94 → 1
-- po: 0 → 0,07 → 0,25 → 0,48 → 0,72 → 0,91 → 1
+- po: 0 → 0,10 → 0,34 → 0,63 → 0,87 → 1
 
-**Stan:** sprawdzone w emulacji laptopa, telefonu i tabletu (commit `ea33b85`). Na prawdziwym sprzęcie jeszcze niepotwierdzone.
+**Stan:** sprawdzone w emulacji laptopa, telefonu i tabletu. Na prawdziwym sprzęcie jeszcze niepotwierdzone.
 
-**Gdyby wracało:** za szybko → dłuższy `duration` krycia w `factIn` i wcześniejszy start (`factIn(rise - 0.8)`). Wejście musi się skończyć przed zniknięciem karty (`factAt + 1` po przesunięciu o `rise`). Przy animacjach przywiązanych do przewijania nie używać dla krycia krzywych z szybkim startem (`power3.out`): wyglądają jak wyskoczenie.
+**Gdyby wracało:** za szybko → dłuższy `duration` krycia w `factIn`. Nie zaczynać wcześniej, bo karta wyjdzie za krawędź zdjęcia. Wejście musi się skończyć przed zniknięciem (`factAt + 1.15` po przesunięciu o `rise`). Przy animacjach przywiązanych do przewijania nie używać dla krycia krzywych z szybkim startem (`power3.out`): wyglądają jak wyskoczenie.
+
+## Home: przeskok przy zdjęciu kota przy pierwszym wejściu w nowej sesji
+
+**Objaw:** w nowej sesji pierwsze dojście do zdjęcia kota po corridor przeskakiwało. Za drugim razem było dobrze.
+
+**Przyczyna:** układ strony się nie ruszał. Cała praca nad zdjęciem wypadała dokładnie w chwili jego wejścia:
+1. **Pobieranie.** Zdjęcie miało `loading="lazy"`, więc ruszało po plik dopiero niedaleko sceny. Przy 3 Mb/s i szybkim przewijaniu nie zdążyło w ogóle. Potem było już w pamięci przeglądarki, dlatego za drugim razem działało.
+2. **Dekodowanie.** Zdjęcie było do końca ukryte (`visibility: hidden`), więc przeglądarka rozpakowywała je dopiero przy pokazaniu: 39 ms jednym ciągiem na laptopie.
+3. **Animowane zaokrąglenie rogów** (28 → 0). Każda zmiana `border-radius` kazała malować cały kadr z maskami od nowa. To działo się przy każdym wejściu, ale przy pierwszym dokładało się do reszty.
+
+**Poprawka:**
+- `src/scripts/warm-photos.ts` (nowy): `warmPhotos` pobiera i dekoduje zdjęcia corridor i zdjęcie kota w tle, po załadowaniu strony, więc pierwszy ekran na nie nie czeka. `fadeWhenLate`: jeśli zdjęcie mimo to się spóźni, wchodzi łagodnie przez 0,7 s.
+- `src/scripts/why-bengals.ts`: zdjęcie startuje z krycia 0,001 zamiast 0, żeby przeglądarka namalowała je przed wejściem. Ma własną warstwę (`will-change`) na wszystkich urządzeniach poza Androidem, gdzie jest canvas. Rogi są od początku proste.
+
+**Pomiar** (emulacja laptopa 1440 × 900 w 2x, malowanie od początku wejścia zdjęcia do pojawienia się karty): około 815 ms przed usunięciem zaokrąglenia, około 20 ms po.
+
+**Stan:** sprawdzone w emulacji laptopa, telefonu i tabletu z Androidem, z pustą pamięcią przeglądarki. Na prawdziwym sprzęcie jeszcze niepotwierdzone.
+
+**Gdyby wracało:** testować w nowym oknie prywatnym z ograniczoną siecią, bo zwykłe odświeżenie ma już zdjęcia w pamięci. Nie animować `border-radius` na dużych zdjęciach.

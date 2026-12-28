@@ -360,19 +360,18 @@ Samo rozmycie paska podwajało pracę procesu graficznego przy karcie i napisie 
 
 **Przyczyna:** to nie był brak płynności, tylko za krótkie wejście. Animacja jest przywiązana do przewijania, a krycie karty miało krzywą `power3.out`, która prawie całą zmianę robi na samym początku. Karta przechodziła od niewidocznej do 62% (laptop) i 71% (telefon) na 1/10 wysokości ekranu, czyli przy jednym ruchu kółka lub krótkim machnięciu palcem. Znikała podobnie szybko.
 
-**Poprawka (wszystkie urządzenia):** `src/scripts/why-bengals.ts`, funkcja `factIn`.
-- Krycie narasta równo (`sine.inOut`) przez 1,3 jednostki osi czasu, zamiast 0,8 z szybkim startem.
-- Karta zaczyna wchodzić dopiero, gdy zdjęcie prawie wypełnia ekran (0,35 jednostki przed końcem jego wejścia, na telefonie i tablecie 0,15). Pierwsza wersja (`ea33b85`) zaczynała o 0,8 wcześniej i karta wystawała za zdjęcie jako szary prostokąt na jasnym tle.
-- Nagłówek i opis wchodzą zaraz za kartą, też równo.
-- Zniknięcie trwa 0,75 zamiast 0,5 jednostki.
+**Dwie pierwsze poprawki nie wystarczyły.** Dłuższe wejście przywiązane do przewijania (`ea33b85`, `a151aaf`) nadal zależało od szybkości ruchu: przy szybkim tekst wskakiwał, przy wolnym zostawał w połowie. Tekst miał też własny ruch wewnątrz ruszającej się karty. Do tego karta zaczynała wchodzić, zanim zdjęcie wypełniło ekran.
 
-**Pomiar** (emulacja laptopa 1440 × 900, krycie karty co 1/10 ekranu przewijania):
-- przed: 0 → 0,62 → 0,94 → 1
-- po: 0 → 0,10 → 0,34 → 0,63 → 0,87 → 1
+**Poprawka (wszystkie urządzenia):** `src/scripts/why-bengals.ts`, `arriveFact`.
+- Karta odgrywa się sama, we własnym tempie, gdy zdjęcie wypełni cały ekran (jeden ekran przewijania od początku `.why-track`). Szybkość przewijania nie ma na to wpływu.
+- Karta rozjaśnia się przez 1 s i podnosi o 24 px. Nagłówek i opis tylko się rozjaśniają (po 1,1 s, jeden po drugim), bez własnego ruchu. Całość trwa około 1,7 s.
+- Przy cofaniu karta znika trzy razy szybciej, bo zdjęcie zaraz się zmniejsza.
+- Zniknięcie w dół dalej idzie za przewijaniem, ale na pudełku `.why-fact`, żeby dwie animacje nie sterowały tym samym elementem.
+- Reszta osi czasu sekcji zaczyna się dokładnie wtedy, gdy zdjęcie jest pełne (pętla `fullAt` na końcu skryptu). Sekcja jest dłuższa o 0,35 ekranu (`--screens` w `WhyBengals.astro`), żeby dalsza część nie przyspieszyła.
 
-**Stan:** sprawdzone w emulacji laptopa, telefonu i tabletu. Na prawdziwym sprzęcie jeszcze niepotwierdzone.
+**Stan:** sprawdzone w emulacji laptopa, telefonu i tabletu z Androidem: przed pełnym zdjęciem karty nie ma, a po nagłym przeskoku przewijania i tak wchodzi równo. Na prawdziwym sprzęcie jeszcze niepotwierdzone.
 
-**Gdyby wracało:** za szybko → dłuższy `duration` krycia w `factIn`. Nie zaczynać wcześniej, bo karta wyjdzie za krawędź zdjęcia. Wejście musi się skończyć przed zniknięciem (`factAt + 1.15` po przesunięciu o `rise`). Przy animacjach przywiązanych do przewijania nie używać dla krycia krzywych z szybkim startem (`power3.out`): wyglądają jak wyskoczenie.
+**Gdyby wracało:** tempo zmieniają `duration` w `arriveFact`. Tekstu do czytania nie przywiązywać do przewijania: lepiej uruchomić go w wybranym miejscu i dać mu własny czas.
 
 ## Home: przeskok przy zdjęciu kota przy pierwszym wejściu w nowej sesji
 

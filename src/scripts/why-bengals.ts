@@ -107,20 +107,30 @@
       gsap.set(headLines, { yPercent: 115, autoAlpha: 0 }); // each line waits below its own window
 
       // the curiosity rises over the full photo, stands, and leaves before the paper closes in
-      // The card itself is faded, never a box around it: inside a box that is half transparent the browser cannot blur what is behind, and the
-      // glass was lost while the card came and went.
       const fact = section.querySelector<HTMLElement>('.why-fact > .fact-card')!;
       const factAt = direct ? 0 : 1.1;
-      // The card and its words fade in evenly over a long stretch of scrolling. (With a quick start, power3.out, one turn of the wheel took the card
-      // from nothing to two thirds, and it seemed to pop up.) After the corridor it starts as the photo has all but filled the screen, see 0. below.
-      const factIn = (at: number) => {
-        tl.fromTo(fact, { autoAlpha: 0 }, { autoAlpha: 1, duration: 1.3, ease: 'sine.inOut' }, at);
-        tl.fromTo(fact, { y: compact ? 20 : 48 }, { y: 0, duration: 1.5, ease: 'sine.out', force3D: true }, at);
-        tl.fromTo(fact.children, { autoAlpha: 0, y: 14 }, { autoAlpha: 1, y: 0, duration: 1, stagger: 0.15, ease: 'sine.inOut', force3D: true }, at + 0.35);
-      };
-      if (!direct) factIn(factAt);
-      tl.to({}, { duration: 0.35 }, factAt + (direct ? 1.15 : 1.5));
-      tl.to(fact, { autoAlpha: 0, y: -24, duration: 0.75, ease: 'sine.inOut', force3D: true });
+      let rise = 0; // where the chapter begins in the timeline, after the photo has come up out of the corridor
+      // The card arrives by itself, in its own time, the moment the photo fills the screen. (Tied to the scroll, one turn of the wheel made the words jump
+      // in, and a slow scroll left them half faded.) The words only fade, one after the other: moving inside the moving card they were not calm.
+      // (0.001, not 0: painted before they are seen, so the first time costs no frames either)
+      const words = Array.from(fact.children);
+      const arriveFact = gsap
+        .timeline({ paused: true })
+        .fromTo(fact, { opacity: 0.001 }, { opacity: 1, duration: 1, ease: 'sine.inOut' }, 0)
+        .fromTo(fact, { y: 24 }, { y: 0, duration: 1.4, ease: 'power2.out', force3D: true }, 0)
+        .fromTo(words, { opacity: 0.001 }, { opacity: 1, duration: 1.1, stagger: 0.25, ease: 'sine.inOut' }, 0.35);
+      ScrollTrigger.create({
+        trigger: track,
+        start: () => `top+=${Math.round(direct ? H() : ((track.offsetHeight - H()) * 1.4) / tl.duration())} top`,
+        end: 'bottom top',
+        invalidateOnRefresh: true,
+        refreshPriority: -1,
+        onEnter: () => arriveFact.timeScale(1).play(),
+        onLeaveBack: () => arriveFact.timeScale(3).reverse(), // the photo is about to shrink: the card is gone quickly
+      });
+      // it leaves with the scroll, before the paper closes in: the box around the card fades, so the two never pull at the same element
+      tl.to({}, { duration: 1.85 }, factAt);
+      tl.to(fact.parentElement!, { autoAlpha: 0, y: -24, duration: 0.75, ease: 'sine.inOut', force3D: true });
       tl.to(knock, { opacity: 1, duration: 0.6 }, '>');
       tl.to(zoom, { s: 1, duration: 1.5, ease: 'power3.inOut', onUpdate: place, immediateRender: false }, '<');
       tl.to({}, { duration: 0.4 }); // a beat on the finished word
@@ -131,9 +141,8 @@
       //    left by then (CORRIDOR.endAfter), so the two never stand over each other.
       if (document.querySelector('.cor[data-pinned]')) {
         const screens = Number(getComputedStyle(track).getPropertyValue('--screens')) || 6;
-        const rise = tl.duration() / (screens - 2);
+        rise = tl.duration() / (screens - 2);
         tl.shiftChildren(rise, true);
-        factIn(rise - (compact ? 0.15 : 0.35)); // not sooner: until the photo fills the screen the card would stand out past its edge, a grey box on the paper
         // Tied straight to the scroll, without the catching up of `tl`: scrolling back fast, the stage had already left the top of the screen
         // while the photo was still there, and it was seen sliding down cut in half. Now it goes back into the corridor the way it came.
         // on a phone and a tablet the last card grows huge and takes longer to run off the screen: the paper closes over it first,
@@ -164,9 +173,11 @@
       // The first scene rises while the heading is still arriving (it used to wait for a whole beat after it: about a screen of the heading
       // alone on the dark page). Only the stripes must be closed before the block of scenes comes over the stage, so the timeline gets
       // just enough tail for that.
-      const closed = (tl.labels.cover ?? 0) + 2;
-      const need = closed / (1 - share);
-      if (need > tl.duration()) tl.to({}, { duration: need - tl.duration() });
+      const tail = () => {
+        const need = ((tl.labels.cover ?? 0) + 2) / (1 - share);
+        if (need > tl.duration()) tl.to({}, { duration: need - tl.duration() });
+      };
+      tail();
 
       // 4. the long scroll. Each scene is a photo cut to the shape of a spot of the coat, beside one trait. The spot grows
       //    from a small spot in the middle of its frame to its full size as the scene arrives (as on the Available kittens page); the spot drifts against the page while it passes
@@ -246,6 +257,18 @@
         gsap.to(by, { autoAlpha: 1, y: 0, duration: 0.9, delay: 0.5, ease: 'power2.out', scrollTrigger: arrive });
         gsap.to(line, { clipPath: OPEN, duration: 1.1, ease: 'power3.inOut', scrollTrigger: arrive });
       });
+      // The photo fills the screen after one screen of scrolling. How much of the timeline that is depends on the timeline's whole length, which is
+      // known only now: everything after the photo is moved to start exactly there (moving it makes the timeline longer, so a few rounds).
+      if (direct) {
+        const screens = Number(getComputedStyle(track).getPropertyValue('--screens')) || 6;
+        for (let i = 0; i < 12; i++) {
+          const fullAt = tl.duration() / (screens - 1);
+          if (Math.abs(fullAt - rise) < 0.005) break;
+          tl.shiftChildren(fullAt - rise, true);
+          rise = fullAt;
+          tail();
+        }
+      }
       return () => {
         if (firstScene) more0.prepend(firstScene);
         more0.prepend(copy);

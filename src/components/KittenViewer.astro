@@ -1,0 +1,232 @@
+---
+import Photo from './Photo.astro';
+import type { KittenPhoto } from '../data/litters';
+
+/**
+ * The photos of one kitten, over the page: a row that is swiped (the browser's own snapping), arrows and small pictures when there is more than
+ * one. A native <dialog>, so Escape, the focus and the page behind are taken care of by the browser. Opened by [data-view="<id>"].
+ */
+interface Props {
+  id: string;
+  name: string;
+  photos: KittenPhoto[];
+}
+const { id, name, photos } = Astro.props;
+const many = photos.length > 1;
+---
+
+<dialog class="kv" id={id} aria-label={`Photos of ${name}`} data-lenis-prevent>
+  <div class="kv-box">
+    <p class="kv-name">{name}</p>
+    <button type="button" class="kv-btn kv-close" aria-label="Close" data-kv-close>&#215;</button>
+    <div class="kv-row">
+      {photos.map((p) => (
+        <figure>
+          <Photo src={p.src} width={p.width} height={p.height} alt={p.alt} widths={[600, 1200, 1800]} sizes="(min-width:1024px) 70vw, 100vw" loading="lazy" draggable="false" />
+        </figure>
+      ))}
+    </div>
+    {many && (
+      <Fragment>
+        <button type="button" class="kv-btn kv-prev" aria-label="Previous photo" data-kv-step="-1">&#8249;</button>
+        <button type="button" class="kv-btn kv-next" aria-label="Next photo" data-kv-step="1">&#8250;</button>
+        <div class="kv-thumbs">
+          {photos.map((p, i) => (
+            <button type="button" aria-label={`Photo ${i + 1}`} aria-current={i === 0 ? 'true' : 'false'} data-kv-go={i}>
+              <Photo src={p.src} width={p.width} height={p.height} decorative widths={[160, 320]} sizes="4rem" loading="lazy" />
+            </button>
+          ))}
+        </div>
+      </Fragment>
+    )}
+  </div>
+</dialog>
+
+<script>
+  import { mount } from '../scripts/lifecycle';
+  import { getLenis } from '../scripts/lenis';
+
+  mount(() => {
+    const dialogs = Array.from(document.querySelectorAll<HTMLDialogElement>('dialog.kv'));
+    const row = (d: HTMLDialogElement) => d.querySelector<HTMLElement>('.kv-row')!;
+    const at = (d: HTMLDialogElement) => Math.round(row(d).scrollLeft / Math.max(1, row(d).clientWidth));
+    const go = (d: HTMLDialogElement, i: number, behavior: ScrollBehavior = 'smooth') => {
+      const n = row(d).children.length;
+      row(d).scrollTo({ left: ((i + n) % n) * row(d).clientWidth, behavior });
+    };
+    const onClick = (e: MouseEvent) => {
+      const target = e.target as Element;
+      const opener = target.closest<HTMLElement>('[data-view]');
+      if (opener) {
+        const d = document.getElementById(opener.dataset.view!) as HTMLDialogElement | null;
+        if (!d) return;
+        d.showModal();
+        go(d, 0, 'instant');
+        getLenis()?.stop();
+        document.documentElement.classList.add('contact-open'); // the page behind does not scroll (ContactModal.astro)
+        return;
+      }
+      const d = target.closest<HTMLDialogElement>('dialog.kv');
+      if (!d) return;
+      const step = target.closest<HTMLElement>('[data-kv-step]');
+      const thumb = target.closest<HTMLElement>('[data-kv-go]');
+      if (step) go(d, at(d) + Number(step.dataset.kvStep));
+      else if (thumb) go(d, Number(thumb.dataset.kvGo));
+      else if (target.closest('[data-kv-close]') || target === d || target.tagName === 'FIGURE') d.close(); // the close button, or the dark around the photo
+    };
+    const onClose = () => {
+      document.documentElement.classList.remove('contact-open');
+      getLenis()?.start();
+    };
+    const offs = dialogs.map((d) => {
+      const mark = () => d.querySelectorAll('[data-kv-go]').forEach((t, i) => t.setAttribute('aria-current', String(i === at(d))));
+      const onKey = (e: KeyboardEvent) => {
+        if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') go(d, at(d) + (e.key === 'ArrowRight' ? 1 : -1));
+      };
+      row(d).addEventListener('scroll', mark, { passive: true });
+      d.addEventListener('close', onClose);
+      d.addEventListener('keydown', onKey);
+      return () => {
+        row(d).removeEventListener('scroll', mark);
+        d.removeEventListener('close', onClose);
+        d.removeEventListener('keydown', onKey);
+        if (d.open) d.close();
+      };
+    });
+    document.addEventListener('click', onClick);
+    return () => {
+      document.removeEventListener('click', onClick);
+      offs.forEach((off) => off());
+    };
+  });
+</script>
+
+<style>
+  .kv {
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: rgba(13, 11, 9, 0.97);
+    color: var(--cream);
+    overscroll-behavior: contain;
+  }
+  .kv[open] {
+    animation: kv-in 0.35s ease both;
+  }
+  @keyframes kv-in {
+    from {
+      opacity: 0;
+    }
+  }
+  .kv-box {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    box-sizing: border-box;
+    padding: 1rem 0 calc(1rem + env(safe-area-inset-bottom, 0px));
+    gap: 0.9rem;
+  }
+  .kv-name {
+    margin: 0;
+    min-height: 44px;
+    display: grid;
+    place-items: center;
+    font-family: var(--font-heading);
+    font-size: 1.6rem;
+  }
+  .kv-row {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    overscroll-behavior: contain;
+  }
+  .kv-row figure {
+    flex: 0 0 100%;
+    margin: 0;
+    min-width: 0;
+    height: 100%;
+    box-sizing: border-box;
+    padding: 0 1rem;
+    scroll-snap-align: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .kv-row :global(img) {
+    display: block;
+    max-width: 100%;
+    max-height: 100%;
+    width: auto;
+    height: auto;
+    border-radius: 10px;
+  }
+  .kv-btn {
+    all: unset;
+    box-sizing: border-box;
+    position: absolute;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 1px solid rgba(239, 233, 220, 0.3);
+    border-radius: 50%;
+    background: rgba(13, 11, 9, 0.6);
+    font-family: var(--font-body);
+    font-size: 1.4rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .kv-btn:focus-visible {
+    outline: 1px solid var(--gold);
+    outline-offset: 3px;
+  }
+  .kv-close {
+    top: 1rem;
+    right: 1rem;
+  }
+  .kv-prev,
+  .kv-next {
+    top: 50%;
+    translate: 0 -50%;
+  }
+  .kv-prev {
+    left: 1.5rem;
+  }
+  .kv-next {
+    right: 1.5rem;
+  }
+  .kv-thumbs {
+    display: flex;
+    justify-content: center;
+    gap: 0.7rem;
+  }
+  .kv-thumbs button {
+    all: unset;
+    width: 4rem;
+    aspect-ratio: 1;
+    overflow: hidden;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    opacity: 0.5;
+    cursor: pointer;
+  }
+  .kv-thumbs button[aria-current='true'] {
+    border-color: var(--gold);
+    opacity: 1;
+  }
+  .kv-thumbs :global(img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+</style>

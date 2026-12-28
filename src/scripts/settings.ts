@@ -428,7 +428,7 @@ export const LUXURY_ROSETTES_SPIRAL = {
 // ---- spin shutter (the kittens on a tilted ring in 3D that turns, with depth of field; one WebGL2 draw call, no libraries) -------
 // After the React Bits "Spin Shutter". Sizes are fractions of the ring (see scripts/spin-shutter.ts).
 export const SPIN_SHUTTER = {
-  count: 10, // cards on the ring (the kittens are repeated to fill it)
+  count: 0, // cards on the ring; 0 = one for each photo, so no photo is on it twice (a higher number repeats them)
   startIndex: 0, // the card that is in front at the start
   aspect: 0.8, // width / height of a card
   size: 0.47, // height of a card, in ring radii

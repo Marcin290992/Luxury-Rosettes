@@ -6,12 +6,9 @@ import LuxuryRosettesList from '../components/LuxuryRosettesList.astro';
 import Closing from '../components/Closing.astro';
 import Footer from '../components/Footer.astro';
 import closingPhoto from '../assets/img/story/award3.webp';
-import dracoRibbons from '../assets/img/cats/draco-ribbons.webp';
 import dracoShow from '../assets/img/cats/draco-show.webp';
 import draco from '../assets/img/cats/draco.webp';
-import dracoTall from '../assets/img/cats/draco-tall.webp';
 import kitaAwards from '../assets/img/cats/kita-awards.webp';
-import arya from '../assets/img/cats/arya.webp';
 import aryaLook from '../assets/img/cats/arya-look.webp';
 import show2023 from '../assets/img/story/show-2023.webp';
 import show2024 from '../assets/img/story/show-2024.webp';
@@ -22,18 +19,16 @@ import award5 from '../assets/img/story/award5.webp';
 import award6 from '../assets/img/story/award6.webp';
 import plaque from '../assets/img/story/awards.webp';
 
-// Real results, from the GCCF show records (online.gccfcats.org) and the rosettes in the breeder's photos.
+// Real results, from the GCCF show records (online.gccfcats.org) and the rosettes in the breeder's photos: first the three titles, then the
+// biggest wins. There is no photo from a 2026 show yet: a dated photo (ribbons, pen card) only stands beside its own year.
+// `pos` keeps the face and the ribbons inside the wide crop.
 const awards = [
-  { img: award6, title: 'Overall Best in Show', meta: 'Bengal Cat Association · July 2026', text: 'Draco is named the best Bengal of the whole show.' },
-  { img: award4, title: 'Imperial Grand Champion', meta: 'Short Haired Cat Society · July 2026', text: 'Draco earns the Imperial Grand Champion title.' },
-  { img: dracoRibbons, title: 'Olympian Adult, 1st', meta: 'Bengal Cat Association · July 2026', text: 'First place for Draco in the Olympian adult class.' },
-  { img: dracoShow, title: 'Best in Show', meta: 'Bengal Cat Association · July 2024', text: 'Draco takes Best in Show and Best Bengal Adult.' },
-  { img: kitaAwards, title: 'Imperial Grand Certificate', meta: 'Bengal Cat Association · July 2026', text: 'Kita, a Grand Champion, is awarded an Imperial Grand Certificate.' },
-  { img: arya, title: 'Challenge Certificate', meta: 'Bengal Cat Association · July 2026', text: 'Arya, bred by us, wins her class among the adult females.' },
-  { img: aryaLook, title: 'Challenge Certificate', meta: 'Short Haired Cat Society · July 2026', text: 'A second certificate for Arya on the same day.' },
-  { img: draco, title: 'Imperial Grand Certificate', meta: 'Kensington Cat Club · June 2026', text: 'Draco places first in the Imperial Grand class.' },
-  { img: dracoTall, title: 'Imperial Grand Certificate', meta: 'Herts & Middlesex Cat Club · June 2026', text: 'Another first in the Imperial Grand class for Draco.' },
-  { img: show2023, title: 'Best of Breed', meta: 'Kensington and Herts & Middlesex Cat Clubs · June 2023', text: 'Kita takes Best of Breed and a Grand Champion rosette.' },
+  { img: draco, pos: '50% 55%', title: 'Imperial Grand Champion', meta: 'Short Haired Cat Society · July 2026', text: 'Draco, our stud. In the same month he also placed first in the Olympian adult class.' },
+  { img: show2023, pos: '50% 45%', title: 'Grand Champion', meta: 'Kensington and Herts & Middlesex Cat Clubs · June 2023', text: 'Kita, our queen, takes Best of Breed and her Grand Champion rosette.' },
+  { img: aryaLook, pos: '50% 30%', title: 'Champion', meta: 'Bengal Cat Association and Short Haired Cat Society · July 2026', text: 'Arya, born in our home. She took two Challenge Certificates on a single day.' },
+  { img: award6, pos: '50% 50%', title: 'Overall Best in Show', meta: 'Bengal Cat Association · July 2024 and July 2026', text: 'Draco is named the best Bengal of the whole show, and then again two years later.' },
+  { img: dracoShow, pos: '50% 65%', title: 'Best in Show Adult', meta: 'Bengal Cat Association · July 2024', text: 'Draco is first among the adult Bengals of the show.' },
+  { img: kitaAwards, pos: '50% 40%', title: 'Imperial Grand Certificate', meta: 'Bengal Cat Association · July 2026', text: 'A step towards the next title for Kita, already a Grand Champion.' },
 ].map((a) => ({ ...a, alt: `${a.title}, ${a.meta}` }));
 const photos = [award6, award1, show2024, award4, show2023, award5, plaque, show2023row, dracoShow];
 import { breadcrumb } from '../data/seo';
@@ -52,6 +47,10 @@ import { breadcrumb } from '../data/seo';
     photos={photos}
   />
   <LuxuryRosettesList items={awards} />
+  <!-- closes the list before the last screen: a short dashed rule and one sentence that leads to "Who will be the next one?" -->
+  <div class="record-end">
+    <p>Three titles so far. The record is still open.</p>
+  </div>
   <!-- the last screen, as on the home page: the photo shrinks as the footer rises -->
   <div class="ending">
     <Closing fact="The modern Bengal breed began with Jean Mill, a breeder in the United States who crossed domestic cats with the Asian leopard cat." photo={closingPhoto} eyebrow="The line continues" heading={['Who will be', 'the next one?']} cta={{ label: 'Available kittens', href: '/available-kittens' }} />
@@ -67,6 +66,40 @@ import { breadcrumb } from '../data/seo';
 </script>
 
 <style>
+  .record-end {
+    position: relative;
+    z-index: 2;
+    background: var(--ink-warm);
+    color: var(--cream);
+    padding: 0 1.5rem var(--space);
+    text-align: center;
+  }
+  .record-end::before {
+    content: '';
+    display: block;
+    width: 9rem;
+    margin: 0 auto 2rem;
+    border-top: 1px dashed var(--gold);
+  }
+  .record-end p {
+    margin: 0;
+    font-family: var(--font-heading);
+    font-size: clamp(1.5rem, 2.4vw, 2.4rem);
+    line-height: 1.2;
+    text-wrap: balance;
+  }
+  /* it stands in the empty part under the last photo of the pinned list, so no bare dark band is scrolled through. The photos move at the
+     speed of the page, so the distance to the last one stays the same as it comes up. */
+  :global(.al[data-live]) ~ .record-end {
+    margin-top: -12svh;
+    background: linear-gradient(transparent 12svh, var(--ink-warm) 12svh);
+  }
+  @media (max-width: 1000px) {
+    :global(.al[data-live]) ~ .record-end {
+      margin-top: -8svh;
+      background: linear-gradient(transparent 8svh, var(--ink-warm) 8svh);
+    }
+  }
   .ending {
     position: relative;
     z-index: 5;

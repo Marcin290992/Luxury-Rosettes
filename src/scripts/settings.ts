@@ -392,11 +392,11 @@ export const SHRINK_INTRO = {
 // ---- awards list (the awards as a spotlight: the counter goes down, the photos go up, the names roll, the words of the front one change) ---
 // After the Codegrid "PrototypeStudio Scroll Animation". The pinned part is `length` screens long.
 export const LUXURY_ROSETTES_LIST = {
-  length: 5, // screens of scrolling the whole list takes
+  length: 5, // screens: only the first guess, the script then makes the track as long as the photos travel
   dim: 0.35, // opacity of a photo that is not the one at the middle of the screen
   detailFade: 2.2, // how fast the words of an award fade as the list moves on from it (higher = faster)
   detailShift: 24, // px the words of an award travel while they come in and go out
-  scrub: 1, // seconds the picture takes to catch up with the scroll
+  scrub: true, // the picture is where the scroll is: no catching up of its own (the page's scroll is already smoothed)
   enterAt: 'top 70%', // when the section is this far up the screen everything arrives
 };
 

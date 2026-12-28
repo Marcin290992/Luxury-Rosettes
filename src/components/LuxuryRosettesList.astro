@@ -11,7 +11,7 @@ import { LUXURY_ROSETTES_LIST as S } from '../scripts/settings';
  * names and the words rise out of masks. Without the script, on a narrow screen, or with reduced motion, it is a grid of the photos and the awards written out one under the other.
  */
 interface Props {
-  items: { img: ImageMetadata; alt: string; title: string; meta: string; text: string }[];
+  items: { img: ImageMetadata; alt: string; title: string; meta: string; text: string; pos?: string }[]; // pos: object-position of the photo
 }
 const { items } = Astro.props;
 const total = String(items.length).padStart(2, '0');
@@ -24,7 +24,7 @@ const total = String(items.length).padStart(2, '0');
     <div class="al-images">
       {
         items.map((item, i) => (
-          <figure class="al-img">
+          <figure class="al-img" style={item.pos && `--al-pos:${item.pos}`}>
             <Photo src={item.img} alt={item.alt} widths={[600, 1000, 1400]} sizes="(min-width: 1000px) 46vw, 90vw" loading={i < 3 ? 'eager' : 'lazy'} draggable="false" />
           </figure>
         ))
@@ -92,6 +92,7 @@ const total = String(items.length).padStart(2, '0');
     width: 100%;
     height: 100%;
     object-fit: cover;
+    object-position: var(--al-pos, 50% 50%);
     user-select: none;
   }
   .al-details {
@@ -267,6 +268,7 @@ const total = String(items.length).padStart(2, '0');
     }
     .al[data-live] .al-images {
       width: min(88%, 52svh * 1.78);
+      gap: 16svh; /* the photos are small here and move at the speed of the page: the room between them gives each award its time */
     }
     .al[data-live] .al-details {
       left: 1.5rem;

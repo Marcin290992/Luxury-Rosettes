@@ -33,7 +33,6 @@ export function initLuxuryRosettesList(root: HTMLElement, o = LUXURY_ROSETTES_LI
     const count = images.length;
 
     root.dataset.live = '';
-    root.style.setProperty('--al-length', String(o.length));
     gsap.set(imagesBox, { xPercent: -50 });
 
     // ---- the measures: the screen, the column of photos, the counter and the names, in px ----
@@ -51,6 +50,11 @@ export function initLuxuryRosettesList(root: HTMLElement, o = LUXURY_ROSETTES_LI
       startY = H * mid - first; // the first photo is at the middle line from the first moment of the pin: no scrolling is spent getting to it
       endY = H * mid - (lastPhoto.offsetTop + lastPhoto.offsetHeight / 2); // and the last one is there at the end
       moveNames = H - margin * 2 - namesBox.offsetHeight;
+      // The track is exactly as long as the column travels, so on every device the photos move at the speed of the page (with a fixed length
+      // they moved at about half of it, and the page seemed to speed up when the list ended). How long each award stays is set by the
+      // photos' height and the gap between them (LuxuryRosettesList.astro).
+      const length = (startY - endY) / H;
+      root.style.setProperty('--al-length', length.toFixed(3));
     };
 
     // everything is drawn from p, the scroll position of the pinned part (0..1)
@@ -105,8 +109,10 @@ export function initLuxuryRosettesList(root: HTMLElement, o = LUXURY_ROSETTES_LI
       },
     });
     const watch = new ResizeObserver(() => {
+      const before = root.offsetHeight;
       measure();
       draw(state.p);
+      if (Math.abs(root.offsetHeight - before) > 2) ScrollTrigger.refresh(); // the track changed: everything below has moved
     });
     watch.observe(pin);
 

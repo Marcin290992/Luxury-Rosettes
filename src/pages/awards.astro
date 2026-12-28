@@ -67,13 +67,6 @@ import { breadcrumb } from '../data/seo';
     z-index: 5;
     background: #0d0b09;
   }
-  /* The way out of the list, as between sections elsewhere: the list stands still on its last award and the closing screen slides up over it
-     with a sharp edge. The list keeps the room for this at the end
-     of its track (LuxuryRosettesList.astro). */
-  :global(.al[data-live]) ~ .ending {
-    margin-top: -100svh;
-    box-shadow: 0 -1.5rem 3rem rgba(0, 0, 0, 0.45);
-  }
   /* with the effect on, the footer's top part overlaps the photo's lower edge (the footer is clear there) */
   .ending[data-fx] > :global(footer) {
     margin-top: -30svh;

@@ -125,8 +125,7 @@ const total = String(items.length).padStart(2, '0');
 
   /* ---- with the script: one pinned screen in a tall track ---- */
   .al[data-live] {
-    /* the screen itself, the travel of the photos, a short rest on the last award and one screen for the closing section to slide over it */
-    height: calc((2.2 + var(--al-length)) * 100svh);
+    height: calc((1 + var(--al-length)) * 100svh);
   }
   /* The list comes up while the stripes of the spiral are still rising, not after them (that was a long empty dark stretch of scrolling):
      it is pulled up by one screen over the end of the spiral's pin, so it reaches the top of the screen exactly when the pin ends. Its own

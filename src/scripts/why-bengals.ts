@@ -3,6 +3,8 @@
   import { ScrollTrigger } from 'gsap/ScrollTrigger';
   import { mount } from './lifecycle';
   import { isAndroid } from './android';
+  import { knockCanvas } from './knock-canvas';
+  import { lightMac } from './mac';
   import { drawStripes } from './stripes';
   import { KITTEN_EXPAND as K } from './settings';
 
@@ -46,11 +48,16 @@
       //    to the width of the screen, so the photo ends up only in the letters.
       //    The word is placed at the centre of the stage and scaled around that centre by hand (a matrix on the <g>): GSAP's own
       //    transform origin needs a bounding box, and elements inside a <mask> have none, so it scaled from the corner.
-      const knock = section.querySelector<SVGElement>('.why-knock')!;
-      const word = knock.querySelector<SVGGElement>('.why-knock-word')!;
-      const text = knock.querySelector<SVGTextElement>('.why-knock-text')!;
+      const knockSvg = section.querySelector<SVGElement>('.why-knock')!;
+      const word = knockSvg.querySelector<SVGGElement>('.why-knock-word')!;
+      const text = knockSvg.querySelector<SVGTextElement>('.why-knock-text')!;
       const zoom = { s: 8 };
+      // A Mac: the same sheet on a canvas. The SVG mask was painted anew over the whole Retina screen on every frame of the zoom (mac.ts)
+      const light = lightMac();
+      const sheet = light ? knockCanvas(knockSvg, text) : null;
+      const knock = sheet?.canvas ?? knockSvg;
       const place = () => {
+        if (sheet) return sheet.draw(zoom.s);
         const cx = stage.clientWidth / 2;
         const cy = stage.clientHeight / 2;
         text.setAttribute('x', String(cx));
@@ -61,6 +68,17 @@
       ScrollTrigger.addEventListener('refresh', place); // sizes can change; the centre is read again each time
 
       gsap.set(knock, { opacity: 0 });
+      if (light) gsap.set(img, { willChange: 'transform, opacity' }); // the photo with its masks is painted once and only scaled, not painted on every frame
+      // ...and the closed menu bar has no blur while this chapter is under it (the plain bar of the WebGL pages, see .plain-glass in NavPill.astro)
+      const bar = light ? document.getElementById('main-nav') : null;
+      if (bar)
+        ScrollTrigger.create({
+          trigger: section,
+          start: 'top top',
+          end: 'bottom top',
+          refreshPriority: -1,
+          onToggle: (self) => bar.classList.toggle('plain-glass', self.isActive),
+        });
 
       // 3. the stripes. When the word has settled, five stripes in the colour of the dark page rise from the bottom one after another
       //    and cover it, like the stripes of the awards page, and the heading of the dark page rises on top of them. They are the scroll
@@ -219,6 +237,8 @@
         more0.prepend(copy);
         grownPaths.forEach((path) => path.removeAttribute('transform'));
         ScrollTrigger.removeEventListener('refresh', place);
+        sheet?.destroy();
+        bar?.classList.remove('plain-glass');
         delete section.dataset.live;
         delete section.dataset.wide;
       };

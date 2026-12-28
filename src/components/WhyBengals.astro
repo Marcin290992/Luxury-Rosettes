@@ -19,8 +19,9 @@ const scenes = [
 ---
 
 <!--
-  Pinned sequence, then a long scroll. The photo comes up out of the end of the corridor, grows to fill the whole
-  screen, and then the paper closes in around the word BENGALS (the the letters shrink from huge), leaving the photo only
+  Pinned sequence, then a long scroll. The photo starts as two tiles, the left one lower and the right one higher, a small
+  gap between them. First the tiles level out, then the gap closes and they are one photo, which grows to fill the whole
+  screen, and then the paper closes in around the word BENGALS (the letters shrink from huge), leaving the photo only
   inside the letters. The paper dissolves into soft clouds from the middle and shows the dark page with the big heading; the pin ends
   and the page goes on scrolling down: framed photos drift in parallax and open with a clip-path as they arrive, each
   beside one of the four traits.
@@ -30,10 +31,15 @@ const scenes = [
   <div class="why-track">
     <div class="why-stage">
       <div class="why-img">
-        <Photo src={face} alt="Arya, a brown rosetted Bengal, looking into the camera" widths={[800, 1200, 1600]} sizes="100vw" loading="lazy" />
+        <div class="why-half why-half--l">
+          <Photo src={face} alt="Arya, a brown rosetted Bengal, looking into the camera" widths={[800, 1400, 2000]} sizes="100vw" loading="lazy" />
+        </div>
+        <div class="why-half why-half--r" aria-hidden="true">
+          <Photo src={face} decorative widths={[800, 1400, 2000]} sizes="100vw" loading="lazy" />
+        </div>
       </div>
 
-      <!-- the photo has filled the screen: a curiosity about the coat comes over it, and leaves before the word -->
+      <!-- the two halves have become one photo and filled the screen: a curiosity about the coat comes over it, and leaves before the word -->
       <div class="why-fact">
         <FactCard class="why-card">
           <h2 slot="title">Born with <em>rosettes</em></h2>
@@ -134,18 +140,26 @@ const scenes = [
     max-width: 72rem;
     margin: 0 auto;
   }
+  /* the two tiles side by side; together they are one photo */
   .why-img {
+    display: flex;
     width: min(100%, 52rem);
     aspect-ratio: 4 / 5;
     margin: 0 auto;
-    overflow: hidden;
   }
-  .why-img :global(img) {
-    display: block;
-    width: 100%;
+  /* No shadow on the tiles (each would cast a dark line onto the other where they meet), and the right tile tucks half a
+     pixel under the left one so no hairline of paper shows between them at fractional widths. */
+  .why-half {
+    position: relative;
+    width: 50%;
     height: 100%;
-    object-fit: cover;
-    object-position: 60% 38%; /* the face, on a wide screen and on a tall one */
+    overflow: hidden;
+    background: var(--placeholder);
+    will-change: transform;
+  }
+  .why-half--r {
+    width: calc(50% + 0.5px);
+    margin-left: -0.5px;
   }
   .why-knock,
   .why-stripes {
@@ -170,6 +184,19 @@ const scenes = [
     padding: 0 1.5rem;
     visibility: hidden; /* the script brings it in */
   }
+  /* each tile shows its side of the same photo: the image is twice as wide as the tile */
+  .why-half :global(img) {
+    position: absolute;
+    top: 0;
+    width: 200%;
+    max-width: none;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 40%; /* the face is in the middle of the file, so the two halves meet between the eyes */
+  }
+  .why-half--l :global(img) { left: 0; }
+  .why-half--r :global(img) { right: 0; }
+
   .why-copy {
     padding: clamp(3.5rem, 10vh, 7rem) 0 clamp(2rem, 6vh, 4rem);
   }
@@ -339,7 +366,7 @@ const scenes = [
   }
   /* ---- pinned sequence (the script sets data-live) ---- */
   .why[data-live] .why-track {
-    --screens: 5.4; /* how many screens of scrolling the pinned part lasts */
+    --screens: 6.2; /* how many screens of scrolling the pinned part lasts (was 6.8: a shorter home page) */
     height: calc(100vh * var(--screens));
     height: calc(100lvh * var(--screens)); /* lvh: constant when the mobile address bar slides away */
     padding: 0;
@@ -483,7 +510,7 @@ const scenes = [
   /* the pinned part is shorter on a phone and a tablet */
   @media (max-width: 1023px) {
     .why[data-live] .why-track {
-      --screens: 5.9; /* a little longer than on a laptop: the first scene opens on the pinned screen too */
+      --screens: 6.7; /* a little longer than on a laptop: the first photo opens on the pinned screen too (was 6.4: too much swiping) */
     }
     /* On a phone and a tablet the heading stands in the upper part of the screen (under the pill) and the first scene (photo, statement,
        caption) sits right under it on the same pinned screen; the script moves it onto the stage and opens it there in place. Nothing is pulled

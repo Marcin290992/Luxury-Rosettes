@@ -14,11 +14,17 @@
       const track = section.querySelector<HTMLElement>('.why-track')!;
       const stage = section.querySelector<HTMLElement>('.why-stage')!;
       const img = section.querySelector<HTMLElement>('.why-img')!;
+      const halfL = section.querySelector<HTMLElement>('.why-half--l')!;
+      const halfR = section.querySelector<HTMLElement>('.why-half--r')!;
 
       section.dataset.live = '';
 
       const H = () => stage.clientHeight;
       const W = () => window.innerWidth;
+
+      // start: the left tile lower, the right one higher, and a small gap between them
+      gsap.set(halfL, { x: () => -W() * 0.007, y: () => H() * 0.06 });
+      gsap.set(halfR, { x: () => W() * 0.007, y: () => -H() * 0.06 });
 
       // A sticky stage inside a tall track: the scroll position scrubs the timeline (no GSAP pin: on touch screens it
       // would switch the stage to position:fixed on the main thread and jitter).
@@ -29,9 +35,14 @@
         scrollTrigger: { trigger: track, start: 'top top', end: 'bottom bottom', scrub: 1, invalidateOnRefresh: true, refreshPriority: -1 },
       });
 
-      // 1. the photo grows to fill the whole screen (the width and height are animated, so it re-crops instead of stretching)
-      tl.to(img, { width: () => stage.clientWidth, height: () => stage.clientHeight, duration: 1.4, ease: 'power2.inOut' }, 0);
-      // 2. the paper closes in around the word: the letters start so big that the whole screen is inside them, then shrink
+      // 1. the tiles level out
+      tl.to([halfL, halfR], { y: 0, duration: 1, ease: 'power2.inOut' }, 0);
+      // 2. then the gap closes: one photo
+      tl.to([halfL, halfR], { x: 0, duration: 0.8, ease: 'power2.inOut' }, 0.9);
+      // 3. the finished photo grows to fill the whole screen (the width and height are animated, so the photo re-crops
+      //    instead of stretching)
+      tl.to(img, { width: () => stage.clientWidth, height: () => stage.clientHeight, duration: 1.4, ease: 'power2.inOut' }, 1.7);
+      // 4. the paper closes in around the word: the letters start so big that the whole screen is inside them, then shrink
       //    to the width of the screen, so the photo ends up only in the letters.
       //    The word is placed at the centre of the stage and scaled around that centre by hand (a matrix on the <g>): GSAP's own
       //    transform origin needs a bounding box, and elements inside a <mask> have none, so it scaled from the corner.
@@ -51,7 +62,7 @@
 
       gsap.set(knock, { opacity: 0 });
 
-      // 3. the stripes. When the word has settled, five stripes in the colour of the dark page rise from the bottom one after another
+      // 5. the stripes. When the word has settled, five stripes in the colour of the dark page rise from the bottom one after another
       //    and cover it, like the stripes of the awards page, and the heading of the dark page rises on top of them. They are the scroll
       //    position: scrub back and they go down again.
       const copy = section.querySelector<HTMLElement>('.why-copy')!;
@@ -74,17 +85,16 @@
 
       // the curiosity rises over the full photo, stands, and leaves before the paper closes in
       const fact = section.querySelector<HTMLElement>('.why-fact')!;
-      tl.fromTo(fact, { autoAlpha: 0, y: 24 }, { autoAlpha: 1, y: 0, duration: 0.5, ease: 'power2.out' }, 1.1);
-      tl.to({}, { duration: 0.9 }, 1.6);
+      tl.fromTo(fact, { autoAlpha: 0, y: 24 }, { autoAlpha: 1, y: 0, duration: 0.5, ease: 'power2.out' }, 2.8);
+      tl.to({}, { duration: 0.9 }, 3.3);
       tl.to(fact, { autoAlpha: 0, y: -16, duration: 0.3, ease: 'power1.in' });
       tl.to(knock, { opacity: 1, duration: 0.6 }, '>');
       tl.to(zoom, { s: 1, duration: 1.5, ease: 'power3.inOut', onUpdate: place, immediateRender: false }, '<');
       tl.to({}, { duration: 0.4 }); // a beat on the finished word
       tl.addLabel('cover');
       tl.to(cover, { p: 1, duration: 2, onUpdate: () => drawStripes(stripes, cover.p) }, 'cover');
-      // 0. before all that, on the home page: the photo comes up out of the end of the corridor, from deep in it, while the paper fades
-      //    in over its last card. It takes the first screen of this track (the track is a screen longer for it). The last card of the corridor has
-      //    left by then (CORRIDOR.endAfter), so the two never stand over each other.
+      // 0. before all that, on the home page: the two halves come up out of the end of the corridor, from deep in it, while the paper fades
+      //    in over its last photo. It takes the first screen of this track (the track is a screen longer for it).
       if (document.querySelector('.cor[data-pinned]')) {
         const screens = Number(getComputedStyle(track).getPropertyValue('--screens')) || 6;
         const rise = tl.duration() / (screens - 2);
@@ -111,7 +121,7 @@
       const need = closed / (1 - share);
       if (need > tl.duration()) tl.to({}, { duration: need - tl.duration() });
 
-      // 4. the long scroll. Each scene is a photo cut to the shape of a spot of the coat, beside one trait. The spot grows
+      // 6. the long scroll. Each scene is a photo cut to the shape of a spot of the coat, beside one trait. The spot grows
       //    from a small spot in the middle of its frame to its full size as the scene arrives (as on the Available kittens page); the spot drifts against the page while it passes
       //    (each at its own speed, a little turned) and the picture inside drifts the other way; a thin ring around it turns
       //    slowly the opposite way, like the outline of a rosette; the statement rises in word by word, its gold line draws and the caption fades in.

@@ -11,32 +11,33 @@ import { spots } from '../scripts/spots';
 import SpotRing from '../components/SpotRing.astro';
 import LetterButton from '../components/LetterButton.astro';
 import KittenViewer from '../components/KittenViewer.astro';
-import elsa from '../assets/img/kittens/elsa-frame.webp';
+import treeLooking from '../assets/img/kittens/tree-looking.webp';
 import emma from '../assets/img/kittens/emma.webp';
-import eliksir from '../assets/img/kittens/eliksir.webp';
-import sisters from '../assets/img/kittens/sisters.webp';
+import bedHello from '../assets/img/kittens/bed-hello.webp';
+import pair from '../assets/img/kittens/pair.webp';
 import blanket from '../assets/img/kittens/blanket.webp';
 import sofa from '../assets/img/kittens/sofa.webp';
 import playing from '../assets/img/kittens/playing.webp';
 import resting from '../assets/img/kittens/resting.webp';
-import eliksirPlay from '../assets/img/kittens/eliksir-play.webp';
+import treeStretch from '../assets/img/kittens/tree-stretch.webp';
 import basket from '../assets/img/kittens/basket.webp';
 import { getKittens } from '../data/litters';
 import { KITTEN_EXPAND as K } from '../scripts/settings';
 
 // The ring at the top is fixed (the breeder does not edit it): one card for each photo, every photo different. A name is given only where the kitten is known.
+// None with the Mona Lisa painting: several of them made the ring look like one picture over and over
 // The kittens below it come from Sanity (data/litters.ts); one without a photo waits until it has one
 const born = 'Born September 2026';
 const ring = [
-  { name: 'Elsa', line: `Female, ${born.toLowerCase()}`, image: elsa },
+  { name: 'Looking up', line: 'On the cat tree', image: treeLooking },
   { name: 'On the blanket', line: born, image: blanket },
-  { name: 'Eliksir', line: born, image: eliksir },
+  { name: 'Hello', line: 'From the basket bed', image: bedHello },
   { name: 'On the sofa', line: born, image: sofa },
-  { name: 'Elsa & Emma', line: 'Sisters', image: sisters },
+  { name: 'Two of a kind', line: born, image: pair },
   { name: 'Playtime', line: born, image: playing },
   { name: 'Emma', line: `Female, ${born.toLowerCase()}`, image: emma },
   { name: 'Resting', line: born, image: resting },
-  { name: 'With the feather', line: born, image: eliksirPlay },
+  { name: 'The big stretch', line: 'On the cat tree', image: treeStretch },
   { name: 'In the basket', line: born, image: basket },
 ];
 const kittens = (await getKittens()).filter((k) => k.photo);
@@ -60,7 +61,7 @@ import { breadcrumb } from '../data/seo';
   <NavPill />
   <main>
     <section class="hero">
-      <SpinShutter items={ring.map((k) => ({ img: k.image, alt: k.line === 'Sisters' ? 'Elsa and Emma, Bengal kittens' : `${k.name}, Bengal kitten`, title: k.name, subtitle: k.line }))}>
+      <SpinShutter items={ring.map((k) => ({ img: k.image, alt: `${k.name}, Bengal kitten`, title: k.name, subtitle: k.line }))}>
         <header class="head">
           <h1>Available kittens</h1>
           <p class="lead">Every kitten is TICA registered, health-tested and raised at home.</p>

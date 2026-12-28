@@ -68,7 +68,9 @@ import { faqSchema } from '../data/seo';
   mount(() => {
     const mm = gsap.matchMedia();
     mm.add('(prefers-reduced-motion: no-preference)', () => {
-      gsap.utils.toArray<HTMLElement>('[data-reveal]').forEach((el) => {
+      // (not the gallery's closing words: this set-up also runs on the pages swapped to from here, and the gallery moves its grid by itself, so
+      // the page's scroll never comes to them and they stayed hidden)
+      gsap.utils.toArray<HTMLElement>('[data-reveal]').filter((el) => !el.closest('.lg-root')).forEach((el) => {
         gsap.from(el, {
           y: 48,
           opacity: 0,

@@ -2,6 +2,8 @@
 // Turn it on by opening any page with ?debug=1 (it stays on for the visit, across page transitions), off with ?debug=off.
 // The last lines are kept in sessionStorage and drawn over the bottom of the screen, so they are still there after the page is swapped.
 
+import { isAndroid } from './android';
+
 declare const __BUILD__: string;
 const ON = 'lrdebug';
 const LOG = 'lrdebug-log';
@@ -166,7 +168,7 @@ export function initDebug() {
   }
   if (debugOn()) {
     // always at least this line, so it is clear that the log is on (and the bar is not just an empty strip)
-    dbg(`DEBUG ON build ${typeof __BUILD__ === 'string' ? __BUILD__ : '?'} ${location.pathname} inner ${innerWidth}x${innerHeight} vv ${Math.round(window.visualViewport?.height ?? 0)} dpr ${devicePixelRatio}`);
+    dbg(`DEBUG ON build ${typeof __BUILD__ === 'string' ? __BUILD__ : '?'} ${location.pathname} inner ${innerWidth}x${innerHeight} vv ${Math.round(window.visualViewport?.height ?? 0)} dpr ${devicePixelRatio} android ${isAndroid} | ${navigator.platform} | ${navigator.userAgent}`);
   }
   if (debugOn()) watchTransition();
   paintDebug();

@@ -2,8 +2,10 @@
 // side" by default (decoding="async"), and Chrome on Android, short of memory, throws the decoded picture away and draws the frame without it.
 // So there every photo is decoded with the frame it is drawn in, and is fetched and decoded well before it comes up. Other systems are left as
 // they were (they did not blink).
+import { isAndroid } from './android';
+
 export function initAndroidPhotos() {
-  if (!/Android/i.test(navigator.userAgent)) return;
+  if (!isAndroid) return;
   const ahead = new IntersectionObserver(
     (entries) => {
       entries.forEach((entry) => {

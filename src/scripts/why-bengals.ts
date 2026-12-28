@@ -111,7 +111,7 @@
         const wait = compact ? 0.24 : 0;
         gsap
           .timeline({ scrollTrigger: { trigger: track, start: 'top top', end: () => `+=${H()}`, scrub: true, invalidateOnRefresh: true, refreshPriority: -1 } })
-          .fromTo(img, { scale: 0.6, borderRadius: 28 }, { scale: 1, borderRadius: isAndroid ? 1 : 0, duration: 1 - wait, ease: 'sine.out' }, wait) // (Android keeps 1px: losing the rounding at the edges blinked)
+          .fromTo(img, { scale: 0.6, borderRadius: isAndroid ? 0 : 28 }, { scale: 1, borderRadius: 0, duration: 1 - wait, ease: 'sine.out' }, wait) // (Android: no rounding at all, a rounded cut that changes on every frame blinked)
           // calm: the last card has gone (Corridor.astro: the overlap), then the photo comes through softly, from not much smaller than full
           .fromTo(img, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.55 - wait / 2, ease: 'sine.out' }, wait)
           .fromTo(stage, { '--veil': 0 }, { '--veil': 1, duration: compact ? 0.3 : 0.5, ease: 'sine.inOut' }, compact ? 0.05 : 0.1)

@@ -131,6 +131,7 @@ const jsonLd = [business, ...schema];
   import { isAndroid } from '../scripts/android';
   import { initAndroidPhotos } from '../scripts/android-photos';
   import { initAndroidSpots } from '../scripts/android-spots';
+  import { initAndroidScenes } from '../scripts/android-scenes';
   import { setupScrollRestore } from '../scripts/scroll-restore';
   import { settleLayout } from '../scripts/scroller';
   import { refreshWhenSettled } from '../scripts/refresh-when-settled';
@@ -254,6 +255,7 @@ const jsonLd = [business, ...schema];
   if (isAndroid) gsap.config({ force3D: true });
   mount(initAndroidPhotos);
   mount(initAndroidSpots);
+  mount(initAndroidScenes);
 
   initDebug(); // only does anything when the page is opened with ?debug=1
   setupScrollRestore(); // going back returns to the section the reader left; any other way in opens a page at its top
@@ -452,6 +454,19 @@ const jsonLd = [business, ...schema];
 </style>
 
 <style is:global>
+  /* Android: photos drawn on a canvas over the <img>s (scripts/photo-canvas.ts). The <img>s stay for screen readers and only carry the movement */
+  [data-painted] img {
+    opacity: 0 !important;
+    will-change: auto !important;
+  }
+  [data-painted='']:not(#_) {
+    clip-path: none !important;
+    background: none !important;
+  }
+  [data-painted='face'] img {
+    -webkit-mask-image: none !important;
+    mask-image: none !important;
+  }
   /* The menu is open: the page behind it does not scroll (any device, any way: wheel, finger, keys) */
   /* NOT on body: when html is overflow:hidden it is the one that locks the window (its overflow goes to the viewport). A body that is
      overflow:hidden too becomes a scroll container of its own, and every position:sticky stage inside it (the "Every kitten, a story"

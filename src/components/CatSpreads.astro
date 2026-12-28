@@ -79,6 +79,7 @@ const shapes = [...bigShapes, ...smallShapes];
   import { getLenis } from '../scripts/lenis';
   import { drawStripes } from '../scripts/stripes';
   import { scrollBox } from '../scripts/scroller';
+  import { isAndroid } from '../scripts/android';
 
   gsap.registerPlugin(ScrollTrigger);
 
@@ -209,6 +210,31 @@ const shapes = [...bigShapes, ...smallShapes];
     };
   }
 
+  // Android: the same accordion without a cut. While it opens, only the ground is seen (the words and the portrait arrive on it once it is whole),
+  // so five plain stripes in the colour of the ground, under the spread, look the same; the cut had the whole screen masked anew on every frame,
+  // and blinked.
+  function groundStripes(spread: HTMLElement) {
+    const ground = document.createElement('div');
+    ground.className = 'cat-ground';
+    ground.setAttribute('aria-hidden', 'true');
+    ground.style.color = getComputedStyle(spread).backgroundColor;
+    const bands = Array.from({ length: STRIPES }, () => ground.appendChild(document.createElement('div')));
+    spread.before(ground);
+    spread.style.background = 'none';
+    spread.style.clipPath = 'none';
+    return {
+      draw: (p: number) => {
+        spread.style.visibility = p > 0 ? '' : 'hidden';
+        drawStripes(bands, p);
+      },
+      destroy: () => {
+        ground.remove();
+        spread.style.background = '';
+        spread.style.visibility = '';
+      },
+    };
+  }
+
   // ---- a phone, a tablet: one swipe, one cat ------------------------------------------------------------------------------------------------
   // The section is one screen that sticks, with a screen of room under it. When the scroll reaches it, the scroll box is stopped in the middle
   // of that room and each swipe makes one change: the next cat's accordion, or back. What is left of a fling moves only the room (the screen
@@ -234,7 +260,9 @@ const shapes = [...bigShapes, ...smallShapes];
     });
     if (root.previousElementSibling) above.observe(root.previousElementSibling);
     const cats = spreads.map((spread) => {
-      const draw = stripes(spread, height);
+      const plain = isAndroid ? groundStripes(spread) : null;
+      const draw = plain?.draw ?? stripes(spread, height);
+      const leaving = plain ? GROUND_DONE - 0.01 : GROUND_LEAVING; // (nothing cuts the words there: they go before the stripes part)
       const content = arrival(spread, '0px');
       let p = -1;
       const show = (next: number) => {
@@ -244,10 +272,16 @@ const shapes = [...bigShapes, ...smallShapes];
         if (p >= GROUND_DONE) content.go();
         // closing again: the words and the photo leave as the ground starts to go, so that, turned back half way, the ground opens first and
         // they arrive on it anew (they used to stay and open together with the stripes)
-        else if (p < GROUND_LEAVING) content.reset();
+        else if (p < leaving) content.reset();
       };
       show(0);
-      return { show, destroy: content.destroy };
+      return {
+        show,
+        destroy: () => {
+          content.destroy();
+          plain?.destroy();
+        },
+      };
     });
 
     // One number drives it all, as in the opening of Prime Triskelion (introStage.ts): -1 is nothing yet, 0, 1, 2 the cats; between two
@@ -800,6 +834,20 @@ const shapes = [...bigShapes, ...smallShapes];
     position: absolute;
     inset: 0;
     margin: 0;
+  }
+  .cats :global(.cat-ground) {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .cats :global(.cat-ground div) {
+    flex: 1;
+    margin-top: -1px; /* no hairline between two stripes */
+    background: currentColor;
+    transform: scaleY(0);
+    transform-origin: bottom;
+    will-change: transform;
   }
   .cats[data-stage] .cat-wrap::after {
     content: none;

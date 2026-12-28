@@ -108,6 +108,8 @@ const jsonLd = [business, ...schema];
       } catch (e) {}
     </script>
     <ClientRouter fallback="swap" />
+    <!-- Cloudflare Web Analytics: visits without cookies (the token is public). It follows the page changes by itself. -->
+    <script is:inline type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "154660e22436487dbf09032672507c28"}'></script>
   </head>
   <body>
     <CursorTrail />

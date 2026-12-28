@@ -238,7 +238,8 @@ function build(stage: HTMLElement, story: HTMLElement) {
       STEP.extrasInAt + STEP.extrasIn + STEP.extrasInStagger * (extras[i + 1].length - 1),
     );
   const moves: Segment[] = [
-    { from: 0, to: DIVE_END, minSecs: DIVE_PACE.minSecs },
+    // back up it is quicker, quickest at first: step 01 leaving under the cream (its entrance backwards), then the dive itself
+    { from: 0, to: DIVE_END, minSecs: DIVE_PACE.minSecs, back: { minSecs: DIVE_PACE.backSecs, quickAbove: WASH_END / DIVE_SPEED } },
     ...Array.from({ length: last }, (_, i) => {
       const from = FIRST_STEP + i * STEP_GAP;
       return { from, to: Math.min(from + changeLength(i), from + STEP_GAP - 0.05), minSecs: STEP_PACE.minSecs };

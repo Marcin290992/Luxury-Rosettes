@@ -14,6 +14,9 @@ export type Segment = {
   // the page may be anywhere in here while the move plays at its calm tempo (default: the move itself). Only once the page is beyond it (the
   // next move already wanted, the stage about to be covered) does the move hurry
   calm?: [number, number];
+  // going back up the move: its own length (seconds), and a point of the timeline above which it goes twice as fast again (an entrance
+  // played backwards starts with its soft end, a stretch where nothing seems to happen)
+  back?: { minSecs: number; quickAbove: number };
 };
 
 /**
@@ -45,10 +48,9 @@ export function pacedScroll(
   // timeline catches up at once; 'inView' = it is still seen (a phone: the story stands where the hero was), so the move goes on and only hurries,
   // the more the further the page has gone past its end
   pastEnd: 'covered' | 'inView' = 'covered',
-  // 'paced' = the speed limit above (a wheel, a trackpad); 'exact' = the timeline sits exactly where the page is, no limit: a finger is direct
-  // manipulation, the picture must stay under it (a phone: with the limit the finger moved the page and nothing answered it, it felt dead).
-  // Either way a page that stops inside a move glides on to its end
-  follow: 'paced' | 'exact' = 'paced',
+  // 'paced' = the speed limit above for a wheel or a trackpad; 'finger' = the same limit under a finger (a phone): scrolled slowly the picture
+  // follows it exactly, flicked it plays at its own tempo, and lifting the finger inside a move glides the page on to its end
+  follow: 'paced' | 'finger' = 'paced',
 ): { st: ScrollTrigger; kill: () => void } {
   tl.pause();
   const proxy = { p: 0 };
@@ -72,7 +74,8 @@ export function pacedScroll(
     },
   });
   const st = driver.scrollTrigger!;
-  const rateOf = (g: Segment) => (g.to - g.from) / g.minSecs; // timeline units per second
+  const secsOf = (g: Segment, down: boolean) => (!down && g.back ? g.back.minSecs : g.minSecs);
+  const rateOf = (g: Segment, down: boolean, at: number) => ((g.to - g.from) / secsOf(g, down)) * (!down && g.back && at > g.back.quickAbove ? 2 : 1); // timeline units per second
   // the segment the timeline is in, going down (`down`) or up: its ends count as inside it in the way it is left. With a tolerance: GSAP gives a
   // time back a hair off the one it was set to, and a timeline set on the end of a move then never counted as in it (it stuck there, going up)
   const EPS = 1e-6;
@@ -92,10 +95,6 @@ export function pacedScroll(
       tl.time(target, true);
       return;
     }
-    if (follow === 'exact') {
-      if (Math.abs(target - tl.time()) > 1e-4) tl.time(target);
-      return;
-    }
     const now = tl.time();
     const gap = target - now;
     if (Math.abs(gap) < 1e-4) return;
@@ -106,7 +105,7 @@ export function pacedScroll(
     const pastPx = st.scroll() - st.end;
     if (pastEnd === 'inView' && pastPx > 0 && seg && down) {
       // past the end, the move still in view: its tempo, faster for every DIVE_PACE.pastPx the page has gone on
-      next = now + Math.min(gap, rateOf(seg) * (1 + (pastPx / DIVE_PACE.pastPx) * DIVE_PACE.hurry) * dt);
+      next = now + Math.min(gap, rateOf(seg, down, now) * (1 + (pastPx / DIVE_PACE.pastPx) * DIVE_PACE.hurry) * dt);
     } else if (!st.isActive) {
       // the stage is out of sight (the page has left it, or is above it): it catches up fast
       next = now + gap * (1 - Math.exp(-dt / DIVE_PACE.awaySecs));
@@ -116,7 +115,7 @@ export function pacedScroll(
       const len = seg.to - seg.from;
       const [lo, hi] = seg.calm ?? [seg.from, seg.to];
       const behind = down ? Math.max(0, target - hi) : Math.max(0, lo - target);
-      next = now + Math.sign(gap) * Math.min(Math.abs(gap), rateOf(seg) * (1 + (behind / len) * DIVE_PACE.hurry) * dt);
+      next = now + Math.sign(gap) * Math.min(Math.abs(gap), rateOf(seg, down, now) * (1 + (behind / len) * DIVE_PACE.hurry) * dt);
     } else {
       // at rest between two moves: exactly with the page, unless it is catching up (then softly, never a jump); the next move is entered at
       // its own tempo, so this stops at its edge
@@ -145,7 +144,7 @@ export function pacedScroll(
     const seg = segments().find((g) => t > g.from + r && t < g.to - r);
     if (!seg) return; // at rest: the top, or a step complete
     const to = heading > 0 ? seg.to : seg.from;
-    const secs = (Math.abs(to - t) / (seg.to - seg.from)) * seg.minSecs; // the move's own tempo, so the picture and the page arrive together
+    const secs = (Math.abs(to - t) / (seg.to - seg.from)) * secsOf(seg, heading > 0); // the move's own tempo, so the picture and the page arrive together
     lenis.scrollTo(yAt(to), { duration: Math.max(0.4, secs), easing: (u: number) => 1 - Math.pow(1 - u, 2) });
   };
   // The wheel (or trackpad): take over from Lenis's glide before it dies half-way through a move. Once per wheel input: a key or the scrollbar
@@ -169,13 +168,13 @@ export function pacedScroll(
     const inside = (g: Segment, at: number) => at > g.from + r && at < g.to - r;
     const seg = segments().find((g) => inside(g, t));
     if (!seg || !inside(seg, timeAt(lenis.targetScroll))) return; // at rest, or this glide already leaves the move
-    const tempo = (yAt(seg.to) - yAt(seg.from)) / seg.minSecs; // px per second
+    const tempo = (yAt(seg.to) - yAt(seg.from)) / secsOf(seg, heading > 0); // px per second
     const speed = Math.abs(lenis.velocity) * 60;
     if (speed > tempo * 1.2) return; // still fast: later
     wheeled = false;
     const to = heading > 0 ? seg.to : seg.from;
     const dist = Math.abs(yAt(to) - y);
-    const secs = Math.max(0.4, (Math.abs(to - t) / (seg.to - seg.from)) * seg.minSecs);
+    const secs = Math.max(0.4, (Math.abs(to - t) / (seg.to - seg.from)) * secsOf(seg, heading > 0));
     const p = Math.min(3, Math.max(1.4, (speed * secs) / Math.max(1, dist))); // starts at least at the page's own speed
     lenis.scrollTo(yAt(to), { duration: secs, easing: (u: number) => 1 - Math.pow(1 - u, p) });
   };
@@ -190,7 +189,7 @@ export function pacedScroll(
     window.clearTimeout(idle);
     idle = window.setTimeout(settle, DIVE_PACE.settleIdleMs);
   };
-  // A finger (follow 'exact', a phone): when it leaves the screen inside a move, the page does not coast freely (a flick flew through the whole
+  // A finger (follow 'finger', a phone): when it leaves the screen inside a move, the page does not coast freely (a flick flew through the whole
   // dive in half a second) but goes in ONE glide to the end of the move the way it was going (or back to its start), at the move's tempo,
   // starting at the page's own speed so nothing brakes under the finger. (Registered after lenis.ts's own touchend, so this glide replaces its
   // coasting; before the story's, which then sees the page heading for the end of this pin and leaves it alone.)
@@ -211,7 +210,7 @@ export function pacedScroll(
     const p = Math.min(4, Math.max(1.2, (v0 * secs) / Math.max(1, dist)));
     lenis.scrollTo(yAt(to), { duration: secs, easing: (u: number) => 1 - Math.pow(1 - u, p) });
   };
-  if (follow === 'exact') window.addEventListener('touchend', onRelease, { passive: true });
+  if (follow === 'finger') window.addEventListener('touchend', onRelease, { passive: true });
 
   const offScroll = onPageScroll(() => {
     const y = getScrollY();

@@ -227,29 +227,36 @@ import { breadcrumb } from '../data/seo';
       width: min(34%, 26rem);
     }
   }
-  /* a tablet held upright: the words and the picture stacked, the picture large, and no screen-high steps (on so tall a screen they were
-     mostly empty paper) */
+  /* a tablet held upright: as on a monitor, the picture in its spot beside the words, the sides taking turns; no screen-high steps (on so
+     tall a screen they were mostly empty paper) */
   @media (min-width: 700px) and (max-width: 1199px) and (orientation: portrait) {
     .beats {
-      padding: 2rem 3rem 0;
+      padding: 2rem 2.5rem 0;
     }
     .beat,
     .beat--photo {
       min-height: 0;
       padding: 4.5rem 0;
     }
-    .beat--photo,
+    .beat--photo {
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      gap: 2.5rem;
+    }
     .beat--photo ~ .beat--photo {
-      flex-direction: column;
-      align-items: stretch;
-      gap: 3rem;
+      flex-direction: row-reverse;
+    }
+    .beat--photo .beat-text {
+      flex: 1;
     }
     .beat-fig {
-      width: min(78%, 40rem);
+      flex: none;
+      width: 42%;
       align-self: center;
     }
     .statement {
-      font-size: 6.6vw;
+      font-size: 4.4vw;
     }
   }
   /* monitors: the story's photos are large, not thumbnails in a wide white screen */

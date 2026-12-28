@@ -479,7 +479,7 @@ export const CLOSE_TO = {
 // `endpoint`: where the form is posted (a form service, e.g. Formspree / Netlify Forms / the mail service the breeder chooses). While it is empty
 // the form does not pretend to send: it opens the visitor's own mail app with the message written in it.
 export const CONTACT_FORM = {
-  endpoint: '',
+  endpoint: '/', // Netlify Forms takes a post to the site itself (empty: the visitor's mail app opens instead)
   to: 'luxuryrosettes@yahoo.com', // where the mail-app fallback addresses the message
   subject: 'Message from the website',
 } as const;

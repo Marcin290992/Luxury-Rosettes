@@ -106,7 +106,7 @@
       }
       say('Sending…', 'info');
       try {
-        const res = await fetch(CONTACT_FORM.endpoint, { method: 'POST', body: data, headers: { Accept: 'application/json' } });
+        const res = await fetch(CONTACT_FORM.endpoint, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(data as unknown as Record<string, string>).toString() });
         if (!res.ok) throw new Error(String(res.status));
         form.reset();
         messageBox.style.height = ''; // back to its own size

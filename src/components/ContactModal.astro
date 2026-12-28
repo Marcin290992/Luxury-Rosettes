@@ -66,7 +66,11 @@ const STRIPES = 5;
 
         <div class="panels">
         <div class="panel" role="tabpanel" id="panel-email" aria-labelledby="tab-email" data-panel="email">
-          <form class="contact-form" novalidate>
+          <!-- Netlify Forms: it finds the form in the built page by `data-netlify` and takes what is posted under its name (form-name). The e-mail
+               notification is set in the Netlify panel. `company` is the trap for robots. -->
+          <form class="contact-form" name="contact" method="POST" data-netlify="true" netlify-honeypot="company" novalidate>
+            <input type="hidden" name="form-name" value="contact" />
+            <input type="hidden" name="subject" value={CONTACT_FORM.subject} />
             <div class="field">
               <label for="cf-name">Your name</label>
               <input id="cf-name" name="name" type="text" autocomplete="name" autocapitalize="words" enterkeyhint="next" required />

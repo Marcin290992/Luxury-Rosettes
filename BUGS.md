@@ -293,3 +293,32 @@ Te wartości są dobrze dobrane i nie należy ich ruszać bez powodu. Wszystko j
 Sprawdzone na telefonie przez właściciela: działa. Commit `2373326`.
 
 **Gdyby wracało:** za szybko/za wolno w opowieści → `?tempo=1.3` w adresie (`STAGE_PHONE.settleTempo`). Wjazd w oko → `?divesecs=3.5` (`DIVE_PACE.minSecs`). Znów puste przesunięcie → sprawdzić, czy `gap` nie jest większe niż `settled` i czy `first` jest 0. Nie przywracać `matchSecs` w `glideTo`, bo to on dawał 0,35 s na zmianę kroku.
+
+## Android (tablet Xiaomi): zdjęcia mrugały, białe glitche w Our Cats
+
+**Objaw:** na tablecie Xiaomi (Chrome) zdjęcia na ułamek sekundy znikały albo pokazywały się bez kawałka: przy zbliżeniu na oko, w łatkach historii, przy ostatnim zdjęciu w corridor, w trzeciej łatce Why Bengals, na dole hero w Our Cats (białe) i przy harmonijce kotów. Trzy wcześniejsze rundy poprawek (`aeaefb2`, `1635701`, `e326529`) nie pomogły.
+
+**Na czym polegał problem:**
+1. **Poprawki mogły się w ogóle nie uruchamiać.** Były za testem `/Android/` w `navigator.userAgent`, a Chrome na dużych tabletach domyślnie prosi o wersję strony na komputer i przedstawia się jako `X11; Linux x86_64`, bez słowa Android. (Najbardziej prawdopodobne wyjaśnienie, na samym tablecie nie odczytane; pokazuje to `?debug=1`.)
+2. **Maski liczone w każdej klatce.** Zdjęcie skalowane, cięte (`clip-path`), maskowane albo z filtrem to dla przeglądarki osobna warstwa z kafelków plus maska, rysowane od nowa przy każdym ruchu. Gdy tablet nie zdąży z jednym z tych elementów, pokazuje klatkę bez niego. `gsap.config({ force3D: true })` takich warstw jeszcze dokładał. To wniosek z kodu i z tego, co pomogło: emulacja samych mignięć nie odtwarza.
+3. **Błąd w `android-spots.ts`:** wielokąt zastępujący ścieżkę SVG czytał tylko `d`, a łatki w Why Bengals rosną przez `transform` ścieżki.
+
+**Poprawka (tylko Android, reszta systemów bez zmian):**
+- `android.ts`: Androidem jest też Linux, na którym głównym wskaźnikiem jest palec (`navigator.platform`, `maxTouchPoints`, `pointer: coarse`). Wszystkie poprawki używają jednego `isAndroid`.
+- `photo-canvas.ts` + `android-scenes.ts`: oko, łatki historii, łatki Why Bengals i twarz po corridor są rysowane na canvasie. Canvas to jeden gotowy obraz: widać nową klatkę albo poprzednią, nigdy pustą. GSAP dalej porusza ukrytymi `<img>`, a canvas po każdej klatce powtarza ich `transform`, przycięcie i krycie, więc animacje są te same. Przed przejściem między stronami canvasy znikają (`astro:before-preparation`) i zostają zwykłe zdjęcia.
+- `dolly-gallery.ts` (corridor): pozycja i rozmiar liczone w 2D zamiast perspektywy 3D. Perspektywa musi być ta z CSS sceny (1000 px), nie `perspective` z ustawień (900).
+- `CatSpreads.astro` (harmonijka): pięć pełnych pasów w kolorze tła zamiast `clip-path` na całym ekranie. Treść kota znika, zanim pasy się rozsuną.
+- `why-bengals.ts`: zdjęcie po corridor nie ma zaokrąglonych rogów w trakcie wejścia.
+
+**Druga runda: hero w Our Cats.** Po powyższym glitche zniknęły wszędzie poza tym hero. Obliczenia były dobre (klatka po klatce w emulacji zdjęcie maleje równo), zostały trzy ryzykowne miejsca w `shrink-intro.ts`:
+- Podmiana `<img>` na canvas dokładnie w chwili, gdy zdjęcie rusza. Teraz canvas leży na zdjęciu od początku i niczego się nie podmienia.
+- Szesnaście małych zdjęć wjeżdżających od dołu, każde z własnym `filter`, `opacity` i zaokrągleniem. Teraz każde jest raz narysowane w gotowym wyglądzie i tylko przesuwane (`bakeTile`).
+- Canvas na cały ekran w gęstości 2x. Teraz najwyżej 1,5x, bo plik i tak nie ma więcej szczegółów.
+
+**Przy okazji:** na tablecie w pionie (600–1023 px) łatki 2–4 w Why Bengals mają rozmiar pierwszej (`min(72%, 34svh)`), wcześniej miały 90% szerokości (`WhyBengals.astro`).
+
+**Stan:** pierwsza runda sprawdzona na tablecie przez właściciela, działa (commit `c385de6`). Druga runda sprawdzona tylko w emulacji, czeka na sprawdzenie na tablecie.
+
+**Uwaga przy zmianach w `photo-canvas.ts`:** `begin()` musi robić `ctx.reset()`. Samo `clearRect` zostawia przycięcie z poprzedniej klatki: łatki robią się za małe, a wokół zdjęć zostają obrysy.
+
+**Gdyby wracało:** otworzyć stronę z `?debug=1` i sprawdzić w linii na dole `android true`. Jeśli `false`, poprawić wykrywanie w `android.ts`. Jeśli `true`, szukać w tym miejscu `clip-path`, `mask`, `filter` albo zaokrąglenia z `overflow: hidden` na czymś, co się rusza, i narysować to na canvasie. Nie wracać do `will-change` / `force3D` ani do samego `decoding="sync"`: nie wystarczyły.

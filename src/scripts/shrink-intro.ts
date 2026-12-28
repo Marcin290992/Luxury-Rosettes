@@ -36,6 +36,7 @@ export function initShrinkIntro(root: HTMLElement, o = SHRINK_INTRO) {
     const photo = img.querySelector<HTMLElement>('img');
 
     track.dataset.live = '';
+    const state = { p: 0 };
     root.style.setProperty('--si-length', String(o.length));
     root.style.setProperty('--si-overlap', String(o.overlap));
     // like every other text of the site, the words sit in their own windows and move through them (no fading)
@@ -66,32 +67,39 @@ export function initShrinkIntro(root: HTMLElement, o = SHRINK_INTRO) {
     };
 
     // Android: a new width and height on every frame had the photo drawn again each time, and it could not keep up (white breaking through at the
-    // foot of the screen). There the shrinking photo is drawn on a canvas (photo-canvas.ts), with the same crop, rounding and shade. At the top
-    // the photo itself is under it, so the picture taken for a page transition is made from the page.
+    // foot of the screen). There the shrinking photo is drawn on a canvas (photo-canvas.ts), with the same crop, rounding and shade. It is
+    // there from the start, not only once the photo begins to shrink: the change from the one to the other blinked. At the top the photo itself is
+    // under it, and is what a page transition takes its picture of.
     const canvas = isAndroid ? makeCanvas() : null;
-    const picture = isAndroid ? new Picture(img.querySelector('img')!) : null;
+    const picture = isAndroid ? new Picture(img.querySelector('img')!, () => draw(state.p)) : null;
+    let leaving = false;
+    let drawn = '';
+    const onLeave = () => {
+      leaving = true;
+      if (canvas) canvas.style.visibility = 'hidden';
+      img.style.opacity = '';
+    };
+    if (canvas) document.addEventListener('astro:before-preparation', onLeave);
     if (canvas) {
       canvas.style.visibility = 'hidden';
       img.after(canvas);
     }
     function shrinkOnCanvas(k: number, tile: number) {
-      if (!canvas || !picture) return;
-      if (k === 0 || !picture.ready) {
-        img.style.opacity = '';
-        canvas.style.visibility = 'hidden';
-        return;
-      }
+      if (!canvas || !picture?.ready || leaving) return;
       const W = pin.clientWidth;
       const H = pin.clientHeight;
       const w = gsap.utils.interpolate(W, tile, k);
       const h = gsap.utils.interpolate(H, tile, k);
       const x = (W - w) / 2;
       const y = (H - h) / 2;
-      const ctx = begin(canvas, W, H);
+      const zoom = photo ? Number(gsap.getProperty(photo, 'scale')) || 1 : 1; // (the opening may still be settling)
+      const now = [W, H, k, zoom, picture.version].join();
+      if (now === drawn) return;
+      drawn = now;
+      const ctx = begin(canvas, W, H, 1.5); // (the file has no more detail than that on a whole screen)
       ctx.beginPath();
       ctx.roundRect(x, y, w, h, gsap.utils.interpolate(0, o.radius, k));
       ctx.clip();
-      const zoom = photo ? Number(gsap.getProperty(photo, 'scale')) || 1 : 1; // (the opening may still be settling)
       ctx.save();
       ctx.translate(W / 2, H / 2);
       ctx.scale(zoom, zoom);
@@ -105,7 +113,7 @@ export function initShrinkIntro(root: HTMLElement, o = SHRINK_INTRO) {
       ctx.fillStyle = shade;
       ctx.fillRect(x, y, w, h);
       canvas.style.visibility = 'inherit';
-      img.style.opacity = '0';
+      img.style.opacity = k === 0 ? '' : '0';
     }
 
     // The opening is the home page's: the photo settles from a slow zoom and the letters of the headline rise out of their windows one after
@@ -113,11 +121,10 @@ export function initShrinkIntro(root: HTMLElement, o = SHRINK_INTRO) {
     const T = HERO.timeline;
     gsap.set(headWords.chars, { yPercent: WORD_HIDDEN });
     if (photo) gsap.set(photo, { scale: HERO.mediaZoom });
-    opening = gsap.timeline({ defaults: { ease: 'power3.out' }, delay: 1.05 });
+    opening = gsap.timeline({ defaults: { ease: 'power3.out' }, delay: 1.05, onUpdate: () => canvas && draw(state.p) });
     if (photo) opening.to(photo, { scale: 1, duration: T.zoom }, 0);
     opening.to(headWords.chars, { yPercent: 0, duration: T.chars.dur, stagger: T.chars.stagger }, T.chars.at);
 
-    const state = { p: 0 };
     draw(0);
     const scrubbed = gsap.to(state, {
       p: 1,
@@ -135,6 +142,8 @@ export function initShrinkIntro(root: HTMLElement, o = SHRINK_INTRO) {
       draw(0);
     };
     const settleTimers = [150, 500, 1000, 1800, 3000].map((ms) => window.setTimeout(settle, ms));
+
+    const stopTiles = isAndroid ? Array.from(root.querySelectorAll<HTMLElement>('.si-tile')).map(bakeTile) : [];
 
     // the columns of photos drift up, each at its own speed (on a narrow screen they stand in a line)
     columns.forEach((col, i) => {
@@ -156,6 +165,8 @@ export function initShrinkIntro(root: HTMLElement, o = SHRINK_INTRO) {
 
     return () => {
       opening?.kill();
+      document.removeEventListener('astro:before-preparation', onLeave);
+      stopTiles.forEach((stop) => stop());
       canvas?.remove();
       picture?.destroy();
       img.style.opacity = '';
@@ -174,5 +185,42 @@ export function initShrinkIntro(root: HTMLElement, o = SHRINK_INTRO) {
   return () => {
     mm.revert();
     headWords?.revert();
+  };
+}
+
+// Android: the small photos rise over the foot of the screen, each with a filter, an opacity and a rounded cut of its own, sixteen of them worked out
+// anew on every frame. There each is drawn once, as it is styled, and only moved.
+function bakeTile(tile: HTMLElement) {
+  const photo = tile.querySelector('img')!;
+  photo.loading = 'eager';
+  const canvas = makeCanvas();
+  const plain = { filter: 'none', opacity: '1', overflow: 'visible', borderRadius: '0', position: 'relative' };
+  const clear = () => Object.keys(plain).forEach((key) => (tile.style[key as keyof typeof plain] = ''));
+  const paint = () => {
+    const w = tile.offsetWidth;
+    const h = tile.offsetHeight;
+    if (!picture.ready || !w || !h) return;
+    clear();
+    const { filter, opacity, borderTopLeftRadius } = getComputedStyle(tile);
+    const ctx = begin(canvas, w, h);
+    ctx.beginPath();
+    ctx.roundRect(0, 0, w, h, parseFloat(borderTopLeftRadius) || 0);
+    ctx.clip();
+    ctx.filter = filter;
+    ctx.globalAlpha = Number(opacity);
+    picture.cover(ctx, 0, 0, w, h, getComputedStyle(photo).objectPosition);
+    Object.assign(tile.style, plain);
+    photo.style.visibility = 'hidden';
+    if (!canvas.isConnected) tile.appendChild(canvas);
+  };
+  const picture: Picture = new Picture(photo, paint);
+  const sizes = new ResizeObserver(paint);
+  sizes.observe(tile);
+  return () => {
+    sizes.disconnect();
+    picture.destroy();
+    canvas.remove();
+    clear();
+    photo.style.visibility = '';
   };
 }

@@ -577,6 +577,12 @@ const scenes = [
       width: 90%;
     }
   }
+  /* a tablet held upright: every photo is the size of the first one, which stands on the pinned screen */
+  @media (min-width: 600px) and (max-width: 1023px) {
+    .why[data-live] .why-more .why-spot {
+      width: min(72%, 34svh);
+    }
+  }
   .why[data-live] .why-copy + .why-scene {
     padding-top: 0;
   }

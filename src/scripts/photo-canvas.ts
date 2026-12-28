@@ -13,8 +13,8 @@ export const makeCanvas = (css = 'inset:0;width:100%;height:100%') => {
 };
 
 /** Sets the canvas to `w` x `h` CSS px, clears it, and returns its context measured in CSS px. */
-export function begin(canvas: HTMLCanvasElement, w: number, h: number) {
-  const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
+export function begin(canvas: HTMLCanvasElement, w: number, h: number, maxDpr = MAX_DPR) {
+  const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
   const pw = Math.round(w * dpr);
   const ph = Math.round(h * dpr);
   if (canvas.width !== pw) canvas.width = pw;
@@ -31,7 +31,10 @@ export class Picture {
   private bitmap?: ImageBitmap;
   private dead = false;
   version = 0;
-  constructor(readonly img: HTMLImageElement) {
+  constructor(
+    readonly img: HTMLImageElement,
+    private onReady?: () => void,
+  ) {
     img.addEventListener('load', this.read);
     if (img.complete) void this.read();
   }
@@ -43,6 +46,7 @@ export class Picture {
       this.bitmap?.close();
       this.bitmap = next;
       this.version++;
+      this.onReady?.();
     } catch {
       /* not readable yet: the next load tries again */
     }

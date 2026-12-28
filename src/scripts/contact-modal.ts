@@ -71,15 +71,15 @@
       }
       const action = btn.querySelector<HTMLElement>('.copy-action')!;
       const live = root.querySelector<HTMLElement>('[data-copy-status]')!;
-      action.textContent = done ? 'Copied' : 'Select and copy';
+      action.textContent = done ? 'Email address copied' : text; // refused: the address is shown, to select by hand
       live.textContent = done ? 'Address copied' : '';
       btn.dataset.state = done ? 'ok' : 'error';
       window.clearTimeout(copiedTimer);
       copiedTimer = window.setTimeout(() => {
-        action.textContent = 'Copy';
+        action.textContent = 'Copy our email address';
         btn.dataset.state = '';
         live.textContent = '';
-      }, 2200);
+      }, done ? 2200 : 15000);
     };
 
     const say = (text: string, state: 'info' | 'ok' | 'error') => {

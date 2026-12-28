@@ -94,10 +94,10 @@ const STRIPES = 5;
             </div>
           </form>
           <div class="contact-copy">
-            <span class="contact-copy-label">Or copy our address</span>
-            <button type="button" class="copy" data-copy={CONTACT_FORM.to} aria-label={`Copy ${CONTACT_FORM.to}`}>
-              <span class="copy-address">{CONTACT_FORM.to}</span>
-              <span class="copy-action" aria-hidden="true">Copy</span>
+            <!-- the address itself is not written out: one quiet button copies it (it shows only if the browser refuses to copy) -->
+            <button type="button" class="copy" data-copy={CONTACT_FORM.to}>
+              <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><rect x="5.5" y="5.5" width="9" height="9" rx="2"></rect><path d="M10.5 5.5V3.5a2 2 0 0 0-2-2h-5a2 2 0 0 0-2 2v5a2 2 0 0 0 2 2h2"></path></svg>
+              <span class="copy-action">Copy our email address</span>
             </button>
             <span class="visually-hidden" role="status" aria-live="polite" data-copy-status></span>
           </div>
@@ -627,55 +627,48 @@ const STRIPES = 5;
       color: var(--gold);
     }
   }
-  /* the address to copy: a line under the form, the address and a word that says Copy, then Copied */
+  /* copying the address: one line under the form, an icon and words that say Copy, then Copied */
   .contact-copy {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.6rem 1.4rem;
     margin-top: clamp(1rem, 2.4vh, 1.6rem);
-    padding-top: 1rem;
+    padding-top: 0.6rem;
     border-top: 1px solid rgba(239, 233, 220, 0.2);
-  }
-  .contact-copy-label {
-    font-size: 0.68rem;
-    letter-spacing: 0.24em;
-    text-transform: uppercase;
-    color: var(--gold);
   }
   .copy {
     all: unset;
     box-sizing: border-box;
     display: inline-flex;
-    align-items: baseline;
-    gap: 1rem;
+    align-items: center;
+    gap: 0.75rem;
     max-width: 100%;
-    color: var(--cream);
-  }
-  .copy-address {
-    font-family: var(--font-heading);
-    font-size: clamp(1.2rem, 2.2vw, 1.5rem);
-    overflow-wrap: anywhere;
-  }
-  .copy-action {
+    min-height: 44px;
+    cursor: pointer;
     font-size: 0.68rem;
     letter-spacing: 0.22em;
     text-transform: uppercase;
-    color: var(--gold);
-    padding-bottom: 2px;
-    border-bottom: 1px solid currentColor;
-    white-space: nowrap;
+    color: rgba(239, 233, 220, 0.75);
     transition: color 0.3s ease;
   }
-  .copy[data-state='error'] .copy-action {
-    color: #e0907a;
+  .copy svg {
+    flex: none;
+    color: var(--gold);
+  }
+  .copy[data-state='ok'] {
+    color: var(--gold);
+  }
+  .copy[data-state='error'] {
+    color: var(--cream);
+    text-transform: none;
+    letter-spacing: 0.04em;
+    font-size: 0.95rem;
+    user-select: text;
+    overflow-wrap: anywhere;
   }
   .copy:focus-visible {
     outline: 1px solid var(--gold);
     outline-offset: 4px;
   }
   @media (hover: hover) {
-    .copy:hover .copy-address {
+    .copy:hover {
       color: var(--gold);
     }
   }
@@ -849,21 +842,12 @@ const STRIPES = 5;
       min-height: 48px;
       padding: 0 1.5rem;
     }
-    /* the address to copy: one line, the address and Copy side by side (the label is left out) */
-    .contact-copy-label {
-      display: none;
-    }
     .contact-copy {
       margin-top: clamp(0.6rem, 1.6svh, 1rem);
       padding-top: 0.4rem;
     }
-    .contact-copy .copy {
-      min-height: 44px;
-      align-items: center;
-    }
-    .contact-copy-label,
-    .copy-action {
-      font-size: 0.75rem;
+    .copy {
+      font-size: 0.72rem;
     }
     .contact-status {
       font-size: 0.9rem;

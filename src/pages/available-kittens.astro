@@ -40,6 +40,8 @@ const ring = [
   { name: 'In the basket', line: born, image: basket },
 ];
 const kittens = (await getKittens()).filter((k) => k.photo);
+// nobody to reserve (all reserved, or no kitten at all): the page says so and asks to get in touch
+const none = !kittens.some((k) => !k.reserved);
 // what is true of every kitten here (the same as on the Our Cats page and in the answers on the home page)
 const facts = [
   ['Registration', 'TICA registered'],
@@ -105,6 +107,13 @@ import { breadcrumb } from '../data/seo';
       }
     </ul>
     </div>}
+    {none && (
+      <section class="none" aria-labelledby="none-title">
+        <h2 id="none-title">No kittens available right now</h2>
+        <p>This can change at any moment. Get in touch with the breeder and be the first to hear about the next kitten.</p>
+        <LetterButton label="Get in touch" contact light arrow />
+      </section>
+    )}
     {kittens.map((k, i) => <KittenViewer id={`kv-${i}`} name={k.name} photos={[k.photo!, ...k.more]} />)}
     <CloseTo
       words={['Every', 'kitten,', 'a', 'family']}
@@ -196,6 +205,27 @@ import { breadcrumb } from '../data/seo';
     margin: 0 0 1rem;
   }
   .lead { max-width: 24rem; font-size: clamp(0.9rem, 2.4vw, 1rem); line-height: 1.6; margin: 0 auto; opacity: 0.75; }
+  .none {
+    max-width: 34rem;
+    margin: 0 auto;
+    padding: 3rem 1.5rem 5rem;
+    text-align: center;
+    border-top: 1px dashed var(--gold);
+  }
+  .none h2 {
+    font-family: var(--font-heading);
+    font-weight: 400;
+    font-size: clamp(1.9rem, 4vw, 3rem);
+    line-height: 1.1;
+    margin: 0 0 1rem;
+  }
+  .none p {
+    font-family: var(--font-body);
+    font-size: 0.95rem;
+    line-height: 1.7;
+    margin: 0 0 1.75rem;
+    opacity: 0.8;
+  }
   .page {
     padding: 4rem 1.5rem 5rem;
     max-width: 72rem;

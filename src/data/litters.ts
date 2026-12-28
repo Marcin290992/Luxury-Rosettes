@@ -1,7 +1,6 @@
 import type { ImageMetadata } from 'astro';
 import elsa from '../assets/img/kittens/elsa.webp';
 import emma from '../assets/img/kittens/emma.webp';
-import eliksir from '../assets/img/kittens/eliksir.webp';
 import { fetchSanity } from '../lib/sanity';
 
 /** A kitten's photo: a local image (samples) or a Sanity one (url with its size). */
@@ -20,7 +19,6 @@ export type Kitten = {
 const SAMPLE_KITTENS: Kitten[] = [
   { name: 'Elsa', line: 'Born 11 September 2026', reserved: true, more: [], photo: { src: elsa, alt: 'Elsa, a Bengal kitten' }, text: 'Elsa is curious and confident, always the first to see what is going on. She loves chasing feather toys and climbing, then settles down for a cuddle. Vaccinated and microchipped.' },
   { name: 'Emma', line: 'Born 11 September 2026', reserved: true, more: [], photo: { src: emma, alt: 'Emma, a Bengal kitten' }, text: 'Emma is gentle and affectionate and likes to stay close to her people. She enjoys games with balls and toy mice, and a warm lap for a nap afterwards. Vaccinated and microchipped.' },
-  { name: 'Eliksir', line: 'Born 11 September 2026', reserved: true, more: [], photo: { src: eliksir, alt: 'Eliksir, a Bengal kitten' }, text: 'Eliksir is a lively, playful kitten who loves to run, jump and explore every corner. Eliksir has already found a family.' },
 ];
 
 type PhotoRow = { url?: string; width?: number; height?: number } | null;
@@ -33,7 +31,8 @@ const SIZE = `"url": asset->url, "width": asset->metadata.dimensions.width, "hei
  */
 export async function getKittens(): Promise<Kitten[]> {
   const rows = await fetchSanity<KittenRow[] | null>(
-    `*[_id == "kittensPage"][0].kittens[]{ name, status, line, text, alt, "photo": photo{ ${SIZE} }, "morePhotos": morePhotos[]{ ${SIZE} } }`,
+    // coalesce: with every kitten deleted the field is gone, which means "none", not "Sanity cannot be reached" (that shows the samples)
+    `coalesce(*[_id == "kittensPage"][0].kittens[]{ name, status, line, text, alt, "photo": photo{ ${SIZE} }, "morePhotos": morePhotos[]{ ${SIZE} } }, [])`,
   );
   if (!rows) return SAMPLE_KITTENS;
   return rows

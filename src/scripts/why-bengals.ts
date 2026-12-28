@@ -29,13 +29,17 @@
         scrollTrigger: { trigger: track, start: 'top top', end: 'bottom bottom', scrub: 1, invalidateOnRefresh: true, refreshPriority: -1 },
       });
 
-      // Phones and tablets after the corridor: the photo comes out of it straight to the whole screen, in one movement (see 0. below). It used to
-      // stop as a smaller picture first and grow in a second step, which took a lot of swiping.
+      // After the corridor the photo arrives like the corridor's own photos: it only comes up out of the depth (see 0. below) and ends on the
+      // whole screen, in one movement. (It used to stop as a smaller picture and grow in a second step, which was not smooth and took a lot of
+      // scrolling.)
       const compact = window.innerWidth < 1024;
-      const direct = compact && !!document.querySelector('.cor[data-pinned]');
+      const direct = !!document.querySelector('.cor[data-pinned]');
 
       // 1. the photo grows to fill the whole screen (the width and height are animated, so it re-crops instead of stretching)
-      if (direct) gsap.set(img, { width: '100vw', height: '100lvh' });
+      if (direct) {
+        gsap.set(img, { width: '100vw', height: '100lvh' });
+        if (!compact) section.dataset.wide = ''; // a laptop: the card stands in the corner, the face stays clear
+      }
       else tl.to(img, { width: () => stage.clientWidth, height: () => stage.clientHeight, duration: 1.4, ease: 'power2.inOut' }, 0);
       // 2. the paper closes in around the word: the letters start so big that the whole screen is inside them, then shrink
       //    to the width of the screen, so the photo ends up only in the letters.
@@ -82,9 +86,11 @@
       // glass was lost while the card came and went.
       const fact = section.querySelector<HTMLElement>('.why-fact > .fact-card')!;
       const factAt = direct ? 0 : 1.1;
-      tl.fromTo(fact, { autoAlpha: 0, y: 24 }, { autoAlpha: 1, y: 0, duration: 0.5, ease: 'power2.out' }, factAt);
-      tl.to({}, { duration: 0.9 }, factAt + 0.5);
-      tl.to(fact, { autoAlpha: 0, y: -16, duration: 0.3, ease: 'power1.in' });
+      // the glass rises first and settles softly, then the heading and the words come up inside it one after the other; it leaves as quietly
+      tl.fromTo(fact, { autoAlpha: 0, y: 56 }, { autoAlpha: 1, y: 0, duration: 0.8, ease: 'power3.out' }, factAt);
+      tl.fromTo(fact.children, { autoAlpha: 0, y: 18 }, { autoAlpha: 1, y: 0, duration: 0.65, stagger: 0.18, ease: 'power2.out' }, factAt + 0.2);
+      tl.to({}, { duration: 0.5 }, factAt + 1);
+      tl.to(fact, { autoAlpha: 0, y: -24, duration: 0.5, ease: 'power2.inOut' });
       tl.to(knock, { opacity: 1, duration: 0.6 }, '>');
       tl.to(zoom, { s: 1, duration: 1.5, ease: 'power3.inOut', onUpdate: place, immediateRender: false }, '<');
       tl.to({}, { duration: 0.4 }); // a beat on the finished word
@@ -208,6 +214,7 @@
         grownPaths.forEach((path) => path.removeAttribute('transform'));
         ScrollTrigger.removeEventListener('refresh', place);
         delete section.dataset.live;
+        delete section.dataset.wide;
       };
     });
     return () => mm.revert();

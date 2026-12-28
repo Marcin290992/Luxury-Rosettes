@@ -1,0 +1,389 @@
+---
+// Vanilla scroll-expand: a framed image opens up to fill the screen as you scroll, then hands over to
+// the slotted content. No dependencies, just a scroll listener and requestAnimationFrame.
+import Photo from './Photo.astro';
+import type { ImageMetadata } from 'astro';
+
+interface Props {
+  image: ImageMetadata;
+  alt?: string;
+  title?: string;
+  scrollHint?: string;
+  startWidth?: number; // % of the screen the frame starts at
+  startHeight?: number;
+  startRadius?: number; // px
+  endRadius?: number;
+  mediaZoom?: number; // image starts zoomed in by this factor and settles to 1
+  focal?: string; // object-position on a laptop, where a tall photo is cropped to a wide screen (the part that must stay in view)
+  focalMobile?: string; // object-position on a phone or tablet, where the wide photo is cropped to a tall screen (the point that must stay in view)
+  scrollDistance?: number; // screens of scrolling the expansion takes
+  holdDistance?: number; // screens it stays fully open afterwards
+  smoothing?: number; // seconds of easing towards the scroll position (0 = none)
+  startScrim?: number; // 0..1 darkening while the frame is still small, so the title stays readable
+  overlayScrim?: number; // 0..1 darkening once open, so slotted text stays readable
+}
+
+const {
+  image,
+  alt = '',
+  title = '',
+  scrollHint = '',
+  startWidth = 42,
+  startHeight = 58,
+  startRadius = 18,
+  endRadius = 0,
+  mediaZoom = 1.35,
+  focal = '50% 50%',
+  focalMobile = '50% 50%',
+  scrollDistance = 1.2,
+  holdDistance = 0.35,
+  smoothing = 0.08,
+  startScrim = 0.6,
+  overlayScrim = 0.6,
+} = Astro.props;
+
+const has = Astro.slots.has('default');
+---
+
+<section
+  class="scroll-expand"
+  data-scroll-expand
+  data-start-width={startWidth}
+  data-start-height={startHeight}
+  data-start-radius={startRadius}
+  data-end-radius={endRadius}
+  data-media-zoom={mediaZoom}
+  style={`--se-focal:${focal};--se-focal-m:${focalMobile}`}
+  data-scroll-distance={scrollDistance}
+  data-hold-distance={holdDistance}
+  data-smoothing={smoothing}
+  data-start-scrim={startScrim}
+  data-overlay-scrim={overlayScrim}
+>
+  <div class="se-track">
+    <div class="se-stage">
+      <div class="se-frame">
+        <Photo class="se-media" src={image} alt={alt} widths={[900, 1600, 2400]} sizes="100vw" loading="eager" draggable="false" />
+        <div class="se-scrim"></div>
+        {
+          has && (
+            <div class="se-overlay">
+              <slot />
+            </div>
+          )
+        }
+      </div>
+      {title && <div class="se-title">{title}</div>}
+      {scrollHint && <div class="se-hint">{scrollHint}</div>}
+      <div class="se-dim" aria-hidden="true"></div>
+      <div class="se-probe" aria-hidden="true"></div>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { clamp, smoothstep } from '../scripts/math';
+  import { EXPAND_PHONE_BOX_WIDTH, EXPAND_PHONE, EXPAND_PACE } from '../scripts/settings';
+  import { mount } from '../scripts/lifecycle';
+  import { onPageScroll, getScrollY } from '../scripts/scroller';
+  import { dbg } from '../scripts/debug-log';
+
+  function init(root: HTMLElement) {
+    const num = (key: string, fallback: number) => {
+      const v = parseFloat(root.dataset[key] ?? '');
+      return Number.isFinite(v) ? v : fallback;
+    };
+    const c = {
+      startWidth: num('startWidth', 42),
+      startHeight: num('startHeight', 58),
+      startRadius: num('startRadius', 18),
+      endRadius: num('endRadius', 0),
+      mediaZoom: num('mediaZoom', 1.35),
+      scrollDistance: num('scrollDistance', 1.2),
+      holdDistance: num('holdDistance', 0.35),
+      smoothing: num('smoothing', 0.08),
+      startScrim: num('startScrim', 0.6),
+      overlayScrim: num('overlayScrim', 0.6),
+    };
+
+    const track = root.querySelector<HTMLElement>('.se-track')!;
+    const stage = root.querySelector<HTMLElement>('.se-stage')!;
+    const frame = root.querySelector<HTMLElement>('.se-frame')!;
+    const media = root.querySelector<HTMLElement>('.se-media')!;
+    const scrim = root.querySelector<HTMLElement>('.se-scrim');
+    const title = root.querySelector<HTMLElement>('.se-title');
+    const hint = root.querySelector<HTMLElement>('.se-hint');
+    const overlay = root.querySelector<HTMLElement>('.se-overlay');
+    const probe = root.querySelector<HTMLElement>('.se-probe')!;
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    // on a phone the same number of screens is a much longer thumb-swipe: the expansion and the hold are shorter there
+    let dist = c.scrollDistance;
+    let hold = c.holdDistance;
+    let stageH = 0; // the stage is as tall as the LARGEST viewport (lvh) and never changes with the mobile address bar
+    let visibleH = 0; // the part that is visible while the bar is showing (svh)
+    let boxW = 0;
+    let phone = false;
+    let zoom = c.mediaZoom; // on a phone the photo is already cropped hard, so it starts only slightly zoomed in
+    let lastW = window.innerWidth;
+    let current = 0;
+    let target = 0;
+    let raf = 0;
+
+    // Start rectangle (all in % of the stage). Laptops: as configured. Phones and tablets: a SQUARE, centred in the
+    // visible part of the screen.
+    const start = () => {
+      if (boxW >= 1024) return { w: c.startWidth, h: c.startHeight, cy: 50 };
+      const side = Math.min(boxW * EXPAND_PHONE_BOX_WIDTH, visibleH * 0.5);
+      return { w: (side / boxW) * 100, h: (side / stageH) * 100, cy: (visibleH / 2 / stageH) * 100 };
+    };
+    let st = { w: c.startWidth, h: c.startHeight, cy: 50 };
+
+    const apply = (p: number) => {
+      const e = smoothstep(0, 1, p);
+      const w = st.w + (100 - st.w) * e;
+      const h = st.h + (100 - st.h) * e;
+      const cy = st.cy + (50 - st.cy) * e;
+      const ix = Math.max(0, (100 - w) / 2);
+      const top = Math.max(0, cy - h / 2);
+      const bottom = Math.max(0, 100 - top - h);
+      const r = c.startRadius + (c.endRadius - c.startRadius) * e;
+      frame.style.clipPath = `inset(${top.toFixed(3)}% ${ix.toFixed(3)}% ${bottom.toFixed(3)}% ${ix.toFixed(3)}% round ${r}px)`;
+      media.style.transform = `scale(${zoom + (1 - zoom) * e})`;
+      if (scrim) scrim.style.opacity = `${c.startScrim + (c.overlayScrim - c.startScrim) * e}`;
+      // the title of the small frame and the headline of the open photo are the same words: one goes out as the other comes in, in the same window,
+      // so the headline, the text and the button all arrive together
+      const swap = smoothstep(0.6, 0.95, p);
+      if (title) title.style.opacity = `${1 - swap}`;
+      if (hint) {
+        const gone = smoothstep(0, 0.12, p);
+        hint.style.opacity = `${1 - gone}`;
+        hint.style.transform = `translate3d(0, ${8 * gone}px, 0)`;
+      }
+      if (overlay) {
+        const inn = swap;
+        overlay.style.opacity = `${inn}`;
+        overlay.style.transform = `translate3d(0, ${18 * (1 - inn)}px, 0)`;
+        overlay.style.pointerEvents = inn > 0.5 ? 'auto' : 'none';
+      }
+    };
+
+    const measure = () => {
+      // heights come from CSS (lvh): only the length of the track is set here, also in lvh, so nothing changes in
+      // px when the address bar slides away
+      boxW = root.clientWidth;
+      phone = boxW < 1024;
+      zoom = phone ? Math.min(c.mediaZoom, 1.1) : c.mediaZoom;
+      dist = phone ? EXPAND_PHONE.dist : c.scrollDistance;
+      hold = phone ? EXPAND_PHONE.hold : c.holdDistance;
+      track.style.height = `calc(100lvh * ${1 + Math.max(0, dist) + Math.max(0, hold)})`;
+      stageH = stage.offsetHeight;
+      visibleH = probe.offsetHeight;
+      st = start();
+      stage.style.setProperty('--se-title-size', `${clamp(boxW * 0.075, 28, 96)}px`);
+    };
+    // screens scrolled into the track since the stage stuck (0 > dist = the opening, then the hold)
+    const scrolled = () => -track.getBoundingClientRect().top / stageH;
+    const progress = () => clamp(scrolled() / Math.max(0.01, dist), 0, 1);
+
+    let lastT = 0;
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastT) / 1000));
+      lastT = now;
+      // frame-rate independent ease towards the scroll position, never faster than the opening's own tempo (EXPAND_PACE); the page already in
+      // the hold (a long flick): faster, the further it has gone, so the photo is open before the next section comes over it
+      const k = c.smoothing <= 0 ? 1 : 1 - Math.exp(-1 / (60 * c.smoothing));
+      const over = Math.max(0, scrolled() - dist - EXPAND_PACE.slack);
+      const rate = (1 / EXPAND_PACE.minSecs) * (1 + (over / EXPAND_PACE.hurryPer) * EXPAND_PACE.hurry);
+      const want = (target - current) * k;
+      const step = Math.sign(want) * Math.min(Math.abs(want), rate * dt);
+      current += step;
+      const settled = Math.abs(target - current) < 0.0004;
+      if (settled) current = target;
+      apply(current);
+      raf = settled ? 0 : requestAnimationFrame(tick);
+    };
+    let lastY = 0;
+    const onScroll = () => {
+      const raw = progress();
+      target = raw;
+      // ?debug=1: a jump of the page in one scroll event (what throws it?)
+      const y = getScrollY();
+      if (Math.abs(y - lastY) > 160 && raw > 0 && raw < 1) dbg(`expand jump y ${Math.round(lastY)}>${Math.round(y)} p=${raw.toFixed(2)} shown=${current.toFixed(2)}`);
+      lastY = y;
+      // on a phone the picture is exactly where the finger (Lenis) has put the page: no second smoothing on top
+      if (phone || c.smoothing <= 0 || reduceMotion) {
+        current = target;
+        apply(current);
+      } else if (!raf) {
+        lastT = performance.now();
+        raf = requestAnimationFrame(tick);
+      }
+    };
+    const onResize = () => {
+      // only the height changed = the mobile address bar sliding in or out: nothing to re-measure, nothing may jump
+      if (window.innerWidth === lastW) return;
+      lastW = window.innerWidth;
+      measure();
+      target = current = progress();
+      apply(current);
+    };
+
+    measure();
+    target = current = progress();
+    apply(current);
+    // layout above can shift after fonts/images load or a pin is created
+    const onLoad = () => {
+      lastW = -1; // force a re-measure once everything above has settled
+      onResize();
+    };
+    const offScroll = onPageScroll(onScroll);
+    window.addEventListener('resize', onResize);
+    window.addEventListener('load', onLoad);
+
+    return () => {
+      offScroll();
+      window.removeEventListener('resize', onResize);
+      window.removeEventListener('load', onLoad);
+      cancelAnimationFrame(raf);
+      raf = 0;
+    };
+  }
+
+  mount(() => {
+    const stops = Array.from(document.querySelectorAll<HTMLElement>('[data-scroll-expand]'), init);
+    return () => stops.forEach((stop) => stop());
+  });
+</script>
+
+<style>
+  .scroll-expand {
+    position: relative;
+    z-index: 2; /* above the stage, so it can slide over it */
+    width: 100%;
+  }
+  .se-track {
+    position: relative;
+    width: 100%;
+  }
+  .se-stage {
+    position: sticky;
+    top: 0;
+    width: 100%;
+    height: 100vh;
+    height: 100lvh;
+    overflow: hidden;
+    background: #16120e; /* opaque + dark: covers the stage behind it, and white type reads everywhere */
+    --se-title-size: 4rem;
+  }
+  .se-frame {
+    position: absolute;
+    inset: 0;
+    clip-path: inset(21% 29% 21% 29% round 18px);
+    will-change: clip-path;
+  }
+  .se-frame :global(.se-media) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: var(--se-focal, 50% 50%);
+    will-change: transform;
+    transform-origin: center;
+    user-select: none;
+    -webkit-user-drag: none;
+  }
+  @media (max-width: 1023px) {
+    .se-frame :global(.se-media) {
+      object-position: var(--se-focal-m);
+      transform-origin: var(--se-focal-m);
+    }
+  }
+  .se-scrim {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(to top, rgba(0, 0, 0, 0.8), rgba(0, 0, 0, 0.45) 50%, rgba(0, 0, 0, 0.55));
+    opacity: 0;
+  }
+  .se-overlay {
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 100vh;
+    height: 100svh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 6%;
+    color: #fff;
+    opacity: 0;
+    pointer-events: none;
+    will-change: opacity, transform;
+  }
+  .se-probe {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 1px;
+    height: 100vh;
+    height: 100svh;
+    visibility: hidden;
+    pointer-events: none;
+  }
+  /* the headline of the open photo: the same look as the title of the small frame */
+  .se-overlay :global(.se-headline) {
+    margin: 0 0 1.25rem;
+    font-family: var(--font-heading);
+    font-size: var(--se-title-size);
+    font-weight: 400;
+    letter-spacing: -0.02em;
+    line-height: 1;
+    text-shadow: 0 2px 28px rgba(0, 0, 0, 0.6);
+  }
+  .se-title {
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 100vh;
+    height: 100svh; /* centred on what is visible while the address bar is up */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 6%;
+    text-align: center;
+    font-family: var(--font-heading);
+    font-size: var(--se-title-size);
+    font-weight: 400;
+    letter-spacing: -0.02em;
+    line-height: 1;
+    color: #fff;
+    text-shadow: 0 2px 28px rgba(0, 0, 0, 0.6);
+    pointer-events: none;
+    will-change: opacity, transform;
+  }
+  /* darkened by the next chapter while it slides over this one */
+  .se-dim {
+    position: absolute;
+    inset: 0;
+    background: #0b0907;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 3;
+  }
+  .se-hint {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(100svh - 2.8rem);
+    text-align: center;
+    font-family: var(--font-body);
+    font-size: 0.75rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.6);
+    pointer-events: none;
+    will-change: opacity, transform;
+  }
+</style>

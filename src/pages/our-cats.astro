@@ -1,14 +1,151 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import LuxuryNavShell from '../components/navigation/LuxuryNavShell.astro';
-import SplitRevealHero from '../components/our-cats/SplitRevealHero.astro';
-import OurCatsContent from '../components/our-cats/OurCatsContent.astro';
+import NavPill from '../components/NavPill.astro';
+import ShrinkIntro from '../components/ShrinkIntro.astro';
+import CatSpreads from '../components/CatSpreads.astro';
+import WeekByWeek from '../components/WeekByWeek.astro';
 import Footer from '../components/Footer.astro';
+import PhotoGrow from '../components/PhotoGrow.astro';
+import aryaStretch from '../assets/img/cats/arya-stretch.webp';
+import basket from '../assets/img/kittens/basket.webp';
+import emma from '../assets/img/kittens/emma.webp';
+import blanket from '../assets/img/kittens/blanket.webp';
+import emmaHands from '../assets/img/kittens/emma-hands.webp';
+import playing from '../assets/img/kittens/playing.webp';
+import kita from '../assets/img/cats/kita.webp';
+import kitaTree from '../assets/img/cats/kita-tree.webp';
+import kitaPlay from '../assets/img/cats/kita-play.webp';
+import draco from '../assets/img/cats/draco.webp';
+import dracoShow from '../assets/img/cats/draco-show.webp';
+import dracoRibbons from '../assets/img/cats/draco-ribbons.webp';
+import arya from '../assets/img/cats/arya.webp';
+import aryaLook from '../assets/img/cats/arya-look.webp';
+import aryaRosettes from '../assets/img/cats/arya-rosettes.webp';
+
+// One spread per cat. Kita's words are the breeder's own (old site); Draco's and Arya's come from the GCCF results.
+const cats = [
+  {
+    name: 'Kita',
+    line: 'Our stunning golden queen, radiating elegance, intelligence and gentle charm.',
+    facts: [['Coat', 'Golden with rosettes and glitter']] as [string, string][],
+    text: [
+      'Her warm, golden coat with rich, beautifully contrasted rosettes and a silky, glittered texture makes her truly eye-catching. She has a refined wild expression balanced with a soft, affectionate nature, giving her both beauty and soul.',
+      'Kita comes from carefully selected lines known for health, temperament and excellent type. Her kittens inherit her stunning looks, sweet disposition and balanced temperament, making them wonderful companions and show quality prospects.',
+    ],
+    portrait: { src: kita, alt: 'Kita, a golden Bengal queen', position: '44% 50%' },
+    spots: [
+      { src: kitaTree, alt: 'Kita on her cat tree', position: '50% 62%' },
+      { src: kitaPlay, alt: 'Kita playing with a feather', position: '42% 50%' },
+    ] as const,
+  },
+  {
+    name: 'Draco',
+    line: 'A brown spotted Bengal and an Imperial Grand Champion, with a strong wild expression.',
+    facts: [['Title', 'Imperial Grand Champion'], ['Show', 'Overall Best in Show, July 2026'], ['Health', 'Health tests clear']] as [string, string][],
+    text: [
+      'His muscular body, sleek coat and intense eyes give him a majestic presence: he looks like a miniature leopard in the home. His rosettes are bold and perfectly defined, showcasing exceptional breed quality.',
+      'He consistently passes on his striking features, structure and confident, social temperament to his kittens. All health tests are clear, ensuring that he produces healthy, strong and stunning offspring.',
+    ],
+    portrait: { src: draco, alt: 'Draco, a brown spotted Bengal', position: '30% 50%' },
+    spots: [
+      { src: dracoShow, alt: 'Draco at a show', position: '50% 75%' },
+      { src: dracoRibbons, alt: 'Draco with his rosettes', position: '60% 72%' },
+    ] as const,
+  },
+  {
+    name: 'Arya',
+    line: 'Born in September 2025 and carrying our own name: Luxuryrosettes Arya.',
+    facts: [['Born', '25 September 2025']] as [string, string][],
+    text: [
+      'Arya is the youngest of our breeding cats. Her full name, Luxuryrosettes Arya, carries the name of our cattery.',
+      'She is at the start of her show career: in July 2026 she received Challenge Certificates from the Bengal Cat Association and the Short Haired Cat Society.',
+    ],
+    portrait: { src: aryaLook, alt: 'Arya, a young Bengal queen', position: '50% 40%' },
+    spots: [
+      { src: arya, alt: 'Arya close up', position: '50% 40%' },
+      { src: aryaRosettes, alt: 'Arya’s rosetted coat', position: '55% 50%' },
+    ] as const,
+  },
+].map((c) => ({ ...c, spots: [...c.spots] as [(typeof c.spots)[0], (typeof c.spots)[1]] }));
+
+// A kitten's first weeks, up to the day it goes home.
+const weeks = [
+  {
+    title: 'Born at home',
+    text: 'The kittens are born in our home and stay close to their mother, handled gently from the first days.',
+    points: ['Born and raised in our family home, not in a cattery block', 'Stay with their mother and littermates', 'Both parents belong to us, so you can meet them'],
+    image: basket,
+  },
+  {
+    title: 'First steps',
+    text: 'The first wobbly steps and the first games with the litter.',
+    points: ['Play with the litter builds confidence', 'Their mother teaches gentle manners', 'Regular photos and videos for reserved families'],
+    image: blanket,
+  },
+  {
+    title: 'Growing up with people',
+    text: 'Everyday life of the house: voices, visitors, toys, other cats and a big dog.',
+    points: ['Used to being picked up and cuddled', 'At ease around a dog and other cats', 'Visits by appointment for approved families'],
+    image: emmaHands,
+  },
+  {
+    title: 'Health checks',
+    text: 'Before anyone goes home, a vet has seen them.',
+    points: ['Full veterinary examination', 'Age-appropriate vaccinations and a microchip', 'HCM and PK-Def screening'],
+    image: playing,
+  },
+  {
+    title: 'Ready to meet you',
+    text: 'At 12 to 14 weeks your kitten is ready for its new home.',
+    points: ['TICA registered, with a written health guarantee', 'A care guide for food, play and coat', 'Our support for the whole of your cat’s life'],
+    image: emma,
+  },
+];
+import { breadcrumb } from '../data/seo';
 ---
 
-<Layout title="Luxury Rosettes">
-	<LuxuryNavShell />
-	<SplitRevealHero />
-	<OurCatsContent />
-	<Footer />
+<Layout
+  title="Our Bengal Cats — Luxury Rosettes"
+  description="Meet the queens and stud cats of Luxury Rosettes: TICA registered Bengals with champion pedigrees, health-tested and part of our family."
+  schema={[breadcrumb(['Our cats', '/our-cats'])]}
+>
+  <NavPill />
+  <ShrinkIntro
+    headline="The family behind<br>the line"
+    collection="Queens, studs and kittens, gathered into one calm family."
+  />
+  <CatSpreads cats={cats} />
+  <WeekByWeek head={['Week by week,', 'to your home']} noteTitle="A Note About Growing Up" note="Every kitten grows at its own pace, so the weeks here are a guide, not a promise." items={weeks} />
+  <!-- the last screen: the grown photo shrinks as the footer rises, then the footer (the effect of the home page's closing photo) -->
+  <div class="ending">
+  <PhotoGrow ending images={[draco, aryaStretch, kita]} alts={['Draco', 'Arya stretched out on a dark studio backdrop', 'Kita']} eyebrow="Your Bengal awaits" heading={['Find your', 'kitten']} fact="Every Bengal kitten is born with blue eyes. The adult colour comes through over the first months." cta={{ label: 'Available kittens', href: '/available-kittens' }} />
+    <Footer />
+  </div>
 </Layout>
+
+<style>
+  .ending {
+    position: relative;
+    z-index: 5;
+    background: #0d0b09;
+    /* no empty screens between the weeks and the closing photos: the dark sheet slides up over the end of the section above */
+    margin-top: calc(var(--space) * -1);
+  }
+  .ending :global(.pg) {
+    padding-top: 0;
+    overflow: clip;
+  }
+  /* after the last cat the page simply scrolls on: the weeks do not slide up over the cat */
+  :global(section.wk.wk.wk) {
+    margin-top: 0;
+    border-radius: 0;
+    padding-bottom: calc(var(--space) * 2); /* one is under the sheet, one is seen */
+  }
+</style>
+
+<script>
+  import { mount } from '../scripts/lifecycle';
+  import { initFooterZoom } from '../scripts/footer-zoom';
+
+  mount(initFooterZoom, '.ending');
+</script>

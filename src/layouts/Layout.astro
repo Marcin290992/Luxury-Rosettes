@@ -1,100 +1,676 @@
 ---
 import { ClientRouter } from 'astro:transitions';
-import '../styles/global.css';
+import CursorTrail from '../components/CursorTrail.astro';
+import ContactModal from '../components/ContactModal.astro';
+import { BUILD } from '../data/build';
+// the fonts are served from the site itself (no request to Google), only the Latin letters and only the weights the site uses
+import '@fontsource/cinzel-decorative/latin-400.css';
+import '@fontsource/cinzel-decorative/latin-700.css';
+import '@fontsource/cormorant-garamond/latin-300.css';
+import '@fontsource/cormorant-garamond/latin-400.css';
+import '@fontsource/cormorant-garamond/latin-500.css';
+import '@fontsource/cormorant-garamond/latin-400-italic.css';
+import '@fontsource/montserrat/latin-400.css';
+import '@fontsource/montserrat/latin-500.css';
+// the two used on every first screen are fetched at once, not when the styles are read
+import headingFont from '@fontsource/cormorant-garamond/files/cormorant-garamond-latin-400-normal.woff2?url';
+import bodyFont from '@fontsource/montserrat/files/montserrat-latin-400-normal.woff2?url';
 
 const {
-  title = 'Luxury Rosettes',
-  description = 'Luxury Rosettes — TICA registered Bengal cat breeder in the UK. Champion bloodlines, health-tested kittens raised with love.',
+  title = 'Luxury Rosettes — TICA Bengal Kittens in High Wycombe, UK',
+  description = 'Luxury Rosettes — TICA registered Bengal cat breeder in High Wycombe, UK. Champion bloodlines, health-tested kittens raised with love.',
+  image = '/og-image.jpg',
+  noindex = false,
+  schema = [],
 } = Astro.props;
+
+// the address of this page and of its share picture, absolute (search engines and social networks need full addresses)
+const canonical = new URL(Astro.url.pathname, Astro.site).href;
+const imageUrl = new URL(image, Astro.site).href;
+const siteUrl = new URL('/', Astro.site).href;
+
+// what the site is, on every page: a local business (a Bengal cattery) and the website itself
+const business = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'LocalBusiness',
+      '@id': `${siteUrl}#business`,
+      name: 'Luxury Rosettes',
+      description: 'TICA registered Bengal cattery. Champion bloodlines, health-tested kittens raised at home.',
+      url: siteUrl,
+      logo: new URL('/favicon.svg', Astro.site).href,
+      image: new URL('/og-image.jpg', Astro.site).href,
+      telephone: '+447514951289',
+      email: 'luxuryrosettes@yahoo.com',
+      address: { '@type': 'PostalAddress', addressLocality: 'High Wycombe', addressCountry: 'GB' },
+      areaServed: { '@type': 'Country', name: 'United Kingdom' },
+      sameAs: [
+        'https://www.facebook.com/people/Luxuryrosettes-Bengal-cattery/100091469460702/',
+        'https://www.instagram.com/luxuryrosettes',
+      ],
+    },
+    { '@type': 'WebSite', '@id': `${siteUrl}#website`, url: siteUrl, name: 'Luxury Rosettes', publisher: { '@id': `${siteUrl}#business` } },
+  ],
+};
+const jsonLd = [business, ...schema];
 ---
 
 <!doctype html>
 <html lang="en">
-	<head>
-		<meta charset="UTF-8" />
-		<meta name="viewport" content="width=device-width" />
-		<link rel="icon" type="image/png" href="/favicon.png" />
-		<link rel="preconnect" href="https://fonts.googleapis.com" />
-		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
-		<link
-			rel="preload"
-			as="style"
-			href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=Montserrat:wght@300;400;500;600&display=swap"
-			onload="this.onload=null;this.rel='stylesheet'"
-		/>
-		<noscript>
-			<link
-				rel="stylesheet"
-				href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=Montserrat:wght@300;400;500;600&display=swap"
-			/>
-		</noscript>
-		<meta name="generator" content={Astro.generator} />
-		<meta name="description" content={description} />
-		<title>{title}</title>
-		<ClientRouter fallback="swap" />
-	</head>
-	<body>
-		<slot />
-
-		<!-- Cinematic page transition overlay -->
-		<div id="page-fade" transition:persist aria-hidden="true" style="position:fixed;inset:0;z-index:99999;background:#0d0d0d;opacity:0;pointer-events:none;will-change:opacity;"></div>
-
-		<script>
-			import gsap from 'gsap';
-			import { initLenis, destroyLenis } from '../scripts/lenis';
-
-			const fade = () => document.getElementById('page-fade') as HTMLElement | null;
-
-			// Before navigation — fade to black
-			document.addEventListener('astro:before-preparation', (e) => {
-				const originalLoader = e.loader;
-				e.loader = async () => {
-					destroyLenis();
-					const f = fade();
-					if (f) {
-						f.style.pointerEvents = 'auto';
-						await gsap.to(f, { opacity: 1, duration: 0.45, ease: 'power2.in' });
-					}
-					await originalLoader();
-				};
-			});
-
-			// After DOM swap — scroll to top, wait for hero image, then fade in
-			document.addEventListener('astro:after-swap', async () => {
-				window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
-
-				// Wait for hero image to be decoded before revealing the page
-				const heroImg = document.querySelector<HTMLImageElement>('.sh__img, .kh__img, .gh__img, .bh__img');
-				if (heroImg && !heroImg.complete) {
-					await Promise.race([
-						heroImg.decode().catch(() => {}),
-						new Promise(r => setTimeout(r, 500)),
-					]);
-				}
-
-				const f = fade();
-				if (f) {
-					f.style.pointerEvents = 'none';
-					gsap.to(f, {
-						opacity: 0,
-						duration: 0.55,
-						ease: 'power2.out',
-					});
-				}
-			});
-
-			// Cleanup during swap
-			document.addEventListener('astro:before-swap', () => {
-				destroyLenis();
-				document.body.classList.remove('no-scroll');
-				document.body.style.paddingRight = '';
-				const nav = document.getElementById('floatingNav');
-				if (nav) nav.style.paddingRight = '';
-			});
-
-			document.addEventListener('astro:page-load', () => {
-				initLenis();
-			});
-		</script>
-	</body>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="build" content={BUILD} />
+    <meta name="viewport" content="width=device-width" />
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    {noindex && <meta name="robots" content="noindex, nofollow" />}
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Luxury Rosettes" />
+    <meta property="og:locale" content="en_GB" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={imageUrl} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={imageUrl} />
+    {jsonLd.map((d) => <script type="application/ld+json" set:html={JSON.stringify(d)} />)}
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preload" as="font" type="font/woff2" href={headingFont} crossorigin="anonymous" />
+    <link rel="preload" as="font" type="font/woff2" href={bodyFont} crossorigin="anonymous" />
+    <meta name="generator" content={Astro.generator} />
+    <title>{title}</title>
+    <!-- A refresh (or a full load from the history, e.g. back from another site) starts the page over: no restored scroll position (the pinned sections and the intro are built to start from the top) -->
+    <script is:inline>
+      try {
+        const nav = performance.getEntriesByType('navigation')[0];
+        if (nav && (nav.type === 'reload' || nav.type === 'back_forward')) {
+          history.scrollRestoration = 'manual';
+          // the router scrolls to the place it noted in the history entry when the page loads: that note is reset too
+          if (history.state) history.replaceState({ ...history.state, scrollX: 0, scrollY: 0 }, '');
+          if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+          scrollTo(0, 0);
+        }
+      } catch (e) {}
+    </script>
+    <!-- The intro of the home page (Preloader.astro) is marked here, in the head, so that it is known before the first paint: until the
+         preloader itself is built the screen is already dark and nothing of the page shows. (Not re-run on a click through: only on a real load.) -->
+    <script is:inline>
+      try {
+        if (
+          document.readyState === 'loading' &&
+          location.pathname === '/' &&
+          !matchMedia('(prefers-reduced-motion: reduce)').matches
+        ) {
+          document.documentElement.classList.add('preloading', 'preloaded');
+        }
+      } catch (e) {}
+    </script>
+    <ClientRouter fallback="swap" />
+  </head>
+  <body>
+    <CursorTrail />
+    <div id="scroll-root"><slot /></div>
+    <ContactModal />
+    <div class="rotate-note" role="alert">
+      <svg viewBox="0 0 48 48" width="56" height="56" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="15" y="5" width="18" height="38" rx="3.5" /><path d="M22 38h4" /></svg>
+      <p>Please rotate your phone</p>
+      <span>The site is made to be seen upright.</span>
+    </div>
+  </body>
 </html>
+
+<script>
+  import { mount } from '../scripts/lifecycle';
+  import { initLenis, destroyLenis } from '../scripts/lenis';
+  import { initDebug } from '../scripts/debug-log';
+  import { setupScrollRestore } from '../scripts/scroll-restore';
+  import { settleLayout } from '../scripts/scroller';
+  import { refreshWhenSettled } from '../scripts/refresh-when-settled';
+  import { prefetch } from 'astro:prefetch';
+
+  // After a page transition the nav is already on screen: the home hero must not hide it and run its intro for it again (see Hero.astro).
+  // The router rewrites <html>'s classes on a swap, so `intro-ready` is put back at once.
+  document.addEventListener('astro:before-swap', () => {
+    const curtain = document.querySelector('.hero-curtain') as HTMLElement;
+    if (curtain) {
+      curtain.style.opacity = '0';
+      curtain.style.visibility = 'hidden';
+      curtain.style.animation = 'none';
+    }
+  });
+
+  // The gallery's intro flies with its own pictures, and could not start before they had arrived: they are asked for as soon as the page is
+  // known, at the tap, not when it has been swapped in. (crossOrigin as the loader of the flight asks for them: one download, not two.)
+  document.addEventListener('astro:before-swap', (event) => {
+    const gallery = event.newDocument.querySelector<HTMLElement>('[data-intro]');
+    if (!gallery?.dataset.intro) return;
+    gallery.dataset.intro.split('|').forEach((src) => {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.src = src;
+    });
+  });
+
+  // A new version of the site went live while this tab was open: the next page is loaded in full, not swapped in. Swapped, its new scripts ran
+  // beside the old ones still alive, so everything was set up twice: the menu opened and closed again at one click (only "Close" was left on
+  // the button) and the scroll broke.
+  document.addEventListener('astro:before-preparation', (event) => {
+    const load = event.loader;
+    event.loader = async () => {
+      await load();
+      const build = (doc?: Document) => doc?.querySelector('meta[name="build"]')?.getAttribute('content');
+      const next = build(event.newDocument);
+      if (!next || next === build(document)) return;
+      if (event.navigationType === 'traverse') location.replace(event.to.href);
+      else location.assign(event.to.href);
+      await new Promise(() => {}); // the browser is leaving this page
+    };
+  });
+
+  // A click through to the home page: its photo is decoded before the new page is shown, and the page arrives without the black curtain of a
+  // first load. On a Mac the page was shown first and the photo a moment later: it was there, gone, and there again.
+  document.addEventListener('astro:before-preparation', (event) => {
+    const load = event.loader;
+    event.loader = async () => {
+      await load();
+      if (matchMedia('(pointer: coarse)').matches) return; // (a phone answers the tap at once, and did not show this)
+      const hero = event.newDocument.querySelector<HTMLElement>('.hero');
+      const photo = hero?.querySelector<HTMLImageElement>('.hero-img');
+      if (!hero || !photo) return;
+      hero.dataset.ready = '';
+      hero.querySelector<HTMLElement>('.hero-curtain')?.style.setProperty('display', 'none');
+      const img = new Image();
+      img.sizes = photo.sizes;
+      img.srcset = photo.srcset;
+      img.src = photo.getAttribute('src')!;
+      await Promise.race([img.decode().catch(() => {}), new Promise((r) => setTimeout(r, 700))]);
+    };
+  });
+
+  document.addEventListener('astro:after-swap', () => {
+    (window as unknown as { __lrSwapped?: boolean }).__lrSwapped = true;
+    document.documentElement.classList.add('intro-ready');
+  });
+
+  // Every page this page links to is fetched once the browser is idle, so a tap on any link (not only in the menu) finds its page already
+  // there and the transition does not wait for the network.
+  const warm = () => {
+    const seen = new Set<string>([location.pathname]);
+    document.querySelectorAll<HTMLAnchorElement>('a[href]').forEach((a) => {
+      const u = new URL(a.href, location.href);
+      if (u.origin !== location.origin || a.target || seen.has(u.pathname)) return;
+      seen.add(u.pathname);
+      prefetch(u.pathname + u.search, { ignoreSlowConnection: true });
+    });
+  };
+  const idle = (window as unknown as { requestIdleCallback?: (f: () => void) => void }).requestIdleCallback;
+  const later = () => (idle ? idle(warm) : setTimeout(warm, 1500));
+  // The home page is the logo's target, and the logo is on every page: it is fetched at once, not when the browser is idle (Safari has no
+  // requestIdleCallback, so that meant 1.5 s), so a tap on the logo starts the transition without waiting for the network.
+  document.addEventListener('astro:page-load', () => {
+    if (location.pathname !== '/') prefetch('/', { ignoreSlowConnection: true });
+    later();
+  });
+
+  // On a finger every button and link answers the touch itself, not the release: it is marked `data-pressed` while the finger is on it (styled
+  // below). The mark goes as soon as the finger starts to move (that is a scroll or a swipe, not a tap). The browser's own :active comes late
+  // inside a scrolling box, and stays on under a swipe where the page is moved by script.
+  if (matchMedia('(pointer: coarse)').matches) {
+    const PRESSABLE = 'a[href], button:not(:disabled), summary, [role="button"], [role="option"], [role="tab"]';
+    const SLOP = 8; // px of movement that makes it a swipe
+    const MIN_MS = 140; // a quick tap is still seen
+    let pressed: Element | null = null;
+    let at = { x: 0, y: 0, t: 0 };
+    const release = (atOnce: boolean) => {
+      const el = pressed;
+      pressed = null;
+      if (!el) return;
+      window.setTimeout(() => el !== pressed && el.removeAttribute('data-pressed'), atOnce ? 0 : Math.max(0, MIN_MS - (performance.now() - at.t)));
+    };
+    const options = { capture: true, passive: true };
+    document.addEventListener('pointerdown', (e) => {
+      release(true);
+      pressed = (e.target as Element).closest?.(PRESSABLE) ?? null;
+      at = { x: e.clientX, y: e.clientY, t: performance.now() };
+      pressed?.setAttribute('data-pressed', '');
+    }, options);
+    document.addEventListener('pointermove', (e) => {
+      if (pressed && Math.hypot(e.clientX - at.x, e.clientY - at.y) > SLOP) release(true);
+    }, options);
+    document.addEventListener('pointerup', () => release(false), options);
+    document.addEventListener('pointercancel', () => release(true), options);
+  }
+
+  initDebug(); // only does anything when the page is opened with ?debug=1
+  setupScrollRestore(); // going back returns to the section the reader left; any other way in opens a page at its top
+
+  // The new page's picture is taken right after the swap callback returns, but the page is not built yet then: its pins and spacers appear a
+  // few hundred ms later. So the callback is not finished until the layout is measured, or the picture would differ from the page that
+  // replaces it at the end of the transition (a blink).
+  if (typeof document.startViewTransition === 'function') {
+    const start = document.startViewTransition.bind(document);
+    document.startViewTransition = ((callback?: () => void | Promise<void>) => {
+      const logoTransition = document.documentElement.classList.contains('logo-transition');
+      // A Mac (Safari and Chrome alike) loses the blur in the picture of the old page: the page showed through the open menu, sharp. There the
+      // menu gets layers of its own, and the glass one blurs what is under it, live (see ::view-transition-group(nav-glass) below). Three names,
+      // not one for the whole menu: an element with such a name stops its CHILDREN from seeing the page behind them, so a name on the menu took
+      // the glass away for the moment the picture is taken (a blink); the glass with a name of its own keeps seeing the page. Only the old
+      // page's menu has the names. Windows keeps the blur in the picture and needs none of this.
+      if (/Mac/.test(navigator.platform) && !matchMedia('(pointer: coarse)').matches) {
+        const menu = document.querySelector('.nav-pill.leaving.expanded');
+        for (const part of ['glass', 'header', 'content']) {
+          const el = menu?.querySelector<HTMLElement>(`.nav-${part}`);
+          if (el) el.style.viewTransitionName = `nav-${part}`;
+        }
+      }
+      const transition = start(async () => {
+        await callback?.();
+        if (logoTransition) document.documentElement.classList.add('logo-transition');
+        settleLayout();
+      });
+      if (logoTransition) {
+        void transition.finished.then(
+          () => document.documentElement.classList.remove('logo-transition'),
+          () => document.documentElement.classList.remove('logo-transition'),
+        );
+      }
+      // the sections below the first screen of the new page are built once the transition has finished, on the home page once it has
+      // started to move (see mount() in scripts/lifecycle.ts)
+      (window as unknown as { __lrMoving?: Promise<unknown> }).__lrMoving = transition.ready;
+      (window as unknown as { __lrReady?: Promise<unknown> }).__lrReady = transition.finished;
+      // pages with an intro (the gallery's) wait for this before they start it: see transitionDone() in scripts/lifecycle.ts
+      const inPlace = matchMedia('(prefers-reduced-motion: reduce)').matches ? 150 : 1150;
+      (window as unknown as { __lrVT?: Promise<unknown> }).__lrVT = Promise.race([
+        transition.ready.then(() => new Promise((r) => setTimeout(r, inPlace))), // the new page stands in place (1.2 s of 1.4): only its coming forward is left
+        transition.finished,
+      ]).catch(() => {});
+      return transition;
+    }) as typeof document.startViewTransition;
+  }
+
+  // The smooth scroll (the "weight" of the page) belongs to every page: it is built with the page and taken away before the browser takes
+  // the picture of the old page (it changes <html>'s classes and the document's height).
+  mount(() => {
+    initLenis();
+    return destroyLenis;
+  });
+  // every page measures its scenes again when its images and fonts have arrived (a click through has no `load` to do it)
+  mount(refreshWhenSettled);
+  document.addEventListener('astro:after-preparation', destroyLenis);
+</script>
+
+<style is:global>
+  /* the pale blue rectangle that a phone or a tablet draws over a tapped link or button: the site has its own states for those */
+  * {
+    -webkit-tap-highlight-color: transparent;
+  }
+  :root {
+    --font-heading: 'Cormorant Garamond', serif;
+    --font-body: 'Montserrat', sans-serif;
+    --font-logo: 'Cinzel Decorative', serif;
+
+    /* the page's two colours */
+    --paper: #faf8f3;
+    --ink: #1a1a1a;
+
+    /* accents and the colours that repeat across sections */
+    --gold: #d4af37; /* buttons and hairlines on dark */
+    --gold-deep: #b8922a; /* gold as text on the paper */
+    --cream: #efe9dc; /* text on the dark closing sections */
+    --ink-warm: #1a1410; /* text on gold */
+    --placeholder: #e9e4d9; /* what a photo frame shows before its image loads */
+
+    /* the dark layer over every full-screen photo of the home page (the hero and the intro's photos): an even tint, heavier at the top (the
+       nav) and at the bottom. It is there from the first frame: nothing darkens afterwards. */
+    --photo-dim:
+      linear-gradient(to bottom, rgba(8, 7, 6, 0.55) 0%, rgba(8, 7, 6, 0.2) 35%, rgba(8, 7, 6, 0.65) 100%),
+      rgba(8, 7, 6, 0.06);
+
+    /* the space between one section and the next (a section's padding, top and bottom): one value for the whole page, tighter on a phone and
+       a tablet, where 12vh of a tall screen was a very wide gap */
+    --space: clamp(4rem, 12vh, 9rem);
+
+    /* hover: how fast every button and link answers the pointer; a word's letters slide one after another (menu, LetterButton) */
+    --hover-time: 0.32s;
+    --hover-stagger: 0.012s;
+
+    /* the dashed rule, in the three strengths the page uses */
+    --dash-track: 1px dashed rgba(26, 26, 26, 0.28); /* the light track behind a progress line */
+    --dash-divider: 1px dashed rgba(26, 26, 26, 0.3); /* dividers between blocks */
+    --dash-strong: 1px dashed #1a1a1a; /* the line that fills in over a track */
+  }
+  /* The dashed rule: the page's one recurring line (hero rail, progress lines, dividers).
+     Elements with data-dash draw themselves in from the left when they scroll into view. */
+  .dash {
+    display: block;
+    height: 0;
+    margin: 0;
+    border: 0;
+    border-top: 1px dashed rgba(26, 26, 26, 0.4);
+  }
+  @media (max-width: 1023px) {
+    :root {
+      --space: clamp(3rem, 8vh, 5rem);
+    }
+  }
+  /* One cursor everywhere: the arrow, never the hand (links, buttons, the photo wall and its lightbox included). !important so that no component
+     rule or inline style (grab, grabbing, zoom-out, pointer) can change it. */
+  *,
+  *::before,
+  *::after {
+    cursor: default !important;
+  }
+  /* a finger is on a button or a link (see the script above): it answers at once, and lets go softly */
+  @media (pointer: coarse) {
+    a[href],
+    button {
+      touch-action: manipulation; /* no wait for a second tap */
+    }
+    [data-pressed] {
+      opacity: 0.6 !important;
+      scale: 0.97;
+      transition-duration: 0s !important;
+      transition-delay: 0s !important;
+    }
+  }
+  /* Lenis's recommended base styles: native smooth-scroll must not fight the JS one */
+  html.lenis,
+  html.lenis body {
+    height: auto;
+  }
+  .lenis.lenis-smooth {
+    scroll-behavior: auto !important;
+  }
+  .lenis.lenis-stopped {
+    overflow: clip;
+  }
+  body {
+    margin: 0;
+    font-family: var(--font-body);
+    background: var(--paper);
+    color: var(--ink);
+  }
+  /* On a laptop or a desktop the box is invisible: the window scrolls. On a phone or a tablet the document stays still and the page
+     scrolls inside the box (scripts/scroller.ts): no address-bar movement, so no height jumps in the page transition. */
+  #scroll-root {
+    display: contents;
+  }
+  @media (pointer: coarse) {
+    html,
+    body {
+      height: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;
+    }
+    #scroll-root {
+      display: block;
+      position: fixed;
+      inset: 0;
+      overflow-x: hidden;
+      overflow-y: auto;
+      overscroll-behavior: none;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    #scroll-root::-webkit-scrollbar {
+      display: none;
+    }
+    html.preloading #scroll-root {
+      overflow: hidden;
+    }
+  }
+</style>
+
+<style is:global>
+  /* The menu is open: the page behind it does not scroll (any device, any way: wheel, finger, keys) */
+  /* NOT on body: when html is overflow:hidden it is the one that locks the window (its overflow goes to the viewport). A body that is
+     overflow:hidden too becomes a scroll container of its own, and every position:sticky stage inside it (the "Every kitten, a story"
+     photo, the Bengals chapter) stops sticking: the page behind the menu went blank. On a phone body is hidden all the time anyway (see above). */
+  /* ...and the same while a whole review is read in its window (Testimonials.astro) */
+  html.menu-open,
+  html.menu-open #scroll-root,
+  html.review-open,
+  html.review-open #scroll-root {
+    overflow: hidden !important;
+    overscroll-behavior: none;
+  }
+  /* A phone held sideways: the site is made for upright screens, so a note covers it until the phone is turned back */
+  .rotate-note {
+    display: none;
+  }
+  @media (pointer: coarse) and (orientation: landscape) and (max-height: 520px) {
+    .rotate-note {
+      position: fixed;
+      inset: 0;
+      z-index: 100000;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.6rem;
+      padding: 1.5rem;
+      text-align: center;
+      background: var(--paper);
+      color: var(--ink);
+    }
+    .rotate-note svg {
+      color: #ba8e47;
+      animation: rotate-hint 2.4s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+    }
+    .rotate-note p {
+      margin: 0.4rem 0 0;
+      font-family: var(--font-heading);
+      font-size: 1.6rem;
+    }
+    .rotate-note span {
+      font-family: var(--font-body);
+      font-size: 0.7rem;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      opacity: 0.55;
+    }
+  }
+  @keyframes rotate-hint {
+    0%, 20% { transform: rotate(-90deg); }
+    60%, 100% { transform: rotate(0deg); }
+  }
+  /* The scrollbar is part of the page picture the transition moves, so it showed up as a grey strip at the right edge of the
+     shrinking page. The page scrolls the same, there is just no bar (the smooth scroll and the nav make it unnecessary). */
+  html {
+    scrollbar-width: none;
+  }
+  html::-webkit-scrollbar,
+  body::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* ---- page transition ----
+     Sharp edges, the dark frame seen around the pages. Only transform and opacity are
+     animated, so the GPU runs it alone, on a phone as well. Reduced motion: no animation (see the end of these styles). */
+  ::view-transition {
+    background: #0d0b09;
+  }
+  /* On a phone the snapshot of the page is the size of the LARGEST window (address bar hidden, lvh), while the screen shows the window as it is
+     now. So the layer is lvh tall and the picture fills it from the top (cover): the top of the snapshot is the top of the page, and the
+     part below the screen, which nobody sees, is cropped, not squeezed. (On a desktop all the heights are equal and nothing changes.) */
+  ::view-transition-group(root) {
+    animation: none;
+    height: 100lvh;
+  }
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    height: 100%;
+    object-fit: cover;
+    object-position: top;
+    will-change: transform, opacity;
+    /* the browser's own crossfade adds the two pictures up (plus-lighter): here they are laid one over the other as they are */
+    mix-blend-mode: normal;
+  }
+  /* iOS Safari only (-webkit-touch-callout exists nowhere else): there the picture is not that tall, so `cover` would stretch it and the
+     live page, a moment later, would be smaller than the picture (the page seemed to scale at the end). The picture keeps its own size. */
+  @supports (-webkit-touch-callout: none) {
+    ::view-transition-group(root) {
+      height: 100%;
+    }
+    ::view-transition-old(root),
+    ::view-transition-new(root) {
+      height: auto;
+      object-fit: initial;
+    }
+  }
+  /* One movement in 1400ms, the same on every screen: the old page steps back to 90%, the two pages slide up together, the new one comes
+     forward, each running into the next. The slide and the size are separate properties (`translate`, `scale`), so that they can overlap; both
+     pages slide on the same curve over the same time, so there is always a dark gap between them and the old page is gone the moment the new one
+     is in place. */
+  @media (prefers-reduced-motion: no-preference) {
+    ::view-transition-old(root) {
+      animation:
+        1400ms linear both vt-back,
+        1400ms linear both vt-leave;
+    }
+    ::view-transition-new(root) {
+      animation:
+        1400ms linear both vt-forward,
+        1400ms linear both vt-arrive;
+    }
+  }
+  @keyframes vt-back {
+    0% {
+      scale: 1;
+      animation-timing-function: cubic-bezier(0.3, 0.1, 0.3, 1); /* starts at once at the tap */
+    }
+    40%,
+    100% {
+      scale: 0.9;
+    }
+  }
+  @keyframes vt-leave {
+    0%,
+    12% {
+      translate: 0 0;
+      animation-timing-function: cubic-bezier(0.65, 0, 0.25, 1);
+    }
+    85%,
+    100% {
+      translate: 0 -100%;
+    }
+  }
+  @keyframes vt-forward {
+    0%,
+    60% {
+      scale: 0.9;
+      animation-timing-function: cubic-bezier(0.45, 0, 0.2, 1);
+    }
+    100% {
+      scale: 1;
+    }
+  }
+  @keyframes vt-arrive {
+    0%,
+    12% {
+      translate: 0 100%;
+      animation-timing-function: cubic-bezier(0.65, 0, 0.25, 1);
+    }
+    85%,
+    100% {
+      translate: 0 0;
+    }
+  }
+  /* The open menu in layers of its own (a Mac only, see startViewTransition below): the glass is its layer's blur of the pages moving under
+     it, with the menu's tint; the header and the list lie on it. All three move exactly as the old page does (the same size about the middle of
+     the window, the same slide), so the menu looks like a part of that page. */
+  ::view-transition-group(nav-glass),
+  ::view-transition-group(nav-header),
+  ::view-transition-group(nav-content) {
+    transform-origin: 50vw 50vh;
+    animation:
+      1400ms linear both vt-back,
+      1400ms linear both vt-leave-menu;
+  }
+  ::view-transition-group(nav-glass) {
+    -webkit-backdrop-filter: blur(10px) saturate(140%);
+    backdrop-filter: blur(10px) saturate(140%);
+    border-radius: 28px;
+  }
+  ::view-transition-old(nav-glass),
+  ::view-transition-old(nav-header),
+  ::view-transition-old(nav-content) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
+  @keyframes vt-leave-menu {
+    0%,
+    12% {
+      translate: 0 0;
+      animation-timing-function: cubic-bezier(0.65, 0, 0.25, 1);
+    }
+    85%,
+    100% {
+      translate: 0 -100vh;
+    }
+  }
+  @keyframes vt-fade-out {
+    to {
+      opacity: 0;
+    }
+  }
+  @keyframes vt-fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    ::view-transition-old(root) {
+      animation: 200ms ease both vt-fade-out;
+    }
+    ::view-transition-new(root) {
+      animation: 280ms ease both vt-fade-in;
+    }
+  }
+  /* On a phone the address bar moves the page a little while it slides in or out, and the strip that shows is whatever is behind the
+     page: it used to be the page's cream and ended up as a pale gap. So the page is dark behind its content, always (the body keeps
+     painting its own cream). */
+  html {
+    background: #0d0b09;
+  }
+  /* the intro of the home page: the same cream as the preloader from the very first paint, so there is no dark flash before the preloader
+     (the preloader's own cream veil takes over once it exists) */
+  html.preloading,
+  html.preloading body {
+    background: var(--paper);
+  }
+  /* ?vtlab=1 (see debug-log.ts): the transition is held at its first frame for 4s and its layers are outlined, to read the geometry off a screenshot */
+  html.vt-lab::view-transition-group(root) {
+    outline: 6px solid #0af;
+    outline-offset: -6px;
+  }
+  html.vt-lab::view-transition-old(root) {
+    animation: 4s linear both vt-lab-hold !important;
+    outline: 4px solid #f33;
+    outline-offset: -12px;
+    opacity: 0.85;
+  }
+  html.vt-lab::view-transition-new(root) {
+    animation: 4s linear both vt-lab-hold !important;
+    outline: 4px dashed #3f3;
+    outline-offset: -20px;
+    opacity: 0;
+  }
+  @keyframes vt-lab-hold {
+    from,
+    to {
+      transform: none;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    ::view-transition-old(root),
+    ::view-transition-new(root) {
+      animation: none;
+    }
+  }
+</style>

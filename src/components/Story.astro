@@ -1,0 +1,406 @@
+---
+import Photo from './Photo.astro';
+import SpotRing from './SpotRing.astro';
+import LetterButton from './LetterButton.astro';
+import kittens from '../assets/img/kittens/blanket.webp';
+import ourCats from '../assets/img/cats/arya.webp';
+import hero from '../assets/img/hero_img.webp';
+
+const steps = [
+  {
+    eyebrow: 'Luxury Rosettes Bengals',
+    heading: 'Bengal cats bred with devotion, from champion bloodlines raised at the heart of our home.',
+    cta: 'Meet our cats',
+    href: '/our-cats',
+  },
+  {
+    eyebrow: 'Our philosophy',
+    heading: 'Every litter is planned, every kitten socialised among people, and we stay close long after they leave.',
+    cta: 'Our story',
+    href: '/about',
+  },
+  {
+    eyebrow: 'Your new family member',
+    heading: 'Health-tested, TICA registered and ready to bring a little wild elegance into your home.',
+    cta: 'See available kittens',
+    href: '/available-kittens',
+  },
+];
+// [image, crop]
+const big = [
+  { src: kittens, alt: 'A Bengal kitten sitting on a cream blanket', crop: '' },
+  { src: ourCats, alt: 'Arya, a Bengal queen', crop: '' },
+  { src: hero, alt: 'Bengal cat looking up', crop: '' },
+];
+const small = [
+  { src: ourCats, alt: 'Arya, a Bengal queen', crop: '' },
+  { src: hero, alt: 'Bengal cat looking up', crop: '' },
+  { src: kittens, alt: 'A Bengal kitten sitting on a cream blanket', crop: '' },
+];
+---
+
+<section class="story" id="story">
+  <!-- morphing shapes the photos are clipped to (paths are filled in by the script) -->
+  <svg class="defs" width="0" height="0" aria-hidden="true" focusable="false">
+    <defs>
+      <clipPath id="clipBig" clipPathUnits="objectBoundingBox"><path d=""></path></clipPath>
+      <clipPath id="clipSmall" clipPathUnits="objectBoundingBox"><path d=""></path></clipPath>
+    </defs>
+  </svg>
+
+  <div class="texts">
+    {
+      steps.map((s, i) => {
+        const Heading = i === 0 ? 'h1' : 'h2';
+        return (
+          <div class="step" data-step={i}>
+            <p class="eyebrow">{s.eyebrow}</p>
+            <Heading class="heading">{s.heading}</Heading>
+            <LetterButton label={s.cta} href={s.href} light />
+          </div>
+        );
+      })
+    }
+  </div>
+
+  <div class="photos">
+    <div class="shape big">
+      <SpotRing class="big-ring" />
+      <div class="clip">
+      {
+        big.map((p) => (
+          <div class="layer">
+            <Photo
+              class={p.crop}
+              src={p.src}
+              alt={p.alt}
+              widths={[700, 1100, 1600]}
+              sizes="(min-width:1024px) 45vw, 90vw"
+              loading="eager"
+            />
+          </div>
+        ))
+      }
+      </div>
+    </div>
+    <div class="shape small" aria-hidden="true">
+      <SpotRing class="small-ring" />
+      <div class="clip">
+      {
+        small.map((p) => (
+          <div class="layer">
+            <Photo
+              class={p.crop}
+              src={p.src}
+              decorative
+              widths={[500, 800]}
+              sizes="(min-width:1024px) 20vw, 50vw"
+              loading="eager"
+            />
+          </div>
+        ))
+      }
+      </div>
+    </div>
+  </div>
+
+  <div class="progress" aria-hidden="true">
+    <div class="line"><div class="fill"></div></div>
+    <div class="nums">
+      {steps.map((_, i) => <span class="num" data-num={i}>{String(i + 1).padStart(2, '0')}</span>)}
+    </div>
+  </div>
+</section>
+
+
+<style>
+  /* the words of the steps wait hidden over the hero (they come out of their masks later), so they must not be selectable meanwhile */
+  .story .texts {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .story {
+    background: var(--paper);
+    font-family: var(--font-heading);
+    padding: var(--space) 1.5rem;
+    display: grid;
+    gap: 3rem;
+  }
+  .defs {
+    position: absolute;
+  }
+  .texts {
+    display: grid;
+    gap: 3rem;
+  }
+  .eyebrow {
+    font-family: var(--font-body);
+    font-size: 0.8rem;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    margin: 0 0 1.5rem;
+    opacity: 0.65;
+  }
+  .heading {
+    font-size: clamp(2.1rem, 8vw, 3rem);
+    font-weight: 400;
+    line-height: 1.08;
+    margin: 0 0 2rem;
+  }
+  .photos {
+    display: grid;
+    gap: 1.5rem;
+  }
+  .small {
+    display: none;
+  }
+  /* the dotted ring only where the photos are cut to spots (the two pinned layouts) */
+  .clip {
+    display: contents;
+  }
+  .story :global(.spot-ring) {
+    display: none;
+  }
+  .story[data-mobile] :global(.spot-ring),
+  .story[data-pinned] :global(.spot-ring) {
+    display: block;
+    --ring-out: 4%; /* these photos are large and stand close to the edges of the screen */
+  }
+  .story[data-mobile] .clip,
+  .story[data-pinned] .clip {
+    display: block;
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+  }
+  .story[data-mobile] .big .clip,
+  .story[data-pinned] .big .clip {
+    clip-path: url(#clipBig);
+  }
+  .story[data-mobile] .small .clip,
+  .story[data-pinned] .small .clip {
+    clip-path: url(#clipSmall);
+  }
+  .big {
+    display: grid;
+    gap: 1.5rem;
+  }
+  .layer {
+    overflow: hidden;
+    border-radius: 10px;
+    aspect-ratio: 4 / 3;
+  }
+  .layer :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  /* our_cats is a two-cat diptych: show one cat at a time */
+  .layer :global(img.half-right),
+  .layer :global(img.half-left) {
+    width: 200%;
+    max-width: none;
+  }
+  .layer :global(img.half-right) {
+    margin-left: -101%;
+  }
+  .layer :global(img.half-left) {
+    margin-left: -1%;
+  }
+  .progress {
+    display: none;
+  }
+  /* split words (created by the script) */
+  .story :global(.w) {
+    display: inline-block;
+    overflow: hidden;
+    vertical-align: top;
+    padding-bottom: 0.14em;
+    margin-bottom: -0.14em;
+  }
+  .story :global(.wi) {
+    display: inline-block;
+    will-change: transform;
+  }
+
+  /* ---- Phones and tablets: pinned portrait layout (script sets data-mobile) ---- */
+  .story[data-mobile] {
+    position: relative;
+    display: block;
+    padding: 0;
+    overflow: hidden;
+    height: 100vh;
+    height: 100lvh; /* constant when the mobile address bar slides in or out */
+    --bar: calc(100vh - 100svh);
+    --bar: calc(100lvh - 100svh);
+  }
+  .story[data-mobile] .photos {
+    display: block;
+  }
+  .story[data-mobile] .shape {
+    position: absolute;
+    display: block;
+  }
+  /* svh = the viewport with the address bar showing; unlike px read from the script it never changes while scrolling */
+  .story[data-mobile] {
+    --nav: 104px;
+    --band: calc(100svh * 0.42);
+  }
+  @media (min-width: 700px) {
+    .story[data-mobile] {
+      --band: calc(100svh * 0.46);
+    }
+  }
+  .story[data-mobile] .big {
+    z-index: 1;
+    top: var(--nav);
+    height: var(--band);
+    width: 62vw;
+    left: 34vw;
+  }
+  .story[data-mobile] .small {
+    z-index: 2;
+    top: calc(var(--nav) + var(--band) * 0.5);
+    height: calc(var(--band) * 0.5);
+    width: 37vw;
+    left: 4vw;
+  }
+  .story[data-mobile] .layer {
+    position: absolute;
+    inset: 0;
+    border-radius: 0;
+    aspect-ratio: auto;
+  }
+  .story[data-mobile] .texts {
+    position: absolute;
+    left: 6vw;
+    right: 6vw;
+    top: calc(var(--nav) + var(--band) + 1.6rem);
+    display: grid;
+    gap: 0;
+    z-index: 3;
+  }
+  .story[data-mobile] .step {
+    grid-area: 1 / 1;
+  }
+  .story[data-mobile] .eyebrow {
+    margin-bottom: 0.9rem;
+    font-size: 0.7rem;
+  }
+  .story[data-mobile] .heading {
+    font-size: clamp(1.7rem, 5.6vw, 3.2rem);
+    line-height: 1.08;
+    margin-bottom: 1.4rem;
+  }
+  .story[data-mobile] :global(.cta) {
+    padding: 0.85rem 1.4rem;
+  }
+  .story[data-mobile] .progress {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    position: absolute;
+    left: 6vw;
+    bottom: calc(var(--bar, 0px) + 4svh);
+    z-index: 3;
+    font-family: var(--font-body);
+    font-size: 0.75rem;
+  }
+  .story[data-mobile] .line {
+    width: min(14rem, 52vw);
+  }
+
+  /* ---- Desktop pinned layout (script sets data-pinned) ---- */
+  /* lies on top of the hero inside the pinned stage; transparent so the hero shows through until the cream wash */
+  .story[data-pinned] {
+    position: absolute;
+    inset: 0;
+    display: block;
+    padding: 0;
+    overflow: hidden;
+    background: transparent;
+  }
+  .story[data-pinned] .texts {
+    position: absolute;
+    left: 4.5vw;
+    top: max(15vh, 8.5rem);
+    width: 40vw;
+    display: grid;
+    gap: 0;
+    z-index: 3;
+  }
+  .story[data-pinned] .step {
+    grid-area: 1 / 1;
+  }
+  .story[data-pinned] .heading {
+    font-size: clamp(2.4rem, 4vw, 4.6rem);
+    line-height: 1.04;
+    margin-bottom: 3rem;
+  }
+  .story[data-pinned] .photos {
+    display: block;
+  }
+  .story[data-pinned] .shape {
+    position: absolute;
+    display: block;
+  }
+  .story[data-pinned] .big {
+    right: 3vw;
+    top: 6vh;
+    width: 32vw;
+    height: 91vh;
+    z-index: 1;
+  }
+  .story[data-pinned] .small {
+    left: 46.5vw;
+    bottom: 3vh;
+    width: 16.5vw;
+    height: 46vh;
+    z-index: 2;
+  }
+  .story[data-pinned] .layer {
+    position: absolute;
+    inset: 0;
+    border-radius: 0;
+    aspect-ratio: auto;
+  }
+  .story[data-pinned] .progress {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+    position: absolute;
+    left: 4.5vw;
+    bottom: 6vh;
+    z-index: 3;
+    font-family: var(--font-body);
+    font-size: 0.75rem;
+  }
+  /* dashed like every other rule on the page; the dark dashes are revealed over the light ones (clip-path, so
+     the dash pattern is never stretched) */
+  .line {
+    position: relative;
+    width: 18rem;
+    height: 0;
+    border-top: var(--dash-track);
+  }
+  .fill {
+    position: absolute;
+    top: -1px;
+    left: 0;
+    right: 0;
+    height: 0;
+    border-top: var(--dash-strong);
+    clip-path: inset(0% 100% 0% 0%);
+  }
+  .nums {
+    position: relative;
+    width: 2ch;
+    height: 1em;
+    line-height: 1;
+  }
+  .num {
+    position: absolute;
+    inset: 0;
+  }
+</style>

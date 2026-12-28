@@ -1,33 +1,30 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
+import os from 'node:os';
+import path from 'node:path';
+import { execSync } from 'node:child_process';
+import sitemap from '@astrojs/sitemap';
 
-import tailwindcss from '@tailwindcss/vite';
-import sanity from '@sanity/astro';
-import react from '@astrojs/react';
-
-// @sanity/astro's built-in "module-dedupe" Vite plugin rewrites the bare
-// `sanity` / `styled-components` specifiers to their resolved package
-// directories to avoid duplicate-copy issues in monorepos. In this plain
-// (non-monorepo) npm install, that rewrite makes esbuild's dependency
-// scanner resolve the import to the package's `package.json` instead of its
-// real entry point, breaking `/studio` (blank page, or
-// "No matching export in .../package.json for import Studio" during dev).
-// Disabling it lets normal node-module resolution handle `sanity` correctly.
-process.env.SANITY_ASTRO_DISABLE_MODULE_DEDUPE = '1';
+// the commit this build was made from, shown in the on-screen debug log (?debug=1) so it is clear which version a phone is running
+let build = 'dev';
+try {
+  build = execSync('git rev-parse --short HEAD').toString().trim();
+} catch {
+  /* not a git checkout (e.g. a deploy from a zip) */
+}
 
 // https://astro.build/config
 export default defineConfig({
+  site: 'https://luxuryrosettes.co.uk',
+  integrations: [sitemap()],
+  // needed for the menu to fetch the next pages ahead of the tap (astro:prefetch); links are not prefetched on their own
+  // photos kept in Sanity are optimised at build time like the local ones
+  image: { domains: ['cdn.sanity.io'] },
+  prefetch: { prefetchAll: false },
   vite: {
-    plugins: [tailwindcss()]
+    define: { __BUILD__: JSON.stringify(build) },
+    // Keep Vite's dependency cache outside Dropbox: its file locking breaks
+    // the optimizer (EBUSY), which leaves the browser with duplicate gsap copies.
+    cacheDir: path.join(os.tmpdir(), 'luxury-rosettes-vite'),
   },
-  integrations: [
-    react(),
-    sanity({
-      projectId: 'qol3jzg4',
-      dataset: 'production',
-      useCdn: false,
-      apiVersion: '2024-01-01',
-      studioBasePath: '/studio',
-    }),
-  ],
 });

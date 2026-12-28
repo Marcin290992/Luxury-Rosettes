@@ -1,19 +1,47 @@
+# build output
+dist/
+
+# generated types
+.astro/
+
 # dependencies
 node_modules/
 
-# build output
-dist/
-.astro/
+# logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
 
 # environment variables
 .env
 .env.production
 
-# macOS
+# macOS-specific files
 .DS_Store
 
-# logs
-npm-debug.log*
+# jetbrains setting folder
+.idea/
 
-# Local Netlify folder
-.netlify
+# reference material (demos and sketches studied while building the site): kept on disk, not part of the repository
+faq code/
+src/awwward list section/
+src/better slider/
+src/choregraphy page/
+src/codegrid-view-page-transition/
+src/intro awwards/
+src/intro luxury/
+src/story awwards/
+src/white desert animation/
+
+# tooling and notes that live on this machine only
+.agents/
+.claude/
+AGENTS.md
+skills-lock.json
+
+# demo sites kept next to the project for reference
+71three-com/
+era-residence-com/
+hollywoodexhibit2026-com/
+white-desert-com-3/

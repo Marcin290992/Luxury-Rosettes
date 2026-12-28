@@ -1,116 +1,532 @@
 ---
-import { Image } from 'astro:assets';
-import bengalImg from '../assets/img/Kita.webp';
+import Photo from './Photo.astro';
+import face from '../assets/img/cats/arya-face.webp';
+import candy from '../assets/img/cats/arya-lying.webp';
+import wild from '../assets/img/cats/arya-tall.webp';
+import chester from '../assets/img/cats/kita-play.webp';
+import cosmo from '../assets/img/kittens/cuddle.webp';
+import { spots } from '../scripts/spots';
+import FactCard from './FactCard.astro';
 
-const traits = [
-  {
-    number: '01',
-    title: 'Rosette Markings',
-    body: 'A coat as unique as a fingerprint — wild-inspired patterns impossible to replicate.',
-  },
-  {
-    number: '02',
-    title: 'Wild by Nature',
-    body: 'Descended from Asian Leopard Cats, with an untamed spirit refined for home life.',
-  },
-  {
-    number: '03',
-    title: 'Remarkable Intelligence',
-    body: 'Quick to learn, endlessly curious, and deeply engaged with their world.',
-  },
-  {
-    number: '04',
-    title: 'Devoted Companions',
-    body: 'Bengals form lasting bonds — loyal, affectionate, and uniquely present.',
-  },
+// One photo per trait. `side` is the side of the page the photo is
+// on, `speed` how far it drifts against the page while it passes, `tilt` how far the spot is turned (degrees).
+const scenes = [
+  { img: candy, name: 'Arya', alt: 'Arya, her rosetted coat', side: 'right', speed: 0.75, tilt: -3, title: 'Rosette markings', text: 'A coat as unique as a fingerprint, with wild-inspired patterns impossible to replicate.' },
+  { img: wild, name: 'Arya', alt: 'Arya stalking towards the camera', side: 'left', speed: 1.3, tilt: 2, title: 'Wild by nature', text: 'Descended from Asian Leopard Cats, with an untamed spirit refined for home life.' },
+  { img: chester, name: 'Play', alt: 'Kita playing with a feather', side: 'right', speed: 0.95, tilt: -2, title: 'Remarkable intelligence', text: 'Quick to learn, endlessly curious and deeply engaged with their world.' },
+  { img: cosmo, name: 'Kittens', alt: 'Bengal kittens asleep, curled up together', side: 'left', speed: 1.2, tilt: 3, title: 'Devoted companions', text: 'Bengals form lasting bonds: loyal, affectionate and uniquely present.' },
 ];
 ---
 
-<section class="wb-section relative mt-10 bg-cream px-6 py-10 sm:mt-18 sm:px-10 sm:py-16 lg:mt-20 lg:px-14 lg:py-16 xl:px-16 xl:py-20">
-
-  <!-- Mobile / tablet: stacked -->
-  <div class="lg:hidden mx-auto max-w-md">
-    <header class="wb-header mb-8 text-center sm:mb-10">
-      <p class="wb-eyebrow font-body text-[0.65rem] font-semibold uppercase tracking-[2.8px] text-dark/45 sm:text-[0.72rem] lg:text-[0.76rem]">
-        Bengal Excellence
-      </p>
-      <h2 class="wb-heading mt-3 font-heading text-[1.5rem] font-light leading-[1.1] tracking-tight text-gold-dark sm:text-[2rem]">
-        Why <span class="italic">Bengals?</span>
-      </h2>
-      <span class="wb-line mx-auto mt-4 block h-px w-16 bg-(--gold-line) sm:w-20"></span>
-    </header>
-
-    <div class="wb-traits divide-y divide-dark/8">
-      {traits.map((t) => (
-        <div class="wb-trait py-5 sm:py-6">
-          <div class="flex items-start gap-4">
-            <span class="mt-1 font-body text-[0.55rem] font-semibold uppercase tracking-[2.4px] text-gold-dark sm:text-[0.62rem]">
-              {t.number}
-            </span>
-            <div>
-              <h3 class="font-heading text-[1.25rem] font-normal text-dark sm:text-[1.4rem]">{t.title}</h3>
-              <p class="mt-1.5 font-body text-[0.9rem] font-normal leading-[1.8] text-dark/80 sm:text-[0.95rem]">{t.body}</p>
-            </div>
-          </div>
-        </div>
-      ))}
-    </div>
-  </div>
-
-  <!-- Desktop: simple split -->
-  <div class="mx-auto hidden max-w-350 lg:grid lg:grid-cols-2 lg:items-stretch lg:gap-8 xl:gap-12 2xl:gap-16">
-
-    <!-- Left: image -->
-    <div class="min-h-110 overflow-hidden rounded-[10px] xl:min-h-130">
-      <Image
-        src={bengalImg}
-        alt="Bengal cat"
-        class="h-full w-full object-cover object-center"
-        widths={[640, 960, 1280]}
-        sizes="(max-width: 1400px) 50vw, 700px"
-        loading="lazy"
-        format="webp"
-      />
-    </div>
-
-    <!-- Right: content -->
-    <div class="flex flex-col justify-center py-4">
-      <div class="max-w-md xl:max-w-lg">
-
-        <header class="wb-header mb-10 xl:mb-12">
-          <p class="wb-eyebrow font-body text-[0.76rem] font-semibold uppercase tracking-[2.8px] text-dark/45">
-            Bengal Excellence
-          </p>
-          <h2 class="wb-heading mt-3 font-heading text-[2.2rem] font-light leading-[1.1] tracking-tight text-gold-dark xl:text-[2.5rem] 2xl:text-[2.8rem]">
-            Why <span class="italic">Bengals?</span>
-          </h2>
-          <span class="wb-line mt-5 block h-px w-20 bg-(--gold-line)"></span>
-        </header>
-
-        <div class="wb-traits divide-y divide-dark/8">
-          {traits.map((t) => (
-            <div class="wb-trait py-6 xl:py-7">
-              <div class="flex items-start gap-5">
-                <span class="mt-1 font-body text-[0.62rem] font-semibold uppercase tracking-[2.4px] text-gold-dark">
-                  {t.number}
-                </span>
-                <div>
-                  <h3 class="font-heading text-[1.3rem] font-normal text-dark xl:text-[1.45rem] 2xl:text-[1.55rem]">{t.title}</h3>
-                  <p class="mt-2 font-body text-[0.9rem] font-normal leading-[1.8] text-dark/80 xl:text-[0.95rem]">{t.body}</p>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-
+<!--
+  Pinned sequence, then a long scroll. The photo comes up out of the end of the corridor, grows to fill the whole
+  screen, and then the paper closes in around the word BENGALS (the the letters shrink from huge), leaving the photo only
+  inside the letters. The paper dissolves into soft clouds from the middle and shows the dark page with the big heading; the pin ends
+  and the page goes on scrolling down: framed photos drift in parallax and open with a clip-path as they arrive, each
+  beside one of the four traits.
+  Without the script (or with reduced motion): the photo is whole and everything just stacks.
+-->
+<section class="why" id="why-bengals">
+  <div class="why-track">
+    <div class="why-stage">
+      <div class="why-img">
+        <Photo src={face} alt="Arya, a brown rosetted Bengal, looking into the camera" widths={[800, 1200, 1600]} sizes="100vw" loading="lazy" />
       </div>
-    </div>
 
+      <!-- the photo has filled the screen: a curiosity about the coat comes over it, and leaves before the word -->
+      <div class="why-fact">
+        <FactCard class="why-card">
+          <h2 slot="title">Born with <em>rosettes</em></h2>
+          A rosette is a spot in two tones: a darker outline around a warm centre, like the markings of a leopard or a jaguar.
+        </FactCard>
+      </div>
+
+      <!-- Knockout: a sheet of paper with the word BENGALS cut out of it, over the photo. At first the letters are so huge
+           that the whole screen is inside them (the photo shows); they shrink to the word, and the photo is left in the
+           letters. The script places the word and scales it around the centre of the stage. -->
+      <svg class="why-knock" aria-hidden="true" focusable="false">
+        <defs>
+          <mask id="why-knock-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="100%" height="100%">
+            <rect width="100%" height="100%" fill="#fff"></rect>
+            <g class="why-knock-word">
+              <text class="why-knock-text" text-anchor="middle" dominant-baseline="central" fill="#000">BENGALS</text>
+            </g>
+          </mask>
+        </defs>
+        <rect class="why-knock-paper" width="100%" height="100%" mask="url(#why-knock-mask)"></rect>
+      </svg>
+
+      <!-- Stripes in the colour of the dark page rise from the bottom and cover the word (the script draws them; without it they are
+           not shown). -->
+      <div class="why-stripes" aria-hidden="true">
+        <div></div><div></div><div></div><div></div><div></div>
+      </div>
+
+    </div>
   </div>
 
-</section>
+  <!-- The rest of the dark page. It starts under the end of the pinned chapter, so the first photo rises over the bottom of
+       the heading's screen before the pin lets go. -->
+  <!-- The spots the photos are cut to (objectBoundingBox: the same curve fits any size of box) -->
+  <svg class="why-defs" width="0" height="0" aria-hidden="true" focusable="false">
+    <defs>
+      {/* one for each scene (there are more scenes than spots, and each scene grows its own) */}
+      {scenes.map((_, i) => (
+        <clipPath id={`why-spot-${i}`} clipPathUnits="objectBoundingBox"><path d={spots[i % spots.length]}></path></clipPath>
+      ))}
+    </defs>
+  </svg>
+
+  <div class="why-more">
+    <!-- The heading of the dark page. It is ordinary content, not part of the pinned chapter: it rises into its lines when it comes onto the
+         screen (no scrolling is spent waiting for it). -->
+    <div class="why-copy">
+      <header class="why-head">
+        <p class="eyebrow">Bengal excellence</p>
+        <h2><span class="why-line"><span>Why</span></span><em class="why-line"><span>Bengals?</span></em></h2>
+      </header>
+    </div>
+    {
+      scenes.map((s, i) => (
+        <article class={`why-scene why-scene--${s.side}`}>
+          <div class="why-spot" data-speed={s.speed} data-tilt={s.tilt} style={`--tilt:${s.tilt}deg`}>
+            <svg class="why-ring" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+              <path d={spots[i % spots.length]} vector-effect="non-scaling-stroke"></path>
+            </svg>
+            <figure class="why-fig">
+              <div class="why-shape" data-clip={`why-spot-${i}`} style={`clip-path:url(#why-spot-${i})`}>
+                <Photo src={s.img} alt={s.alt} widths={[600, 1000, 1400]} sizes="(min-width:1024px) 40vw, 80vw" loading="eager" decoding="async" />
+              </div>
+            </figure>
+          </div>
+          <div class="why-text">
+            <p class="why-statement" aria-label={s.text}>
+              {s.text.split(' ').map((w) => (
+                <Fragment>
+                  <span class="w" aria-hidden="true"><span>{w}</span></span>{' '}
+                </Fragment>
+              ))}
+            </p>
+            <i class="trait-line" aria-hidden="true"></i>
+            <div class="why-by">
+              <h3>{s.title}</h3>
+            </div>
+          </div>        </article>
+      ))
+    }
+  </div></section>
+
+<script>
+  import '../scripts/why-bengals';
+</script>
 
 <style>
-  .wb-trait { will-change: opacity, transform; }
-</style>
+  .why {
+    background: var(--paper);
+    color: var(--ink);
+  }
 
+  /* ---- plain stack: photo, heading, scenes (no script / reduced motion) ---- */
+  .why-track {
+    padding: var(--space) 1.5rem 0;
+  }
+  .why-stage {
+    max-width: 72rem;
+    margin: 0 auto;
+  }
+  .why-img {
+    width: min(100%, 52rem);
+    aspect-ratio: 4 / 5;
+    margin: 0 auto;
+    overflow: hidden;
+  }
+  .why-img :global(img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 60% 38%; /* the face, on a wide screen and on a tall one */
+  }
+  .why-knock,
+  .why-stripes {
+    display: none;
+  }
+  /* the curiosity under the photo (with the script it stands on the grown photo, see below) */
+  .why-fact {
+    display: flex;
+    justify-content: center;
+    margin-top: 1.25rem;
+  }
+  .why-fact > :global(.why-card) {
+    width: min(62rem, 100%);
+  }
+  .why[data-live] .why-fact {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: calc(100lvh - 100svh + clamp(1rem, 3.5vh, 2rem)); /* above a phone's address bar */
+    z-index: 3;
+    margin: 0;
+    padding: 0 1.5rem;
+    visibility: hidden; /* the script brings it in */
+  }
+  .why-copy {
+    padding: clamp(3.5rem, 10vh, 7rem) 0 clamp(2rem, 6vh, 4rem);
+  }
+  .why-head {
+    text-align: center;
+  }
+  .eyebrow {
+    font-family: var(--font-body);
+    font-size: 0.75rem;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    opacity: 0.6;
+    margin: 0 0 1rem;
+  }
+  h2 {
+    font-family: var(--font-heading);
+    font-weight: 400;
+    font-size: clamp(2.4rem, 5vw, 4rem);
+    line-height: 1.05;
+    margin: 0;
+  }
+
+  /* the scenes on a dark page: a photo in the shape of a spot of the coat, and one trait */
+  .why-defs {
+    position: absolute;
+    width: 0;
+    height: 0;
+  }
+  .why-more {
+    background: var(--ink-warm);
+    color: var(--cream);
+    padding: var(--space) 1.5rem;
+    overflow-x: clip; /* the rings around the spots reach past the edge of a narrow screen; clip, so nothing is made to scroll */
+  }
+  .why-scene {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    padding: calc(var(--space) / 2) 0; /* two scenes are one space apart */
+  }
+  /* the cell the spot lives in: the photo fills it, the ring is a little larger */
+  .why-spot {
+    position: relative;
+    width: 78%;
+    aspect-ratio: 1 / 1.08;
+  }
+  .why-scene--right .why-spot { margin-left: auto; }
+  .why:not([data-live]) .why-spot { rotate: var(--tilt, 0deg); }
+  .why-fig {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    z-index: 1;
+  }
+  .why-shape {
+    width: 100%;
+    height: 100%;
+    background: #0c0907;
+  }
+  .why-shape :global(img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    will-change: transform;
+  }
+  /* the thin ring around the spot, drawn with the same curve, a little larger and turned: the outline of a rosette */
+  .why-ring {
+    position: absolute;
+    left: -7%;
+    top: -7%;
+    width: 114%;
+    height: 114%;
+    z-index: 0;
+    overflow: visible;
+    pointer-events: none;
+  }
+  .why-ring path {
+    fill: none;
+    stroke: var(--gold);
+    stroke-width: 1px;
+    stroke-dasharray: 3 6;
+    opacity: 0.8;
+  }  /* the statement: large, upper case, the first line set in; under it a gold line and a small caption */
+  .why-text {
+    --indent: clamp(2rem, 7vw, 5rem);
+    position: relative;
+    margin-top: 1.75rem;
+  }
+  .why-statement {
+    margin: 0 0 1.3rem;
+    font-family: var(--font-heading);
+    font-size: clamp(1.35rem, 5.4vw, 1.8rem);
+    line-height: 1.1;
+    letter-spacing: 0.005em;
+    text-transform: uppercase;
+    text-indent: var(--indent); /* the first line starts further in, the rest hang to the left */
+  }
+  /* every word sits in its own window; the script lifts it into view */
+  .why-statement .w {
+    display: inline-block;
+    text-indent: 0; /* text-indent is inherited: without this every word would get the first-line indent too */
+    overflow: hidden;
+    vertical-align: top;
+    padding-bottom: 0.14em;
+    margin-bottom: -0.14em;
+  }
+  .why-statement .w > span {
+    display: inline-block;
+  }
+  /* the gold line over the dim one, drawn in when the text arrives */
+  .trait-line {
+    display: block;
+    position: relative;
+    width: min(24rem, 60%);
+    height: 0;
+    margin: 0 0 1rem var(--indent);
+    border-top: 1px dashed var(--gold);
+  }
+  .why-by {
+    margin-left: var(--indent);
+  }
+  .why-by h3 {
+    margin: 0;
+    font-family: var(--font-body);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+  .why-by p {
+    margin: 0.25rem 0 0;
+    font-family: var(--font-body);
+    font-size: 0.75rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    opacity: 0.7;
+  }
+  @media (min-width: 1024px) {
+    .why-more {
+      padding-left: 6vw;
+      padding-right: 6vw;
+    }
+    .why-scene {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      align-items: end;
+      padding: clamp(3rem, 9vh, 6rem) 0;
+    }
+    .why-spot {
+      width: auto;
+      grid-row: 1;
+    }
+    /* The text sits low, not level with the middle of the photo, and runs on past the photo's edge so the two overlap a little:
+       a photo on the right has its statement lower left, a photo on the left has it lower right. */
+    .why-text {
+      grid-row: 1;
+      margin: 0 0 -3.5rem;
+      z-index: 2;
+      text-shadow: 0 0 28px rgba(12, 9, 7, 0.85);
+    }
+    .why-statement {
+      font-size: clamp(1.5rem, 2.7vw, 2.8rem);
+    }
+    .why-scene--right .why-spot { grid-column: 7 / 12; margin-left: 0; }
+    .why-scene--right .why-text { grid-column: 1 / 8; padding-left: 2vw; }
+    .why-scene--left .why-spot { grid-column: 2 / 6; }
+    .why-scene--left .why-text { grid-column: 5 / 12; padding-left: 4vw; }
+  }
+  /* ---- pinned sequence (the script sets data-live) ---- */
+  .why[data-live] .why-track {
+    --screens: 5.4; /* how many screens of scrolling the pinned part lasts */
+    height: calc(100vh * var(--screens));
+    height: calc(100lvh * var(--screens)); /* lvh: constant when the mobile address bar slides away */
+    padding: 0;
+  }
+  .why[data-live] .why-stage {
+    position: sticky;
+    top: 0;
+    max-width: none;
+    margin: 0;
+    height: 100vh;
+    height: 100lvh;
+    overflow: hidden;
+    display: grid;
+    place-items: center;
+    /* (--veil: 0 = clear, the end of the corridor shows through; 1 = paper. why-bengals.ts) */
+    background: color-mix(in srgb, var(--paper) calc(var(--veil, 1) * 100%), transparent);
+  }
+  .why[data-live] .why-img {
+    position: relative;
+    z-index: 1;
+    width: 88vw;
+    height: 52vh;
+    height: 52lvh;
+    aspect-ratio: auto;
+    margin: 0;
+  }
+  .why[data-live] .why-knock {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+  .why-knock-paper {
+    fill: var(--paper);
+  }
+  /* the word is about 86vw wide: the letters fill the width of the screen once the zoom has settled */
+  .why-knock-text {
+    font-family: var(--font-heading);
+    font-size: 20vw;
+    letter-spacing: -0.02em;
+  }
+
+  /* The stripes in the colour of the dark page, over the word: they rise from the bottom (see stripes.ts) */
+  .why[data-live] .why-stripes {
+    display: flex;
+    flex-direction: column;
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+  }
+  .why[data-live] .why-stripes div {
+    flex: 1;
+    margin-top: -1px;
+    background: var(--ink-warm);
+    transform: scaleY(0);
+    transform-origin: bottom;
+  }
+
+  /* The heading of the dark page: ordinary content at the top of .why-more, right after the pinned chapter (which ends on a full dark
+     screen). A huge heading at the top left; it rises into its lines when it comes onto the screen. */
+  .why[data-live] .why-copy {
+    padding: clamp(2rem, 6vh, 4rem) 0 clamp(2.5rem, 7vh, 5rem);
+    color: var(--cream);
+  }
+  .why[data-live] .why-head {
+    text-align: left;
+  }
+  .why[data-live] .eyebrow {
+    margin-bottom: 0.8rem;
+  }
+  .why[data-live] {
+    --why-h2: clamp(3.4rem, 12vw, 11rem); /* the size of the big heading */
+  }
+  .why[data-live] h2 {
+    font-size: var(--why-h2);
+    line-height: 0.9;
+    letter-spacing: -0.01em;
+    text-transform: uppercase;
+  }
+  /* each line sits in its own window: the heading rises into it from below */
+  /* (the card's heading is a card heading, not this chapter's big one) */
+  .why[data-live] .why-fact h2,
+  .why .why-fact h2 {
+    margin: 0;
+    font-size: clamp(1.7rem, 2.6vw, 2.5rem);
+    line-height: 1.05;
+    letter-spacing: normal;
+    text-transform: none;
+  }
+  .why[data-live] .why-line {
+    display: block; /* "Why" on one line, "Bengals?" on the next */
+    overflow: hidden;
+    padding-bottom: 0.1em; /* room for descenders and the italic's overhang inside the window */
+    margin-bottom: -0.1em;
+  }
+  .why[data-live] .why-line > span {
+    display: inline-block;
+  }
+
+  /* The rest of the dark page follows the pinned part directly: heading, then the scenes. */
+  .why[data-live] .why-more {
+    position: relative;
+    z-index: 3;
+    padding-top: 0;
+    /* the scenes are pulled up into the last half screen of the pinned chapter: the first photo rises while the heading is still arriving,
+       so no dark screen with the heading alone is scrolled through (was 12vh). The script keeps the stripes closed before this block arrives. */
+    margin-top: -50vh;
+    margin-top: -50lvh;
+    /* the part pulled up lies over the pinned stage, which is dark there (the stripes are closed): it lets the heading on the stage show through */
+    background: linear-gradient(to bottom, transparent calc(50vh - 2px), var(--ink-warm) calc(50vh - 2px));
+    background: linear-gradient(to bottom, transparent calc(50lvh - 2px), var(--ink-warm) calc(50lvh - 2px));
+  }
+  /* laptops: the last scene stands finished on the dark page for a moment before the light section comes over it (see Process) */
+  @media (min-width: 1024px) {
+    .why[data-live] .why-more {
+      padding-bottom: calc(var(--space) + 30svh);
+    }
+  }
+  /* the heading sits on the pinned stage, over the stripes (the script moves it here), at the left, in the middle of the screen */
+  .why[data-live] .why-stage > .why-copy {
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 100vh;
+    height: 100svh;
+    z-index: 4;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 0 1.5rem;
+    pointer-events: none;
+  }
+  @media (min-width: 1024px) {
+    .why[data-live] .why-stage > .why-copy {
+      padding: 0 6vw;
+    }
+  }
+  /* the pinned part is shorter on a phone and a tablet */
+  @media (max-width: 1023px) {
+    .why[data-live] .why-track {
+      --screens: 5.9; /* a little longer than on a laptop: the first scene opens on the pinned screen too */
+    }
+    /* On a phone and a tablet the heading stands in the upper part of the screen (under the pill) and the first scene (photo, statement,
+       caption) sits right under it on the same pinned screen; the script moves it onto the stage and opens it there in place. Nothing is pulled
+       up over the screen and nothing slides in from the bottom. The scenes after it scroll as usual. */
+    .why[data-live] .why-stage > .why-copy {
+      justify-content: flex-start;
+      padding-top: 15vh;
+      padding-top: 15svh;
+    }
+    .why[data-live] .why-more {
+      margin-top: 0;
+      background: var(--ink-warm);
+    }
+    .why[data-live] .why-stage > .why-scene {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: calc(15svh + 1.9rem + 21.6vw + 1rem); /* under the heading: its top padding, the eyebrow and the two lines of the big heading */
+      z-index: 4;
+      padding: 0 1.5rem;
+      color: var(--cream);
+    }
+    .why[data-live] .why-stage > .why-scene .why-spot {
+      width: min(72%, 34svh); /* the photo is as large as the screen leaves room for, with the statement under it */
+    }
+    .why[data-live] .why-stage > .why-scene .why-text {
+      margin-top: 1.25rem;
+    }
+    /* the photos are larger on a narrow screen */
+    .why-spot {
+      width: 90%;
+    }
+  }
+  .why[data-live] .why-copy + .why-scene {
+    padding-top: 0;
+  }
+  .why[data-live] .why-spot {
+    will-change: transform;
+  }  @media (min-width: 1024px) {
+    .why[data-live] .why-img {
+      width: 68vw;
+      height: 62vh;
+      height: 62lvh;
+    }
+  }
+</style>

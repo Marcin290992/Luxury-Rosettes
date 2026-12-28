@@ -1,0 +1,90 @@
+/* Chapter 4, the cats row: the plain swipeable row (mobile fallback / reduced motion). Imported by CatsRow.astro (plain CSS, so every rule hangs off .cats-cover). */
+
+.cats-cover {
+  position: relative;
+  z-index: 3; /* above the expanding photo before it */
+  font-family: var(--font-heading);
+}
+.cats-cover .cats {
+  position: relative;
+}
+.cats-cover .cats-sheet {
+  position: relative;
+  padding: clamp(4rem, 10vh, 7rem) 0;
+  background: var(--paper);
+}
+
+/* Mobile / reduced motion: a swipeable row */
+.cats-cover .cats-track {
+  display: flex;
+  gap: 1.25rem;
+  padding: 0 1.5rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.cats-cover .cats-track::-webkit-scrollbar {
+  display: none;
+}
+.cats-cover .cats-intro {
+  flex: 0 0 85%;
+  scroll-snap-align: start;
+  align-self: center;
+}
+.cats-cover .cat {
+  flex: 0 0 75%;
+  scroll-snap-align: start;
+}
+.cats-cover .cats-end,
+.cats-cover .cats-progress,
+.cats-cover .cue {
+  display: none;
+}
+.cats-cover .eyebrow {
+  font-family: var(--font-body);
+  font-size: 0.8rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  margin: 0 0 1.25rem;
+  opacity: 0.65;
+}
+.cats-cover h2 {
+  font-size: clamp(2.1rem, 8vw, 3rem);
+  font-weight: 400;
+  line-height: 1.05;
+  margin: 0 0 1.25rem;
+}
+.cats-cover .lead {
+  font-size: 1.15rem;
+  line-height: 1.5;
+  margin: 0;
+}
+.cats-cover .cat-photo {
+  overflow: hidden;
+  border-radius: 6px;
+  aspect-ratio: 3 / 4;
+  background: var(--placeholder);
+}
+.cats-cover .cat-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 22%; /* a crop keeps the head */
+  display: block;
+}
+.cats-cover .cat h3 {
+  font-size: 1.75rem;
+  font-weight: 400;
+  margin: 1rem 0 0.25rem;
+}
+.cats-cover .cat p {
+  font-family: var(--font-body);
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  margin: 0;
+  opacity: 0.6;
+}
+
+.cats-cover .cats-count {
+  display: none;
+}

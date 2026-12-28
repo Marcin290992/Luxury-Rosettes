@@ -1,0 +1,286 @@
+---
+import Photo from './Photo.astro';
+import about from '../assets/img/story/about.webp';
+import parent from '../assets/img/cats/draco-ribbons.webp';
+import plaque from '../assets/img/story/awards.webp';
+import bis from '../assets/img/story/award4.webp';
+
+// Only teasers: one photo, a title and one line each. The full stories live on their own pages (About, Our cats, Awards, Kittens), so nothing here repeats them.
+const items = [
+  { img: about, eyebrow: 'Our story', title: 'Fifteen years of Bengals', text: 'A gift that became a lifelong passion.' },
+  { img: parent, eyebrow: 'Bloodlines', title: 'Champion parents', text: 'Draco and Kita, Grand Champions of the show ring.' },
+  { img: bis, eyebrow: 'Show ring', title: 'Best in Show 2026', text: 'Proven in front of international judges.' },
+  { img: plaque, eyebrow: 'Recognition', title: 'Official awards', text: 'Honoured by the Bengal Cat Association.' },
+];
+---
+
+<section class="cor" id="corridor" aria-label="Our story and awards">
+  <div class="cor-track">
+    <div class="cor-stage">
+      <div class="cor-intro">
+        <p class="cor-eyebrow">Our story &amp; awards</p>
+        <h2>A passion<br />worth showing</h2>
+      </div>
+
+      {
+        items.map((it) => (
+          <figure class="cor-item">
+            <div class="cor-frame">
+              <Photo src={it.img} alt={it.title} widths={[500, 800, 1100]} sizes="(min-width:1024px) 30vw, 90vw" loading="lazy" draggable="false" />
+            </div>
+            <figcaption class="cor-cap">
+              <p class="cor-eyebrow">{it.eyebrow}</p>
+              <h3 aria-label={it.title}>
+                {it.title.split(' ').map((w, n) => (
+                  <span class="cor-w" aria-hidden="true" style={`--i:${n}`}><span>{w}</span></span>
+                ))}
+              </h3>
+              <p class="cor-text">{it.text}</p>
+            </figcaption>
+          </figure>
+        ))
+      }
+
+      <div class="cor-progress" aria-hidden="true">
+        <div class="cor-line"><div class="cor-fill"></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  import '../scripts/corridor';
+</script>
+
+<style>
+  .cor {
+    background: var(--paper);
+    font-family: var(--font-heading);
+    color: var(--ink);
+    position: relative;
+    z-index: 4;
+  }
+  .cor-stage {
+    padding: clamp(4rem, 10vh, 7rem) 1.5rem 3rem;
+    display: grid;
+    gap: 3rem;
+    /* paper texture: a faint film grain and a soft vignette */
+    background-image:
+      radial-gradient(ellipse at center, transparent 55%, rgba(26, 20, 16, 0.07) 100%),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.1 0 0 0 0 0.08 0 0 0 0 0.06 0.14 0 0 0 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    background-size: 100% 100%, 220px 220px;
+  }
+  .cor-intro {
+    text-align: center;
+  }
+  .cor-intro h2 {
+    font-size: clamp(2.4rem, 9vw, 3.5rem);
+    font-weight: 400;
+    line-height: 1.02;
+    margin: 0;
+  }
+  .cor-eyebrow {
+    font-family: var(--font-body);
+    font-size: 0.75rem;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    margin: 0 0 1rem;
+    opacity: 0.6;
+  }
+  .cor-item {
+    margin: 0;
+  }
+  /* gallery photo: square corners and a deep soft shadow */
+  .cor-frame {
+    overflow: hidden;
+    border-radius: 10px;
+    aspect-ratio: 4 / 5;
+    background: var(--placeholder);
+    box-shadow: 0 34px 60px -28px rgba(26, 20, 16, 0.45), 0 10px 24px -14px rgba(26, 20, 16, 0.3);
+  }
+  .cor-frame :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .cor-cap {
+    padding-top: 1.25rem;
+  }
+  .cor-cap .cor-eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    font-size: 0.68rem;
+    letter-spacing: 0.26em;
+    margin-bottom: 0.9rem;
+    opacity: 1;
+    color: color-mix(in srgb, var(--ink) 62%, transparent);
+  }
+  .cor-cap h3 {
+    font-size: 1.75rem;
+    font-weight: 400;
+    line-height: 1.1;
+    letter-spacing: 0.005em;
+    margin: 0 0 0.75rem;
+  }
+  /* each word sits in its own window; in the pinned corridor it rises into it as its photo arrives */
+  .cor-w {
+    display: inline-block;
+    overflow: hidden;
+    padding-bottom: 0.14em; /* room for descenders inside the window */
+    margin-bottom: -0.14em;
+    vertical-align: top;
+  }
+  .cor-w + .cor-w { margin-left: 0.26em; }
+  .cor-w > span { display: inline-block; }
+  .cor-text {
+    font-family: var(--font-body);
+    font-size: 0.8rem;
+    line-height: 1.8;
+    letter-spacing: 0.02em;
+    margin: 0;
+    max-width: 30em;
+    color: color-mix(in srgb, var(--ink) 66%, transparent);
+  }
+  .cor-progress {
+    display: none;
+  }
+
+  /* ---- Desktop: sticky corridor (script sets data-pinned) ---- */
+  .cor[data-pinned] {
+    --bar: calc(100vh - 100svh);
+    --bar: calc(100lvh - 100svh);
+  }
+  .cor[data-pinned] .cor-track {
+    /* one extra screen: the corridor stays pinned on its last photo while the next section slides up over it (see the rule below) */
+    height: calc(200vh + var(--cor-travel));
+    height: calc(200lvh + var(--cor-travel)); /* lvh: constant when the mobile address bar slides away */
+  }
+  /* The page's next chapter (Why Bengals) starts two screens early: its stage sticks while the corridor still stands, clear at first, and the
+     two halves of its photo come up out of the corridor as its paper fades in over the last photo (why-bengals.ts). So the paper under it is
+     only painted below those two screens. (~, not +: Astro puts this component's <script> between the section and the sheet) */
+  .cor[data-pinned] ~ :global(.content) {
+    margin-top: -200vh;
+    margin-top: -200lvh;
+    background: linear-gradient(to bottom, transparent 200lvh, var(--paper) 200lvh);
+    box-shadow: none;
+  }
+  .cor[data-pinned] ~ :global(.content .why) {
+    background: transparent;
+  }
+  .cor[data-pinned] .cor-stage {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    height: 100lvh;
+    padding: 0;
+    overflow: hidden;
+    display: block;
+    perspective: 1000px;
+    touch-action: pan-y;
+  }
+  .cor[data-pinned] .cor-intro {
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 100vh;
+    height: 100svh; /* centred on what is visible while the address bar is up */
+    display: grid;
+    place-content: center;
+    will-change: transform, opacity;
+  }
+  .cor[data-pinned] .cor-intro h2 {
+    font-size: clamp(2.8rem, 6vw, 6rem);
+  }
+  .cor[data-pinned] .cor-item {
+    position: absolute;
+    left: 50%;
+    top: 43vh;
+    top: 43svh;
+    will-change: transform, opacity;
+    visibility: hidden;
+    backface-visibility: hidden;
+  }
+  .cor[data-pinned] .cor-frame {
+    height: 100%;
+    aspect-ratio: auto;
+  }
+  .cor[data-pinned] .cor-cap {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    /* captions only read when their photo is near the camera */
+    opacity: calc(var(--a, 0) * var(--a, 0));
+  }
+  .cor[data-pinned] .cor-cap h3 {
+    font-size: clamp(1.4rem, 2vw, 2.2rem);
+  }
+  .cor[data-pinned] .cor-w > span {
+    /* per-word progress from the photo's --a, each word a little later than the one before */
+    --p: clamp(0, calc(var(--a, 0) * 1.7 - var(--i) * 0.16), 1);
+    transform: translateY(calc((1 - var(--p)) * 110%));
+  }
+  .cor[data-pinned] .cor-progress {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+    position: absolute;
+    left: 4.5vw;
+    bottom: calc(5vh + var(--bar, 0px));
+    z-index: 200;
+    color: var(--ink);
+  }
+  /* ---- Phones and tablets (script adds data-phone) ---- */
+  .cor[data-phone] .cor-progress {
+    left: 8vw;
+    gap: 1rem;
+  }
+  .cor[data-phone] .cor-line {
+    width: min(14rem, 52vw);
+  }
+  .cor[data-phone] .cor-cap {
+    padding: 0 0.25rem;
+    /* ... and the caption of the photo coming up is readable early (desktop: opacity = a squared) */
+    opacity: min(1, calc(var(--a, 0) * 1.7));
+  }
+  .cor[data-phone] .cor-cap h3 {
+    font-size: clamp(1.35rem, 5.4vw, 2rem);
+    margin-bottom: 0.3rem;
+  }
+  /* one line of detail under each photo; the long copy stays in the markup for screen readers */
+  .cor[data-phone] .cor-text {
+    font-size: 0.92rem;
+    line-height: 1.45;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .cor[data-phone] .cor-cap .cor-eyebrow {
+    margin-bottom: 0.4rem;
+    font-size: 0.72rem;
+    letter-spacing: 0.18em;
+  }
+  .cor[data-phone] .cor-cap { padding-top: 1.4rem; }
+  .cor[data-phone] .cor-w > span {
+    --p: clamp(0, calc(var(--a, 0) * 2 - var(--i) * 0.2), 1);
+    transform: translateY(calc((1 - var(--p)) * 110%));
+  }
+  .cor-line {
+    position: relative;
+    width: 18rem;
+    height: 0;
+    border-top: var(--dash-track);
+  }
+  .cor-fill {
+    position: absolute;
+    top: -1px;
+    left: 0;
+    right: 0;
+    height: 0;
+    border-top: var(--dash-strong);
+    clip-path: inset(0% 100% 0% 0%);
+  }
+</style>

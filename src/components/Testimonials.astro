@@ -1,247 +1,589 @@
 ---
-// Real Facebook reviews. Long quotes are intentionally left verbatim —
-// visual consistency across cards comes from CSS line-clamp, not editing.
-const testimonials = [
-  {
-    name: 'Lesley F.',
-    context: 'Facebook Review',
-    quote: "I highly recommend Sylwia 110%. Not only is she a superb breeder but a person who truly loves what she does and deeply cares for her cats. We bought our little boy (who won't be little for long, if his gorgeous dad is anything to go by 😂). He has been handled since a baby and brought up in a loving, caring home. He is the most gorgeous, loving, purring machine. He's strong, healthy and happy. He's been fed on a good quality diet and he's been properly litter trained. On top of all that Sylwia gives you a kitten pack to take home. If you want a loving Bengal that fits into your family life from day 1 then you will have no issues buying one from Sylwia. I can't thank her enough. Oh yes, on top of that she is a cat behaviourist and gave us advice on how to introduce him to our other Bengal girl kitten. They are now best buddies 😻. Thank you Sylwia",
-  },
-  {
-    name: 'Marcin K.',
-    context: 'Facebook Review',
-    quote: "You can truly see that Sylvia does what she does with passion and love ❤️ Amazing knowledge and understanding of cats' behaviour. Very open, helpful, and patient — we spent hours on the phone discussing our needs and getting answers to all our questions. 100% recommended! Our cat is healthy, chipped, and fully vaccinated 🐾 We also received toys and 24/7 support. Thank you so much, Sylvia! 🙌",
-  },
-  {
-    name: 'Bernard O.',
-    context: 'Facebook Review',
-    quote: "Very happy to have recently bought Bruno and Bibi from Sylwia. Sylwia engaged from the off, and was happy for me to see the kittens with the mother. She has been patient, informative and a source of advice both during and after the process. Communications have been excellent and Sylwia was very accommodating for a delayed pick-up at my end. It is obvious that Sylwia cares for her cats and wants them to go to good homes. At their first routine veterinary health check both passed with flying colours. Meanwhile all the staff were literally gushing over their friendliness and looks - I think that says it all.",
-  },
-  {
-    name: 'Kelly L.',
-    context: 'Facebook Review',
-    quote: "We recently brought home our gorgeous kitten, Draco, and we couldn't be happier! The entire experience with Luxury Rosettes Bengal cattery was exceptional from beginning to end. Draco is healthy, playful, and clearly came from a loving and well-cared-for environment. What truly set this experience apart was the amazing generosity and thoughtfulness. When we picked up Draco, the breeder provided us with so many helpful items — food, toys, a cosy blanket, bed, and more — to make his transition into his new home as smooth and comfortable as possible. It was clear that she genuinely cares not only for her cats but also for the families they go to. We are so grateful for everything and highly recommend to anyone looking for a responsible and caring cat breeder. Thank you again for helping us welcome Draco into our lives!",
-  },
-  {
-    name: 'Julius C.',
-    context: 'Facebook Review',
-    quote: 'We brought our boy home last week, and he has been an absolute joy! He is incredibly friendly and handsome, and he bonded with our first cat in no time — it took them less than a week to share a bed and groom each other. Sylwia is a responsible and caring breeder. You can tell how much she loves her cats by how well they are raised. She was very helpful and informative throughout the process. Highly recommend!',
-  },
-  {
-    name: 'Nastja S.',
-    context: 'Facebook Review',
-    quote: "I highly recommend Sylwia and her kitties! Our kitten from her is lovely, very friendly, confident, and absolutely gorgeous! Sylwia herself is very friendly and helpful, clearly wanting the best for her animals and their new siblings. She guided us through the process of introducing our new kitten to our older cat, and now they're friends after not even a week; without her sage advice, I don't think this would have been possible (at least not this quickly!). My partner and I are infinitely grateful and adjusting well to life as a family of four 😄🐈🐈‍⬛",
-  },
-  {
-    name: 'Holly S.',
-    context: 'Facebook Review',
-    quote: "Sylwia's kittens are simply adorable. I honestly was overwhelmed when I saw the litter as they were all stand-outs in both looks and personality, and I didn't know how I could possibly choose just one. I wish I could have had them all! I am so happy with the boy I have chosen as we have already created such a strong bond after only a couple of days. He was not scared on his first night, has not had any toilet accidents, and has eaten well. He is a bundle of cuddly and playful joy who won't stop purring, and that is all thanks to the way he has been handled and trained by the breeder beforehand. I cannot thank Sylwia enough. If you want a well-tempered (and gorgeous) Bengal, please go to this cattery and don't settle for anything less!",
-  },
-  {
-    name: 'Minimi J.',
-    context: 'Facebook Review',
-    quote: "I cannot recommend Luxury Rosettes highly enough! The care, love, and dedication Sylwia put into raising her kittens is evident. Our new little kitten is not only healthy and well-socialized but also incredibly affectionate, cuddly, and well-behaved. From the first inquiry to bringing our kitten home, Sylwia was professional, knowledgeable, and always available to answer any questions. She provided detailed information, health records, and guidance, ensuring a smooth transition for our new furry family member. I had cats previously and they never behaved as well as our new member of the family. She is toilet trained, doesn't scratch, or bite and is truly a little gem. Couldn't be happier ❤️",
-  },
-  {
-    name: 'Laura G.',
-    context: 'Facebook Review',
-    quote: 'Picked up our boy just yesterday. He is the sweetest 🥰 very playful, confident (zooms around the house like he always lived here!) and absolutely gorgeous!! I met Sylvia a year ago and always wanted one of her babies, because of how she raises them and how cuddly and well socialised they are. So when the time was right — got one. Highly recommended!!!',
-  },
-  {
-    name: 'Dominika K.',
-    context: 'Facebook Review',
-    quote: 'Dziękuję za informację ☺️ Profesjonalne podejście, dostałam dużo informacji odnośnie rasy i dbania o te koty. Serdecznie polecam 😁',
-  },
-  {
-    name: 'Zoe T.',
-    context: 'Facebook Review',
-    quote: '5-star service ⭐⭐⭐⭐⭐ Fantastic communication, I bought my first Snow Bengal from Sylwia, she was very helpful with care and what they require: healthy kitten, full papers and support. Thank you.',
-  },
-  {
-    name: 'Robert S.',
-    context: 'Facebook Review',
-    quote: 'Sylwia has been great with us and we are so happy with our beautiful Bengal boys 😃 We were shown all the details of our cats and their lineage and were very confident that we were getting our cats from the right person. Highly recommend Luxury Rosettes 👌',
-  },
-  {
-    name: 'Robert W.',
-    context: 'Facebook Review',
-    quote: 'Piękne kociaki, profesjonalna hodowla. Polecam wam!',
-  },
-  {
-    name: "Lyla D.",
-    context: 'Facebook Review',
-    quote: "Sylwia is highly professional and yet extremely loving breeder. In all my years, I've never met such super happy, confident and loving cats. Our Rajeev has settled in so well which is a true testament to Sylwia. I highly recommend her and her bengals. Stunning inside and out xx",
-  },
+// Real Facebook reviews, verbatim; the two written in Polish are translated into English (the site's fonts have no Polish letters)
+// The first review, Julius C., is the large band above this section (see QuoteBand in index.astro)
+const others = [
+  { name: 'Lesley F.', quote: 'I highly recommend Sylwia 110%. Not only is she a superb breeder but a person who truly loves what she does and deeply cares for her cats. We bought our little boy (who won\'t be little for long, if his gorgeous dad is anything to go by 😂). He has been handled since a baby and brought up in a loving, caring home. He is the most gorgeous, loving, purring machine. He\'s strong, healthy and happy. He\'s been fed on a good quality diet and he\'s been properly litter trained. On top of all that Sylwia gives you a kitten pack to take home. If you want a loving Bengal that fits into your family life from day 1 then you will have no issues buying one from Sylwia. I can\'t thank her enough. Oh yes, on top of that she is a cat behaviourist and gave us advice on how to introduce him to our other Bengal girl kitten. They are now best buddies 😻. Thank you Sylwia' },
+  { name: 'Marcin K.', quote: 'You can truly see that Sylvia does what she does with passion and love ❤️ Amazing knowledge and understanding of cats\' behaviour. Very open, helpful, and patient — we spent hours on the phone discussing our needs and getting answers to all our questions. 100% recommended! Our cat is healthy, chipped, and fully vaccinated 🐾 We also received toys and 24/7 support. Thank you so much, Sylvia! 🙌' },
+  { name: 'Bernard O.', quote: 'Very happy to have recently bought Bruno and Bibi from Sylwia. Sylwia engaged from the off, and was happy for me to see the kittens with the mother. She has been patient, informative and a source of advice both during and after the process. Communications have been excellent and Sylwia was very accommodating for a delayed pick-up at my end. It is obvious that Sylwia cares for her cats and wants them to go to good homes. At their first routine veterinary health check both passed with flying colours. Meanwhile all the staff were literally gushing over their friendliness and looks - I think that says it all.' },
+  { name: 'Kelly L.', quote: 'We recently brought home our gorgeous kitten, Draco, and we couldn\'t be happier! The entire experience with Luxury Rosettes Bengal cattery was exceptional from beginning to end. Draco is healthy, playful, and clearly came from a loving and well-cared-for environment. What truly set this experience apart was the amazing generosity and thoughtfulness. When we picked up Draco, the breeder provided us with so many helpful items — food, toys, a cosy blanket, bed, and more — to make his transition into his new home as smooth and comfortable as possible. It was clear that she genuinely cares not only for her cats but also for the families they go to. We are so grateful for everything and highly recommend to anyone looking for a responsible and caring cat breeder. Thank you again for helping us welcome Draco into our lives!' },
+  { name: 'Nastja S.', quote: 'I highly recommend Sylwia and her kitties! Our kitten from her is lovely, very friendly, confident, and absolutely gorgeous! Sylwia herself is very friendly and helpful, clearly wanting the best for her animals and their new siblings. She guided us through the process of introducing our new kitten to our older cat, and now they\'re friends after not even a week; without her sage advice, I don\'t think this would have been possible (at least not this quickly!). My partner and I are infinitely grateful and adjusting well to life as a family of four 😄🐈🐈‍⬛' },
+  { name: 'Holly S.', quote: 'Sylwia\'s kittens are simply adorable. I honestly was overwhelmed when I saw the litter as they were all stand-outs in both looks and personality, and I didn\'t know how I could possibly choose just one. I wish I could have had them all! I am so happy with the boy I have chosen as we have already created such a strong bond after only a couple of days. He was not scared on his first night, has not had any toilet accidents, and has eaten well. He is a bundle of cuddly and playful joy who won\'t stop purring, and that is all thanks to the way he has been handled and trained by the breeder beforehand. I cannot thank Sylwia enough. If you want a well-tempered (and gorgeous) Bengal, please go to this cattery and don\'t settle for anything less!' },
+  { name: 'Minimi J.', quote: 'I cannot recommend Luxury Rosettes highly enough! The care, love, and dedication Sylwia put into raising her kittens is evident. Our new little kitten is not only healthy and well-socialized but also incredibly affectionate, cuddly, and well-behaved. From the first inquiry to bringing our kitten home, Sylwia was professional, knowledgeable, and always available to answer any questions. She provided detailed information, health records, and guidance, ensuring a smooth transition for our new furry family member. I had cats previously and they never behaved as well as our new member of the family. She is toilet trained, doesn\'t scratch, or bite and is truly a little gem. Couldn\'t be happier ❤️' },
+  { name: 'Laura G.', quote: 'Picked up our boy just yesterday. He is the sweetest 🥰 very playful, confident (zooms around the house like he always lived here!) and absolutely gorgeous!! I met Sylvia a year ago and always wanted one of her babies, because of how she raises them and how cuddly and well socialised they are. So when the time was right — got one. Highly recommended!!!' },
+  { name: 'Dominika K.', quote: 'Thank you for the information ☺️ A professional approach, I got a lot of information about the breed and how to care for these cats. I warmly recommend 😁' },
+  { name: 'Zoe T.', quote: '5-star service ⭐⭐⭐⭐⭐ Fantastic communication, I bought my first Snow Bengal from Sylwia, she was very helpful with care and what they require: healthy kitten, full papers and support. Thank you.' },
+  { name: 'Robert S.', quote: 'Sylwia has been great with us and we are so happy with our beautiful Bengal boys 😃 We were shown all the details of our cats and their lineage and were very confident that we were getting our cats from the right person. Highly recommend Luxury Rosettes 👌' },
+  { name: 'Robert W.', quote: 'Beautiful kittens, a professional cattery. I recommend them to you!' },
+  { name: 'Lyla D.', quote: 'Sylwia is highly professional and yet extremely loving breeder. In all my years, I\'ve never met such super happy, confident and loving cats. Our Rajeev has settled in so well which is a true testament to Sylwia. I highly recommend her and her bengals. Stunning inside and out xx' },
 ];
+const reviews = others;
 ---
 
-<section class="bg-cream py-10 sm:py-18 lg:py-24">
-  <div class="mx-auto w-full max-w-330 px-4 sm:px-8 lg:px-16">
-    <header class="text-center">
-      <p class="font-body text-[0.65rem] font-semibold uppercase tracking-[2.8px] text-dark/45 sm:text-[0.72rem] lg:text-[0.76rem]">
-        Client Love
-      </p>
-      <h2 class="mt-3 font-heading text-[1.5rem] font-light leading-[1.1] tracking-tight text-gold-dark sm:text-[2rem] lg:text-[2.2rem] xl:text-[2.4rem]">
-        Loved by Our Bengal Families
-      </h2>
-      <span class="mx-auto mt-4 block h-px w-16 bg-(--gold-line) sm:w-20"></span>
-    </header>
-
-    <div class="testi-wrap relative mt-10 sm:mt-14">
-      <div class="testi-track" id="testiTrack">
-        {testimonials.map((t) => (
-          <div class="testi-card">
-            <div class="testi-stars" aria-hidden="true">★★★★★</div>
-            <p class="testi-quote">&ldquo;{t.quote}&rdquo;</p>
-            <div class="testi-name">{t.name}</div>
-            <div class="testi-context">{t.context}</div>
-          </div>
-        ))}
-      </div>
+<section class="tm" id="reviews">
+  <div class="tm-head">
+    <div>
+      <p class="eyebrow" data-reveal>Families</p>
+      <h2 data-line-reveal data-char-reveal>In their words</h2>
     </div>
-
-    <div class="testi-controls">
-      <button type="button" class="testi-btn" id="testiPrev" aria-label="Previous testimonial">
-        <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true"><path d="M11 14L6 9l5-5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      </button>
-      <button type="button" class="testi-btn" id="testiNext" aria-label="Next testimonial">
-        <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true"><path d="M7 4l5 5-5 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      </button>
+    <div class="tm-nav" data-reveal>
+      <span class="tm-count" aria-live="polite"><b>01</b> / {String(reviews.length).padStart(2, '0')}</span>
+      <button class="tm-btn" type="button" data-dir="-1" aria-label="Previous review"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.5 5l-7 7 7 7" /></svg></button>
+      <button class="tm-btn" type="button" data-dir="1" aria-label="Next review"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 5l7 7-7 7" /></svg></button>
     </div>
   </div>
+  <div class="tm-view" data-reveal>
+    <div class="tm-track">
+      {
+        reviews.map((r) => (
+          <blockquote class:list={['tm-slide', { 'is-short': r.quote.length <= 110 }]}>
+            <p>{r.quote}</p>
+            <footer>
+              <span class="tm-by">{r.name} <span>Facebook review</span></span>
+              <button class="tm-more" type="button" aria-haspopup="dialog" hidden>Read more</button>
+            </footer>
+          </blockquote>
+        ))
+      }
+    </div>
+  </div>
+  <!-- the whole of a long review (the cards all have one height and cut it off) -->
+  <dialog class="tm-pop" aria-label="Review" data-lenis-prevent>
+    <div class="tm-pop-box">
+      <button class="tm-pop-close" type="button" aria-label="Close"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2L14 14M14 2L2 14" stroke="currentColor" stroke-width="1.5" /></svg></button>
+      <div class="tm-pop-scroll">
+        <p class="tm-pop-quote"></p>
+        <p class="tm-pop-by"></p>
+      </div>
+    </div>
+  </dialog>
 </section>
 
+<script>
+  import { mount } from '../scripts/lifecycle';
+  import { initLineReveal } from '../scripts/line-reveal';
+  import { getLenis } from '../scripts/lenis';
+
+  // The reviews sit in one row. The active one is centred and full size; the others stand beside it, smaller and dimmer,
+  // and every step slides the whole row so the next one becomes the main one.
+  mount(() => {
+    const root = document.getElementById('reviews')!;
+    const view = root.querySelector<HTMLElement>('.tm-view')!;
+    const track = root.querySelector<HTMLElement>('.tm-track')!;
+    const slides = Array.from(track.querySelectorAll<HTMLElement>('.tm-slide'));
+    const buttons = Array.from(root.querySelectorAll<HTMLButtonElement>('.tm-btn'));
+    const count = root.querySelector<HTMLElement>('.tm-count b')!;
+    let index = 0;
+    const lines = initLineReveal(Array.from(root.querySelectorAll<HTMLElement>('[data-line-reveal]')));
+
+    // where the row sits when review i is the main one
+    const xFor = (i: number) => view.clientWidth / 2 - (slides[i].offsetLeft + slides[i].offsetWidth / 2);
+    let rowX = 0;
+    const place = () => {
+      rowX = xFor(index);
+      track.style.transform = `translate3d(${rowX}px, 0, 0)`;
+      slides.forEach((el, i) => {
+        el.classList.toggle('is-active', i === index);
+        el.setAttribute('aria-hidden', String(i !== index));
+        mores[i].tabIndex = i === index ? 0 : -1;
+      });
+      buttons.forEach((btn) => (btn.disabled = index + Number(btn.dataset.dir) < 0 || index + Number(btn.dataset.dir) >= slides.length));
+      count.textContent = String(index + 1).padStart(2, '0');
+    };
+    const go = (to: number) => {
+      index = Math.min(slides.length - 1, Math.max(0, to));
+      place();
+    };
+
+    // "Read more" is there only where the card cuts the text off (that depends on the width of the screen and on the font)
+    const mores = slides.map((el) => el.querySelector<HTMLButtonElement>('.tm-more')!);
+    const fit = () => {
+      slides.forEach((el, i) => {
+        const p = el.querySelector('p')!;
+        mores[i].hidden = p.scrollHeight <= p.clientHeight + 2;
+      });
+    };
+
+    // the whole review in a window of its own; the page behind it holds still
+    const pop = root.querySelector<HTMLDialogElement>('.tm-pop')!;
+    const popClose = pop.querySelector<HTMLButtonElement>('.tm-pop-close')!;
+    let closing = 0;
+    const openPop = (slide: HTMLElement) => {
+      window.clearTimeout(closing);
+      pop.classList.remove('is-closing');
+      pop.querySelector('.tm-pop-quote')!.textContent = slide.querySelector('p')!.textContent;
+      pop.querySelector('.tm-pop-by')!.textContent = slide.querySelector('.tm-by')!.firstChild!.textContent;
+      pop.showModal();
+      pop.querySelector('.tm-pop-scroll')!.scrollTop = 0;
+      document.documentElement.classList.add('review-open'); // the page does not scroll (see Layout.astro)
+      getLenis()?.stop();
+    };
+    const released = () => {
+      document.documentElement.classList.remove('review-open');
+      getLenis()?.start();
+    };
+    const closePop = () => {
+      if (!pop.open || pop.classList.contains('is-closing')) return;
+      pop.classList.add('is-closing');
+      closing = window.setTimeout(() => {
+        pop.classList.remove('is-closing');
+        pop.close();
+      }, 250);
+    };
+    // the close button, the dark around the window (that is the dialog itself), Escape
+    const onPopClick = (e: Event) => {
+      e.stopPropagation(); // not a "click outside" for the menu, which would set the page scrolling again
+      if (e.target === pop || popClose.contains(e.target as Node)) closePop();
+    };
+    const onCancel = (e: Event) => {
+      e.preventDefault();
+      closePop();
+    };
+    const onMore = (e: Event) => {
+      e.stopPropagation(); // (as above)
+      openPop((e.currentTarget as HTMLElement).closest<HTMLElement>('.tm-slide')!);
+    };
+    mores.forEach((b) => b.addEventListener('click', onMore));
+    pop.addEventListener('click', onPopClick);
+    pop.addEventListener('cancel', onCancel);
+    pop.addEventListener('close', released);
+    document.fonts?.ready.then(fit);
+
+    const onButton = (e: Event) => go(index + Number((e.currentTarget as HTMLElement).dataset.dir));
+    const onSlide = (e: Event) => go(slides.indexOf(e.currentTarget as HTMLElement));
+    const onKey = (e: KeyboardEvent) => {
+      if (pop.open) return;
+      if (e.key === 'ArrowLeft') go(index - 1);
+      if (e.key === 'ArrowRight') go(index + 1);
+    };
+    // The row follows the mouse or the finger while it is held (grab), pulls back a little at its two ends, and on release settles on the nearest
+    // review; a quick flick moves one review on. A drag that moved is not a click (it would jump to the review under the pointer).
+    let dragging = false;
+    let moved = false;
+    let startX = 0;
+    let startY = 0;
+    let startIndex = 0;
+    let lastX = 0;
+    let lastT = 0;
+    let speed = 0; // px per ms, the last stretch of the drag
+    let rawX = 0;
+    const onDown = (e: PointerEvent) => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      dragging = true;
+      moved = false;
+      startX = lastX = e.clientX;
+      startY = e.clientY;
+      lastT = e.timeStamp;
+      speed = 0;
+      startIndex = index;
+      rawX = rowX;
+    };
+    const onMove = (e: PointerEvent) => {
+      if (!dragging) return;
+      const dx = e.clientX - startX;
+      const dy = e.clientY - startY;
+      if (!moved && e.pointerType === 'touch') {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) < 8) return;
+        if (Math.abs(dy) >= Math.abs(dx)) {
+          dragging = false; // up or down: the page scrolls, the row stays
+          return;
+        }
+      }
+      if (!moved && Math.abs(dx) < 5) return; // a click is not a drag
+      if (!moved) {
+        moved = true;
+        view.classList.add('is-dragging');
+        view.setPointerCapture(e.pointerId);
+      }
+      const dt = Math.max(1, e.timeStamp - lastT);
+      speed = (e.clientX - lastX) / dt;
+      lastX = e.clientX;
+      lastT = e.timeStamp;
+      rawX = rowX + dx;
+      const far = xFor(0); // the row cannot go further right than this, nor further left than the last review: it resists there
+      const near = xFor(slides.length - 1);
+      if (rawX > far) rawX = far + (rawX - far) * 0.35;
+      if (rawX < near) rawX = near + (rawX - near) * 0.35;
+      track.style.transform = `translate3d(${rawX}px, 0, 0)`;
+    };
+    const onUp = () => {
+      if (!dragging) return;
+      dragging = false;
+      view.classList.remove('is-dragging');
+      if (!moved) return;
+      // the nearest review to the middle, or one step on for a quick flick
+      let to = 0;
+      slides.forEach((_, i) => {
+        if (Math.abs(xFor(i) - rawX) < Math.abs(xFor(to) - rawX)) to = i;
+      });
+      // a short drag (a fifth of the way to the next review) or a quick flick moves one review on
+      const step = Math.abs(xFor(Math.min(1, slides.length - 1)) - xFor(0)) || 1;
+      const pulled = rawX - rowX;
+      if (to === startIndex && (Math.abs(speed) > 0.5 || Math.abs(pulled) > step * 0.2)) {
+        const dir = Math.abs(speed) > 0.5 ? speed : pulled;
+        to = Math.min(slides.length - 1, Math.max(0, startIndex + (dir < 0 ? 1 : -1)));
+      }
+      go(to);
+      place(); // also when it is the same review: the row goes back to its place
+    };
+    // after a drag, the click that follows the release is swallowed
+    const onClickCapture = (e: Event) => {
+      if (!moved) return;
+      e.stopPropagation();
+      e.preventDefault();
+      moved = false;
+    };
+    // A finger moves either the reviews or the page, never both. The smooth scroll listens higher up (lenis.ts), so without this a swipe to the
+    // side, which is never quite level, also moved the page up and down. The first few px decide; until then, and for good once the swipe is
+    // sideways, the page does not hear of it. A swipe that starts up or down is the page's and leaves the row alone.
+    let axis: 'x' | 'y' | null = null;
+    let fromX = 0;
+    let fromY = 0;
+    const onTouchStart = (e: TouchEvent) => {
+      axis = null;
+      fromX = e.touches[0].clientX;
+      fromY = e.touches[0].clientY;
+    };
+    const onTouchMove = (e: TouchEvent) => {
+      const dx = Math.abs(e.touches[0].clientX - fromX);
+      const dy = Math.abs(e.touches[0].clientY - fromY);
+      if (!axis && Math.max(dx, dy) >= 8) axis = dx > dy ? 'x' : 'y';
+      if (axis === 'y') return;
+      e.stopPropagation();
+      if (axis === 'x' && e.cancelable) e.preventDefault();
+    };
+    const onTouchEnd = (e: TouchEvent) => {
+      if (axis === 'x') e.stopPropagation(); // nor does the page coast on after it
+    };
+    const resize = new ResizeObserver(() => {
+      fit();
+      place();
+    });
+
+    buttons.forEach((btn) => btn.addEventListener('click', onButton));
+    slides.forEach((el) => el.addEventListener('click', onSlide));
+    root.addEventListener('keydown', onKey);
+    view.addEventListener('pointerdown', onDown);
+    view.addEventListener('pointermove', onMove);
+    view.addEventListener('pointerup', onUp);
+    view.addEventListener('pointercancel', onUp);
+    view.addEventListener('click', onClickCapture, true);
+    view.addEventListener('touchstart', onTouchStart, { passive: true });
+    view.addEventListener('touchmove', onTouchMove, { passive: false });
+    view.addEventListener('touchend', onTouchEnd, { passive: true });
+    resize.observe(view);
+    root.tabIndex = -1;
+    place();
+
+    return () => {
+      buttons.forEach((btn) => btn.removeEventListener('click', onButton));
+      slides.forEach((el) => el.removeEventListener('click', onSlide));
+      root.removeEventListener('keydown', onKey);
+      view.removeEventListener('pointerdown', onDown);
+      view.removeEventListener('pointermove', onMove);
+      view.removeEventListener('pointerup', onUp);
+      view.removeEventListener('pointercancel', onUp);
+      view.removeEventListener('click', onClickCapture, true);
+      view.removeEventListener('touchstart', onTouchStart);
+      view.removeEventListener('touchmove', onTouchMove);
+      view.removeEventListener('touchend', onTouchEnd);
+      view.classList.remove('is-dragging');
+      resize.disconnect();
+      lines();
+      track.style.transform = '';
+      mores.forEach((b) => b.removeEventListener('click', onMore));
+      pop.removeEventListener('click', onPopClick);
+      pop.removeEventListener('cancel', onCancel);
+      pop.removeEventListener('close', released);
+      window.clearTimeout(closing);
+      if (pop.open) {
+        pop.close();
+        released();
+      }
+    };
+  }, '#reviews');
+</script>
+
 <style>
-  .testi-wrap {
+  .tm {
+    background: var(--paper);
+    color: var(--ink);
+    padding: var(--space) 0;
     overflow: hidden;
   }
-
-  .testi-track {
+  .tm-head {
     display: flex;
-    gap: 1.75rem;
-    overflow-x: auto;
-    scroll-behavior: smooth;
-    scroll-snap-type: x mandatory;
-    padding: 0.25rem 0.25rem 1rem;
-    scrollbar-width: none;
-    -ms-overflow-style: none;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 2rem;
+    max-width: 72rem;
+    margin: 0 auto clamp(2.5rem, 6vh, 4rem);
+    padding: 0 1.5rem;
   }
-
-  .testi-track::-webkit-scrollbar {
+  .eyebrow {
+    font-family: var(--font-body);
+    font-size: 0.75rem;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    opacity: 0.6;
+    margin: 0 0 1rem;
+  }
+  h2 {
+    font-family: var(--font-heading);
+    font-weight: 400;
+    font-size: clamp(2.2rem, 5vw, 3.8rem);
+    line-height: 1.05;
+    margin: 0;
+  }
+  .tm-nav {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+  .tm-count {
+    font-family: var(--font-body);
+    font-size: 0.72rem;
+    letter-spacing: 0.2em;
+    opacity: 0.6;
+    margin-right: 0.75rem;
+  }
+  .tm-count b {
+    font-weight: 500;
+    color: var(--gold-deep);
+  }
+  .tm-btn {
+    width: 3rem;
+    height: 3rem;
+    border-radius: 50%;
+    border: 1px solid rgba(26, 26, 26, 0.35);
+    background: transparent;
+    color: var(--ink);
+    display: inline-grid;
+    place-items: center;
+    padding: 0;
+    cursor: pointer;
+    transition: background var(--hover-time), color var(--hover-time), border-color var(--hover-time), opacity var(--hover-time);
+  }
+  .tm-btn svg {
+    display: block;
+  }
+  .tm-btn:hover:not(:disabled) {
+    background: var(--ink);
+    color: var(--paper);
+    border-color: var(--ink);
+  }
+  .tm-btn:disabled {
+    opacity: 0.25;
+    cursor: default;
+  }
+  .tm-view {
+    touch-action: pan-y;
+    user-select: none;
+  }
+  /* The one place with a hand: the row can be dragged. The site has one arrow everywhere (Layout.astro, !important), so this needs the same
+     weight, and the more specific selector wins over the universal one. */
+  .tm-view,
+  .tm-view * {
+    cursor: grab !important;
+  }
+  .tm-view.is-dragging,
+  .tm-view.is-dragging * {
+    cursor: grabbing !important;
+  }
+  .tm-view.is-dragging .tm-track {
+    transition: none;
+  }
+  .tm-track {
+    display: flex;
+    align-items: stretch;
+    gap: clamp(1.5rem, 4vw, 4rem);
+    width: max-content;
+    transition: transform 0.9s cubic-bezier(0.65, 0, 0.35, 1);
+  }
+  blockquote {
+    margin: 0;
+  }
+  blockquote p {
+    margin: 0;
+  }
+  /* every card has one width and one height: six lines of the review, the rest behind "Read more" */
+  .tm-slide {
+    --fs: clamp(1.2rem, 2.1vw, 1.7rem);
+    display: flex;
+    flex-direction: column;
+    width: min(46rem, 80vw);
+    flex: none;
+    padding-top: 1.75rem;
+    border-top: 1px solid rgba(26, 26, 26, 0.25);
+    opacity: 0.32;
+    transform: scale(0.92);
+    transform-origin: 50% 0;
+    cursor: inherit;
+    transition: opacity 0.9s, transform 0.9s cubic-bezier(0.65, 0, 0.35, 1), border-color 0.9s;
+  }
+  .tm-slide.is-active {
+    opacity: 1;
+    transform: none;
+    border-color: var(--gold-deep);
+  }
+  .tm-slide p {
+    font-family: var(--font-heading);
+    font-size: var(--fs);
+    line-height: 1.4;
+    height: calc(var(--fs) * 1.4 * 6);
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 6;
+    line-clamp: 6;
+  }
+  /* a review of a line or two is set larger, so that its card does not look empty */
+  .tm-slide.is-short p {
+    font-size: calc(var(--fs) * 1.25);
+  }
+  footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1.5rem;
+    min-height: 2.75rem;
+    font-family: var(--font-body);
+    font-size: 0.72rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    margin-top: 1.5rem;
+  }
+  .tm-by > span {
+    opacity: 0.5;
+    margin-left: 0.75rem;
+  }
+  .tm-more {
+    min-height: 2.75rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--gold-deep);
+    font: inherit;
+    font-weight: 500;
+    letter-spacing: inherit;
+    text-transform: inherit;
+    text-decoration: underline;
+    text-underline-offset: 0.4em;
+  }
+  .tm-more[hidden] {
     display: none;
   }
 
-  .testi-card {
-    flex: 0 0 100%;
-    scroll-snap-align: start;
+  /* the window with the whole review */
+  .tm-pop {
+    width: min(40rem, calc(100vw - 2rem));
+    max-width: none;
+    max-height: min(80vh, 80dvh);
+    margin: auto;
+    padding: 0;
+    border: 0;
+    border-radius: 10px;
+    background: var(--paper);
+    color: var(--ink);
+    overflow: hidden;
+    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.35);
+  }
+  .tm-pop[open] {
     display: flex;
     flex-direction: column;
-    background: #ffffff;
-    border: 1px solid rgba(212, 175, 55, 0.18);
-    border-radius: 10px;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
-    padding: 2rem 1.75rem;
-    text-align: left;
-    box-sizing: border-box;
+    animation: tm-pop-in 0.45s cubic-bezier(0.25, 0.8, 0.25, 1) both;
   }
-
-  .testi-stars {
-    color: var(--color-gold);
-    font-size: 0.85rem;
-    letter-spacing: 2px;
-    margin-bottom: 1.1rem;
+  .tm-pop::backdrop {
+    background: rgba(13, 11, 9, 0.7);
+    animation: tm-fade 0.35s ease both;
   }
-
-  /* Fixed to 7 lines (min-height reserves the space, line-clamp caps the
-     overflow) so every card is the same height regardless of how long the
-     original review is — long reviews truncate with an ellipsis. */
-  .testi-quote {
-    font-family: var(--font-heading);
-    font-style: italic;
-    font-weight: 400;
-    font-size: 1.08rem;
-    line-height: 1.6;
-    color: var(--color-text-primary);
-    margin: 0 0 1.5rem;
-    min-height: 11.2em;
-    display: -webkit-box;
-    -webkit-line-clamp: 7;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
+  .tm-pop.is-closing {
+    animation: tm-pop-out 0.25s ease both;
   }
-
-  .testi-name {
-    font-family: var(--font-body);
-    font-size: 0.85rem;
-    font-weight: 600;
-    color: var(--color-gold-dark);
-    margin-top: auto;
+  .tm-pop.is-closing::backdrop {
+    animation: tm-fade 0.25s ease reverse both;
   }
-
-  .testi-context {
-    font-family: var(--font-body);
-    font-size: 0.72rem;
-    color: var(--color-text-secondary);
-    margin-top: 0.2rem;
-  }
-
-  @media (min-width: 640px) {
-    .testi-card { flex: 0 0 calc(50% - 0.875rem); }
-  }
-
-  @media (min-width: 1024px) {
-    .testi-card { flex: 0 0 calc(33.333% - (1.75rem * 2 / 3)); }
-  }
-
-  .testi-controls {
+  .tm-pop-box {
     display: flex;
-    justify-content: center;
-    gap: 1rem;
-    margin-top: 1rem;
+    flex-direction: column;
+    min-height: 0;
+    padding: 0.75rem 0.75rem 0;
   }
-
-  .testi-btn {
+  .tm-pop-close {
+    align-self: flex-end;
+    flex: none;
     display: grid;
     place-items: center;
-    width: 48px;
-    height: 48px;
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 1px solid rgba(26, 26, 26, 0.3);
     border-radius: 50%;
-    border: 1px solid rgba(212, 175, 55, 0.38);
-    background: rgba(255, 255, 255, 0.9);
-    color: #9f7f2f;
-    cursor: pointer;
-    transition: background 0.2s ease, border-color 0.2s ease;
+    background: none;
+    color: var(--ink);
+    padding: 0;
+  }
+  .tm-pop-scroll {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+    padding: 0.5rem clamp(0.75rem, 4vw, 2rem) calc(2rem + env(safe-area-inset-bottom, 0px));
+  }
+  .tm-pop-quote {
+    margin: 0;
+    font-family: var(--font-heading);
+    font-size: clamp(1.2rem, 2.1vw, 1.5rem);
+    line-height: 1.5;
+  }
+  .tm-pop-by {
+    margin: 1.5rem 0 0;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--gold-deep);
+    font-family: var(--font-body);
+    font-size: 0.72rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+  @keyframes tm-pop-in {
+    from {
+      opacity: 0;
+      transform: translateY(2rem);
+    }
+  }
+  @keyframes tm-pop-out {
+    to {
+      opacity: 0;
+      transform: translateY(1.5rem);
+    }
+  }
+  @keyframes tm-fade {
+    from {
+      opacity: 0;
+    }
   }
 
-  @media (hover: hover) and (pointer: fine) {
-    .testi-btn:hover {
-      background: rgba(212, 175, 55, 0.08);
-      border-color: rgba(212, 175, 55, 0.55);
+  @media (max-width: 640px) {
+    /* a phone: the window comes up from the bottom edge */
+    .tm-pop {
+      width: 100%;
+      max-height: 85dvh;
+      margin: auto 0 0;
+      border-radius: 18px 18px 0 0;
+    }
+    .tm-head {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .tm-track,
+    .tm-slide {
+      transition: none;
+    }
+    .tm-pop[open],
+    .tm-pop::backdrop,
+    .tm-pop.is-closing {
+      animation-duration: 0.01ms;
     }
   }
 </style>
-
-<script>
-  function initTestimonials() {
-    const track = document.getElementById('testiTrack');
-    const prevBtn = document.getElementById('testiPrev');
-    const nextBtn = document.getElementById('testiNext');
-    if (!track || !prevBtn || !nextBtn) return;
-
-    const getScrollAmount = () => {
-      const card = track.querySelector('.testi-card') as HTMLElement | null;
-      const gap = parseInt(window.getComputedStyle(track).getPropertyValue('gap')) || 0;
-      return card ? card.offsetWidth + gap : track.clientWidth;
-    };
-
-    prevBtn.addEventListener('click', () => {
-      track.scrollBy({ left: -getScrollAmount(), behavior: 'smooth' });
-    });
-
-    nextBtn.addEventListener('click', () => {
-      track.scrollBy({ left: getScrollAmount(), behavior: 'smooth' });
-    });
-  }
-
-  document.addEventListener('astro:page-load', initTestimonials);
-</script>

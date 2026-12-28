@@ -1,0 +1,87 @@
+/* Chapter 4, the cats row: pinned sideways layout on laptops (script sets data-pinned). Imported by CatsRow.astro (plain CSS, so every rule hangs off .cats-cover). */
+
+/* ---- Desktop pinned layout (script sets data-pinned) ---- */
+.cats[data-pinned] {
+  height: 100vh;
+  overflow: hidden; /* clips the sheet while it waits below the screen */
+}
+.cats[data-pinned] .cats-sheet {
+  height: 100%;
+  padding: 0;
+  display: flex;
+  align-items: center;
+}
+.cats[data-pinned] .cats-track {
+  overflow: visible;
+  scroll-snap-type: none;
+  width: max-content;
+  gap: 4vw;
+  padding: 0 0 0 6vw; /* no padding on the right: the closing panel ends exactly at the screen edge */
+  align-items: center;
+  will-change: transform;
+}
+.cats[data-pinned] .cats-intro {
+  flex: 0 0 30vw;
+  padding-right: 2vw;
+}
+.cats[data-pinned] h2 {
+  font-size: clamp(2.4rem, 4vw, 4.6rem);
+}
+.cats[data-pinned] .cue {
+  display: block;
+  margin: 2.5rem 0 0;
+  font-family: var(--font-body);
+  font-size: 0.75rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  opacity: 0.55;
+}
+.cats[data-pinned] .cat {
+  flex: 0 0 calc(62vh * 0.75); /* the card is as wide as a 3:4 portrait of the photo's height: the studio portraits are shown almost whole */
+}
+.cats[data-pinned] .cat-photo {
+  height: 62vh;
+  aspect-ratio: auto;
+}
+/* photos are a little wider than their frame so they can drift sideways inside it (a little only: the portraits must not be cropped) */
+.cats[data-pinned] .cat-photo img {
+  width: 112%;
+  max-width: none;
+  margin-left: -6%;
+  object-position: 50% 22%; /* if it is cropped at all, the head stays */
+  will-change: transform;
+}
+/* a photo whose subject touches the edge: shown whole, it does not drift */
+.cats[data-pinned] .cat-photo img[data-still] {
+  width: 100%;
+  margin-left: 0;
+}
+/* the row ends on the last cat: this gives it the same air on the right as the progress line has */
+.cats[data-pinned] .cats-end {
+  display: block;
+  flex: 0 0 3vw;
+}
+.cats[data-pinned] .cats-progress {
+  display: block;
+  position: absolute;
+  left: 6vw;
+  right: 6vw;
+  bottom: 6vh;
+  height: 0;
+  border-top: var(--dash-track);
+}
+.cats[data-pinned] .cats-fill {
+  position: absolute;
+  top: -1px;
+  left: 0;
+  right: 0;
+  height: 0;
+  border-top: var(--dash-strong);
+  clip-path: inset(0% 100% 0% 0%);
+}
+
+/* Desktop: starts two screens early. The expanding photo (held 1 screen longer, see holdDistance in index)
+   stays stuck under this sheet until it has fully arrived, so no gap can open between them. */
+.cats-cover[data-pinned] {
+  margin-top: -200vh;
+}

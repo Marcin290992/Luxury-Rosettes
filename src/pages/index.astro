@@ -1,48 +1,132 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import LuxuryNavShell from '../components/navigation/LuxuryNavShell.astro';
-import Hero from '../components/Hero.astro';
+import NavPill from '../components/NavPill.astro';
+import Preloader from '../components/Preloader.astro';
+import Stage from '../components/Stage.astro';
+import ScrollExpand from '../components/ScrollExpand.astro';
+import CatsRow from '../components/CatsRow.astro';
+import Corridor from '../components/Corridor.astro';
 import WhyBengals from '../components/WhyBengals.astro';
-import AboutLuxuryRosettes from '../components/AboutLuxuryRosettes.astro';
-import Awards from '../components/Awards.astro';
-import BengalJourney from '../components/BengalJourney.astro';
+import Process from '../components/Process.astro';
+import quotePhoto from '../assets/img/cats/draco.webp';
 import Testimonials from '../components/Testimonials.astro';
+import QuoteBand from '../components/QuoteBand.astro';
 import FAQ from '../components/FAQ.astro';
+import Closing from '../components/Closing.astro';
+import FactCard from '../components/FactCard.astro';
 import Footer from '../components/Footer.astro';
+import expandImg from '../assets/img/cats/arya-full.webp';
+import { faqSchema } from '../data/seo';
 ---
 
-<Layout title="Luxury Rosettes">
-	<LuxuryNavShell deferInitialReveal={true} />
-	<Hero />
-	<WhyBengals />
-	<AboutLuxuryRosettes />
-	<Awards />
-	<BengalJourney />
-	<Testimonials />
-
-	<!-- Mid-page CTA -->
-	<section class="bg-cream border-t border-[rgba(212,175,55,0.12)] py-16 sm:py-20 text-center px-6">
-		<p class="font-body text-[0.62rem] font-semibold uppercase tracking-[2.8px] text-dark/40 mb-3">Your Bengal Awaits</p>
-		<h3 class="font-heading text-[1.6rem] sm:text-[2rem] font-light leading-tight tracking-tight text-gold-dark mb-7">
-			Ready to Meet Your Perfect Kitten?
-		</h3>
-		<div class="flex flex-wrap items-center justify-center gap-4">
-			<a
-				href="/available-kittens"
-				class="inline-flex items-center rounded-[10px] border border-[rgba(212,175,55,0.4)] px-8 py-3.5 font-body text-[0.62rem] font-semibold uppercase tracking-[0.3em] text-gold-dark transition-all duration-500 hover:border-gold hover:bg-[rgba(212,175,55,0.06)]"
-			>
-				View Available Kittens
-			</a>
-			<button
-				type="button"
-				data-contact-trigger
-				class="inline-flex items-center rounded-[10px] border border-[rgba(26,26,26,0.15)] px-8 py-3.5 font-body text-[0.62rem] font-semibold uppercase tracking-[0.3em] text-dark/55 transition-all duration-500 hover:border-[rgba(212,175,55,0.4)] hover:text-gold-dark cursor-pointer bg-transparent"
-			>
-				Get in Touch
-			</button>
-		</div>
-	</section>
-
-	<FAQ />
-	<Footer />
+<Layout
+  title="Luxury Rosettes — TICA Registered Bengal Kittens in High Wycombe, UK"
+  description="TICA registered Bengal cattery in High Wycombe, UK. Champion bloodline, health-tested Bengal kittens born at home and raised with love. Enquire about available kittens."
+  schema={[faqSchema]}
+>
+  <Preloader />
+  <NavPill />
+  <Stage />
+  <ScrollExpand image={expandImg} alt="Arya, a brown rosetted Bengal, lying on a dark studio backdrop" focal="50% 75%" focalMobile="80% 50%" mediaZoom={1.2} overlayScrim={0.1} scrollDistance={0.8} holdDistance={1.2}>
+    <FactCard class="expand-copy">
+      <h2 slot="title" class="se-headline">Meet our <em>cats</em></h2>
+      The Bengal is named after its wild ancestor, the Asian leopard cat<span class="expand-latin">, whose Latin name is <i>Prionailurus bengalensis</i></span>.
+    </FactCard>
+  </ScrollExpand>
+  <CatsRow />
+  <Corridor />
+  <main class="content">
+    <WhyBengals />
+    <Process />
+    <QuoteBand
+      image={quotePhoto}
+      alt="Draco, a Bengal"
+      by="Julius C."
+      quote="We brought our boy home last week, and he has been an absolute joy! He is incredibly friendly and handsome, and he bonded with our first cat in no time. It took them less than a week to share a bed and groom each other. Sylwia is a responsible and caring breeder. You can tell how much she loves her cats by how well they are raised. She was very helpful and informative throughout the process. Highly recommend!"
+    />
+    <Testimonials />
+    <FAQ />
+  </main>
+  <!-- the last screen: the closing line fills what the footer leaves, so the end of the page is always one whole screen -->
+  <div class="ending">
+    <Closing />
+    <Footer />
+  </div>
 </Layout>
+
+<script>
+  import gsap from 'gsap';
+  import { ScrollTrigger } from 'gsap/ScrollTrigger';
+  import { mount } from '../scripts/lifecycle';
+  import { initFooterZoom } from '../scripts/footer-zoom';
+
+  gsap.registerPlugin(ScrollTrigger);
+
+  mount(initFooterZoom, '.ending');
+
+  // Content slides up and fades in as it scrolls into view
+  mount(() => {
+    const mm = gsap.matchMedia();
+    mm.add('(prefers-reduced-motion: no-preference)', () => {
+      gsap.utils.toArray<HTMLElement>('[data-reveal]').forEach((el) => {
+        gsap.from(el, {
+          y: 48,
+          opacity: 0,
+          duration: 1,
+          ease: 'power3.out',
+          scrollTrigger: { trigger: el, start: 'top 88%', toggleActions: 'play none none reverse' },
+        });
+      });
+      // dashed rules draw themselves in from the left
+      gsap.utils.toArray<HTMLElement>('[data-dash]').forEach((el) => {
+        gsap.fromTo(
+          el,
+          { clipPath: 'inset(0% 100% 0% 0%)' },
+          {
+            clipPath: 'inset(0% 0% 0% 0%)',
+            duration: 1.4,
+            ease: 'power3.inOut',
+            scrollTrigger: { trigger: el, start: 'top 92%', toggleActions: 'play none none reverse' },
+          },
+        );
+      });
+    });
+    return () => mm.revert();
+  });
+</script>
+
+<style>
+  /* the card with the heading and the curiosity sits at the bottom edge: the cats above it stay clear (its look: FactCard).
+     The overlay is taller than the screen (its padding is added to the 100svh), so the card is anchored from the overlay's top, to the height of the screen. */
+  :global(.expand-copy) {
+    position: absolute;
+    left: 50%;
+    top: calc(100vh - clamp(1rem, 3.5vh, 2rem));
+    top: calc(100svh - clamp(1rem, 3.5vh, 2rem));
+    transform: translate(-50%, -100%);
+    width: min(62rem, calc(100% - 3rem));
+  }
+  /* phones: the Latin name is left out, two lines of text instead of three, so the card stays low */
+  @media (max-width: 760px) {
+    .expand-latin {
+      display: none;
+    }
+  }
+  .ending {
+    position: relative;
+    z-index: 5;
+    background: #0d0b09;
+  }
+  /* with the effect on, the footer's top part overlaps the photo's lower edge (the footer is clear there) */
+  .ending[data-fx] > :global(footer) {
+    margin-top: -30svh;
+  }
+  /* The rest of the page is a sheet of paper that slides up over the corridor's last photo (which stays put, see Corridor). */
+  .content {
+    position: relative;
+    z-index: 5; /* above the corridor (4) */
+    background: var(--paper);
+    font-family: var(--font-heading);
+    box-shadow: 0 -24px 60px rgba(0, 0, 0, 0.25);
+  }
+</style>

@@ -1,12 +1,244 @@
 ---
+import Photo from '../components/Photo.astro';
 import Layout from '../layouts/Layout.astro';
-import LuxuryNavShell from '../components/navigation/LuxuryNavShell.astro';
-import AvailableKittens from '../components/kittens/AvailableKittens.astro';
+import NavPill from '../components/NavPill.astro';
+import SpinShutter from '../components/SpinShutter.astro';
+import CloseTo from '../components/CloseTo.astro';
+import Closing from '../components/Closing.astro';
 import Footer from '../components/Footer.astro';
+import closeToPhoto from '../assets/img/kittens/elsa.webp';
+import { spots } from '../scripts/spots';
+import SpotRing from '../components/SpotRing.astro';
+import LetterButton from '../components/LetterButton.astro';
+import KittenViewer from '../components/KittenViewer.astro';
+import elsa from '../assets/img/kittens/elsa-frame.webp';
+import emma from '../assets/img/kittens/emma.webp';
+import eliksir from '../assets/img/kittens/eliksir.webp';
+import sisters from '../assets/img/kittens/sisters.webp';
+import blanket from '../assets/img/kittens/blanket.webp';
+import sofa from '../assets/img/kittens/sofa.webp';
+import playing from '../assets/img/kittens/playing.webp';
+import resting from '../assets/img/kittens/resting.webp';
+import eliksirPlay from '../assets/img/kittens/eliksir-play.webp';
+import basket from '../assets/img/kittens/basket.webp';
+import { getKittens } from '../data/litters';
+import { KITTEN_EXPAND as K } from '../scripts/settings';
+
+// The ring at the top is fixed (the breeder does not edit it): one card for each photo, every photo different. A name is given only where the kitten is known.
+// The kittens below it come from Sanity (data/litters.ts); one without a photo waits until it has one
+const born = 'Born September 2026';
+const ring = [
+  { name: 'Elsa', line: `Female, ${born.toLowerCase()}`, image: elsa },
+  { name: 'On the blanket', line: born, image: blanket },
+  { name: 'Eliksir', line: born, image: eliksir },
+  { name: 'On the sofa', line: born, image: sofa },
+  { name: 'Elsa & Emma', line: 'Sisters', image: sisters },
+  { name: 'Playtime', line: born, image: playing },
+  { name: 'Emma', line: `Female, ${born.toLowerCase()}`, image: emma },
+  { name: 'Resting', line: born, image: resting },
+  { name: 'With the feather', line: born, image: eliksirPlay },
+  { name: 'In the basket', line: born, image: basket },
+];
+const kittens = (await getKittens()).filter((k) => k.photo);
+// what is true of every kitten here (the same as on the Our Cats page and in the answers on the home page)
+const facts = [
+  ['Registration', 'TICA registered'],
+  ['Health', 'HCM and PK-Def screening, vet checked'],
+  ['Goes home', 'From 12 to 14 weeks old'],
+  ['Comes with', 'A written health guarantee and a care guide'],
+];
+import { breadcrumb } from '../data/seo';
 ---
 
-<Layout title="Luxury Rosettes">
-  <LuxuryNavShell />
-  <AvailableKittens />
-  <Footer />
+<Layout
+  title="Bengal Kittens for Sale in the UK — Luxury Rosettes"
+  description="Available TICA registered Bengal kittens from Luxury Rosettes in High Wycombe, UK. Health-tested, vaccinated and raised at home. See who is looking for a family."
+  schema={[breadcrumb(['Available kittens', '/available-kittens'])]}
+>
+  <NavPill />
+  <main>
+    <section class="hero">
+      <SpinShutter items={ring.map((k) => ({ img: k.image, alt: k.line === 'Sisters' ? 'Elsa and Emma, Bengal kittens' : `${k.name}, Bengal kitten`, title: k.name, subtitle: k.line }))}>
+        <header class="head">
+          <h1>Available kittens</h1>
+          <p class="lead">Every kitten is TICA registered, health-tested and raised at home.</p>
+        </header>
+      </SpinShutter>
+    </section>
+    {kittens.length > 0 && <div class="page">
+    <svg class="kp-defs" width="0" height="0" aria-hidden="true" focusable="false">
+      <defs>
+        {kittens.map((_, i) => (
+          <clipPath id={`kp-${i}`} clipPathUnits="objectBoundingBox"><path d={spots[i % spots.length]} /></clipPath>
+        ))}
+      </defs>
+    </svg>
+    <ul class="list" style={`--sx:${K.startWidth / 100};--sy:${K.startHeight / 100};--zoom:${K.mediaZoom}`}>
+      {
+        kittens.map((k, i) => (
+          <li class="row" id={k.name.toLowerCase()}>
+            <div class="photo">
+              <SpotRing d={spots[i % spots.length]} />
+              <div class="shape" style={`--clip:url(#kp-${i})`}><Photo src={k.photo!.src} width={k.photo!.width} height={k.photo!.height} alt={k.photo!.alt} widths={[600, 1000]} sizes="(min-width:1024px) 40vw, 90vw" /></div>
+              <button type="button" class="open-photos" data-view={`kv-${i}`} aria-label={`See photos of ${k.name}`}>
+                {k.more.length > 0 && <span>{k.more.length + 1} photos</span>}
+              </button>
+            </div>
+            <div class="text">
+              <p class:list={['state', { taken: k.reserved }]}>{k.reserved ? 'Reserved' : 'Available'}</p>
+              <h2 data-line-reveal>{k.name}</h2>
+              <p class="line" data-line-reveal>{k.line}</p>
+              <p class="about" data-line-reveal>{k.text}</p>
+              {!k.reserved && (
+                <>
+                  <dl class="facts">
+                    {facts.map(([term, value]) => (
+                      <div><dt>{term}</dt><dd>{value}</dd></div>
+                    ))}
+                  </dl>
+                  <p class="reserve"><LetterButton label={`Reserve ${k.name}`} contact light arrow /></p>
+                </>
+              )}
+            </div>
+          </li>
+        ))
+      }
+    </ul>
+    </div>}
+    {kittens.map((k, i) => <KittenViewer id={`kv-${i}`} name={k.name} photos={[k.photo!, ...k.more]} />)}
+    <CloseTo
+      words={['Every', 'kitten,', 'a', 'family']}
+      above="Each one is raised among people and goes home only when it is ready, and"
+      below="we stay beside you long after."
+      image={closeToPhoto}
+      alt="A Bengal kitten"
+    />
+  </main>
+  <!-- the last screen, as on the home page: the photo shrinks as the footer rises -->
+  <div class="ending">
+    <Closing fact="Young Bengals go through a “fuzzy” stage, when a soft haze hides the pattern. The clear markings return as they grow." photo={basket} eyebrow="Not sure yet?" heading={['The parents', 'behind them']} cta={{ label: 'Our cats', href: '/our-cats' }} />
+    <Footer />
+  </div>
 </Layout>
+
+<script>
+  import { mount } from '../scripts/lifecycle';
+  import { initKittenExpand } from '../scripts/kitten-expand';
+  import { initFooterZoom } from '../scripts/footer-zoom';
+  import { initLineReveal } from '../scripts/line-reveal';
+
+  mount(initFooterZoom, '.ending');
+
+  // each kitten's name and words rise out of their masks as the row comes up (the same reveal as Process and Testimonials)
+  mount(() => initLineReveal(Array.from(document.querySelectorAll<HTMLElement>('.list [data-line-reveal]'))), '.list');
+
+  // at once, not put off like the other sections below the first screen (no selector, see mount): it is only a scroll listener, and a visitor who
+  // scrolled right away saw the spots open late. On another page there are no frames and it does nothing.
+  mount(() => initKittenExpand(Array.from(document.querySelectorAll<HTMLElement>('.list .photo'))));
+</script>
+
+<style>
+  /* the whole photo opens the viewer; where there are more photos a small label says how many */
+  .open-photos {
+    all: unset;
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    cursor: pointer;
+  }
+  .open-photos span {
+    margin-bottom: 0.9rem;
+    padding: 0.55rem 1.1rem;
+    border-radius: 999px;
+    background: rgba(24, 20, 16, 0.78);
+    color: var(--cream);
+    font-family: var(--font-body);
+    font-size: 0.7rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+  }
+  .open-photos:focus-visible {
+    outline: 1px solid var(--gold-deep);
+    outline-offset: 6px;
+  }
+  .ending {
+    position: relative;
+    z-index: 5;
+    background: #0d0b09;
+  }
+  /* with the effect on, the footer's top part overlaps the photo's lower edge (the footer is clear there) */
+  .ending[data-fx] > :global(footer) {
+    margin-top: -30svh;
+  }
+  /* the top gap is the room of the menu bar: the ring never goes under it */
+  .hero {
+    position: relative;
+    height: 100svh;
+    min-height: 34rem;
+    padding-top: clamp(5.5rem, 12vh, 7.5rem);
+    box-sizing: border-box;
+  }
+  .hero :global(.ss) {
+    height: 100%;
+  }
+  .head {
+    padding: 0 1.5rem;
+  }
+  
+  h1 {
+    font-family: var(--font-heading);
+    font-weight: 400;
+    font-size: clamp(2.2rem, 4.4vw, 4rem);
+    line-height: 1;
+    margin: 0 0 1rem;
+  }
+  .lead { max-width: 24rem; font-size: clamp(0.9rem, 2.4vw, 1rem); line-height: 1.6; margin: 0 auto; opacity: 0.75; }
+  .page {
+    padding: 4rem 1.5rem 5rem;
+    max-width: 72rem;
+    margin: 0 auto;
+  }
+  .list { list-style: none; padding: 0; display: grid; gap: 3rem; }
+  .row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(2rem, 5vw, 4.5rem); align-items: center; }
+  .row:nth-child(even) .photo { order: 2; }
+  .kp-defs { position: absolute; width: 0; height: 0; }
+  /* cut to a spot of the home page (the same shapes as "Your Bengal") */
+  /* overflow: clip, because the photo is scaled up while closed and clip-path does not stop that from widening the page (a sideways scroll on a phone) */
+  .photo { position: relative; aspect-ratio: 1; }
+  .shape { width: 100%; height: 100%; clip-path: var(--clip); overflow: clip; }
+  .photo :global(img) { width: 100%; height: 100%; object-fit: cover; display: block; }
+  /* closed (a small copy of the spot) until the script opens it as the photo comes up: no flash of the full photo. The spot itself never
+     changes: the whole frame is scaled, and the picture inside is scaled back the other way, so it keeps its shape (see kitten-expand.ts) */
+  @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+    .photo { transform: scale(var(--sx), var(--sy)); will-change: transform; }
+    .photo :global(.spot-ring) { opacity: 0; }
+    .photo :global(img) { transform: scale(calc(var(--zoom) / var(--sx)), calc(var(--zoom) / var(--sy))); will-change: transform; }
+  }
+  /* the words of a kitten: its state, the name large, the breeder's sentence, then what every kitten has, as rows between hairlines. Always
+     the same distance from the photo (the gap is the grid's) and set from the left, on either side of it */
+  .text { width: 100%; max-width: 29rem; }
+  .row:nth-child(even) .text { justify-self: end; }
+  /* available or reserved must be seen at a glance: a filled label, gold for a kitten that can be had, ink for one that has a family */
+  .state { display: inline-block; margin: 0 0 1.25rem; padding: 0.65rem 1.3rem; border-radius: 999px; background: var(--gold); color: var(--ink-warm); font-size: 0.8rem; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; }
+  .state.taken { background: var(--ink); color: var(--paper); }
+  h2 { font-family: var(--font-heading); font-weight: 300; font-size: clamp(3rem, 6vw, 5rem); line-height: 0.95; text-transform: uppercase; margin: 0 0 0.75rem; }
+  .text .line { margin: 0 0 1.5rem; font-family: var(--font-heading); font-style: italic; font-size: clamp(1.2rem, 1.7vw, 1.45rem); line-height: 1.3; }
+  .text .about { margin: 0 0 2rem; font-size: 0.95rem; line-height: 1.8; }
+  .facts { margin: 0 0 2rem; }
+  .facts div { display: grid; grid-template-columns: 8rem minmax(0, 1fr); gap: 1rem; align-items: baseline; padding: 0.85rem 0; border-top: 1px solid rgba(26, 26, 26, 0.18); }
+  .facts div:last-child { border-bottom: 1px solid rgba(26, 26, 26, 0.18); }
+  .facts dt { font-size: 0.66rem; font-weight: 500; letter-spacing: 0.2em; text-transform: uppercase; opacity: 0.6; }
+  .facts dd { margin: 0; font-size: 0.85rem; line-height: 1.5; }
+  .text .reserve { margin: 0; }
+  @media (max-width: 600px) {
+    .lead { max-width: 62vw; }
+  }
+  @media (max-width: 700px) {
+    .row { grid-template-columns: 1fr; }
+    .row:nth-child(even) .photo { order: 0; }
+    .row:nth-child(even) .text { justify-self: start; }
+  }
+</style>

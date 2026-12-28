@@ -1,0 +1,251 @@
+---
+import Photo from './Photo.astro';
+import type { ImageMetadata } from 'astro';
+import ClosingWords from './ClosingWords.astro';
+
+/**
+ * Three photos side by side; scrolling grows the middle one to fill the screen (pushing the others out and dimming them), and a headline with a
+ * button comes in over it (the "Other trips" section of the white-desert capture, lib/fx/otherTrips.js, written for this site). The scroll does
+ * all of it (CSS sticky + a scrub that follows the scroll, as in the capture). The words of the headline rise out of their windows like every other
+ * text of the site. On a phone, without the script, or with reduced motion: the middle photo alone with the headline and the button over it.
+ */
+interface Props {
+  images: [ImageMetadata, ImageMetadata, ImageMetadata]; // left, middle (the one that grows), right
+  alts?: [string, string, string];
+  eyebrow: string;
+  heading: string[]; // one entry per line
+  fact: string; // the "Did you know?" under the buttons
+  cta: { label: string; href: string };
+  // the last block of the page: as the footer rises under it the whole stage shrinks inward (scripts/footer-zoom.ts), like the closing photo of the home page
+  ending?: boolean;
+}
+const { images, alts = ['', '', ''], eyebrow, heading, fact, cta, ending = false } = Astro.props;
+const [left, mid, right] = images;
+---
+
+<section class="pg" data-photo-grow>
+  <div class="pg-track" data-pg-track>
+    <div class="pg-stage" data-pg-stage data-footer-clip={ending ? "" : undefined}>
+      <div class="pg-img pg-img--l" data-pg-left>
+        <div class="pg-wrap"><Photo src={left} alt={alts[0]} widths={[600, 1000]} sizes="34vw" loading="lazy" /></div>
+      </div>
+      <div class="pg-img pg-img--m" data-pg-mid>
+        <Photo src={mid} alt={alts[1]} widths={[900, 1600, 2400]} sizes="100vw" loading="lazy" />
+        <span class="pg-shade" data-pg-shade aria-hidden="true"></span>
+      </div>
+      <div class="pg-img pg-img--r" data-pg-right>
+        <div class="pg-wrap"><Photo src={right} alt={alts[2]} widths={[600, 1000]} sizes="34vw" loading="lazy" /></div>
+      </div>
+
+      <div class="pg-copy">
+        <div class="pg-words" data-footer-words={ending ? '' : undefined}>
+          <ClosingWords eyebrow={eyebrow} heading={heading} cta={cta} fact={fact} reveal={false} />
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  import gsap from 'gsap';
+  import { ScrollTrigger } from 'gsap/ScrollTrigger';
+  import { SplitText } from 'gsap/SplitText';
+  import { mount } from '../scripts/lifecycle';
+  import { WORD_HIDDEN } from '../scripts/settings';
+
+  gsap.registerPlugin(ScrollTrigger, SplitText);
+
+  mount(() => {
+    const mm = gsap.matchMedia();
+    const splits: SplitText[] = [];
+
+    mm.add('(min-width: 769px) and (prefers-reduced-motion: no-preference)', () => {
+      const root = document.querySelector<HTMLElement>('[data-photo-grow]');
+      if (!root) return;
+      const track = root.querySelector<HTMLElement>('[data-pg-track]')!;
+      const stage = root.querySelector<HTMLElement>('[data-pg-stage]')!;
+      const left = root.querySelector<HTMLElement>('[data-pg-left]')!;
+      const mid = root.querySelector<HTMLElement>('[data-pg-mid]')!;
+      const right = root.querySelector<HTMLElement>('[data-pg-right]')!;
+      const shade = root.querySelector<HTMLElement>('[data-pg-shade]')!;
+      const eyebrowLine = root.querySelector<HTMLElement>('.cw-eyebrow')!;
+      const btn = root.querySelector<HTMLElement>('.cw-ctas')!;
+      const factCard = root.querySelector<HTMLElement>('.cw-fact')!;
+      root.dataset.live = '';
+
+      const title = SplitText.create(root.querySelector('.cw-title')!, { type: 'words', mask: 'words' });
+      splits.push(title);
+      // the whole block of the headline is hidden until its moment on the timeline (it must not show while the photos are still tiles, nor
+      // flash on the way in: it is visible in the plain layout until this script has run)
+      const copy = root.querySelector<HTMLElement>('.pg-copy')!;
+      gsap.set(copy, { autoAlpha: 0 });
+      gsap.set(title.words, { yPercent: WORD_HIDDEN });
+
+      // the side photos rise in a little later than the middle one
+      gsap.fromTo(
+        [left, right],
+        { yPercent: 12 },
+        { yPercent: 0, ease: 'none', scrollTrigger: { trigger: root, start: 'top bottom', end: 'top top', scrub: true } },
+      );
+
+      // The headline, the card and the button arrive by themselves, in time and not with the scroll, once the photo has nearly grown: tied to
+      // the scroll they shot up as fast as the wheel turned, and could stop half way out of their windows. Scrolling back takes them away.
+      const words = gsap
+        .timeline({ paused: true, defaults: { ease: 'power2.out' } })
+        .fromTo(copy, { autoAlpha: 0, y: 18 }, { autoAlpha: 1, y: 0, duration: 1.4 }, 0)
+        .fromTo(title.words, { yPercent: WORD_HIDDEN }, { yPercent: 0, duration: 1.5, stagger: 0.14 }, 0.2)
+        .fromTo(eyebrowLine, { autoAlpha: 0, y: 14 }, { autoAlpha: 1, y: 0, duration: 1.2 }, 0.1)
+        .fromTo([btn, factCard], { autoAlpha: 0, y: 14 }, { autoAlpha: 1, y: 0, duration: 1.2, stagger: 0.2 }, 0.8);
+      const WORDS_AT = 0.66; // the track's progress at which they are called in
+
+      // The middle photo grows to the full width, the others are pushed out and dim. Slowly and evenly: over about a screen and a quarter of
+      // scrolling, with the softest ease, and trailing the scroll by a second, so a turn of the wheel never makes it jump.
+      const GROW = 1.5; // of the timeline's 2.05
+      const tl = gsap.timeline({
+        defaults: { ease: 'sine.inOut' },
+        scrollTrigger: {
+          trigger: track,
+          start: 'top top',
+          end: 'bottom bottom',
+          scrub: 1,
+          invalidateOnRefresh: true,
+          onUpdate: (self) => (self.progress >= WORDS_AT ? words.timeScale(1).play() : words.timeScale(2).reverse()),
+        },
+      });
+      tl.to(mid, { width: '100%', duration: GROW }, 0)
+        .to(stage, { paddingLeft: 0, paddingRight: 0, duration: GROW }, 0)
+        .fromTo(mid.querySelector('img'), { scale: 1.18 }, { scale: 1, duration: GROW }, 0)
+        .to([left, right], { opacity: 0.4, duration: GROW, ease: 'none' }, 0)
+        .to(shade, { opacity: 1, duration: 0.7, ease: 'none' }, 0.9)
+        .to({}, { duration: 2.05 - GROW }, GROW); // the grown photo stands for a while
+
+      return () => {
+        delete root.dataset.live;
+        splits.splice(0).forEach((s) => s.revert());
+      };
+    });
+
+    return () => mm.revert();
+  }, '[data-photo-grow]');
+</script>
+
+<style>
+  .pg {
+    background: #0c0907;
+    color: #f4ede0;
+    padding-top: calc(var(--space) * 4); /* the page's space above it, as every section has (it ends full screen, so nothing under it) */
+  }
+
+  /* ---- a phone, no script, reduced motion: the middle photo alone, with the headline and the button over it ---- */
+  .pg-stage {
+    position: relative;
+    min-height: 100vh;
+    min-height: 100svh;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+  }
+  .pg-img--l,
+  .pg-img--r {
+    display: none;
+  }
+  .pg-img--m {
+    position: absolute;
+    inset: 0;
+  }
+  .pg-img--m :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .pg-shade {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to bottom, rgba(13, 11, 9, 0.55), rgba(13, 11, 9, 0.35) 45%, rgba(13, 11, 9, 0.7)); /* as on Closing.astro */
+    pointer-events: none;
+  }
+  /* the words stand in the middle, as on the last screen of every page (Closing.astro) */
+  .pg-copy {
+    position: relative;
+    z-index: 1;
+    box-sizing: border-box;
+    width: 100%;
+    padding: clamp(5.5rem, 14vh, 9rem) 1.5rem clamp(3rem, 8vh, 6rem);
+    color: var(--cream);
+    text-align: center;
+  }
+  .pg-words {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  /* a tall screen shows a third of this wide photo: the head */
+  @media (orientation: portrait) {
+    .pg-img--m :global(img) {
+      object-position: 82% 50%;
+    }
+  }
+
+  /* ---- with the script, from a tablet up: a tall track and a stage that sticks while the middle photo grows ---- */
+  @media (min-width: 769px) {
+    .pg[data-live] .pg-track {
+      height: 280vh;
+      height: 280svh;
+    }
+    .pg[data-live] .pg-stage {
+      position: sticky;
+      top: 0;
+      height: 100svh;
+      min-height: 0;
+      display: flex;
+      justify-content: center;
+      padding-inline: 0.75rem;
+      box-sizing: border-box;
+    }
+    .pg[data-live] .pg-img {
+      position: relative;
+      display: block;
+      width: 33.3333%;
+      height: 100%;
+      overflow: clip;
+      inset: auto;
+    }
+    .pg[data-live] .pg-img--m {
+      flex: none;
+      z-index: 2;
+    }
+    .pg[data-live] .pg-img--l .pg-wrap,
+    .pg[data-live] .pg-img--r .pg-wrap {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: clip;
+      max-width: calc(100% - 0.75rem);
+    }
+    .pg[data-live] .pg-img--r .pg-wrap {
+      margin-left: auto;
+    }
+    .pg[data-live] .pg-img :global(img) {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .pg[data-live] .pg-shade {
+      opacity: 0;
+    }
+    .pg[data-live] .pg-copy {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      pointer-events: none;
+    }
+    .pg[data-live] :global(.cw-ctas) {
+      pointer-events: auto;
+    }
+  }
+</style>

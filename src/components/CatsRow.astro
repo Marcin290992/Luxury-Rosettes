@@ -1,0 +1,71 @@
+---
+import Photo from './Photo.astro';
+import kita1 from '../assets/img/cats/kita.webp';
+import draco1 from '../assets/img/cats/draco.webp';
+import arya from '../assets/img/cats/arya-look.webp';
+import draco2 from '../assets/img/cats/draco-tall.webp';
+import '../styles/cats/base.css';
+import '../styles/cats/desktop.css';
+import '../styles/cats/mobile.css';
+
+// The breeding cats in turn. Only the photos here: the words are on the Our cats page, the titles on the Awards page. The name stays as the photo's alt text.
+const cats = [
+  { name: 'Kita', image: kita1 },
+  { name: 'Draco', image: draco2 },
+  { name: 'Arya', image: arya },
+  { name: 'Draco', image: draco1, still: true },
+];
+
+// Last stop of the row. Wording taken from the story section; to be replaced with the final copy
+---
+
+<!--
+  Chapter 4. Desktop: pinned; scrolling slides the row of cats sideways (photos drift against the cards for depth).
+  Mobile / reduced motion: a plain swipeable row.
+  The wrapper starts one screen early so this chapter slides over the end of the expanding photo before it.
+-->
+<div class="cats-cover">
+  <section class="cats" id="cats">
+    <div class="cats-sheet">
+    <div class="cats-track">
+      <div class="cats-intro">
+        <h2>Where they come from</h2>
+        <p class="lead">
+          Every litter begins with the two of them. Kita and Draco are part of our family, and everything we hope for in a Bengal. Every litter is planned with care.
+        </p>
+      </div>
+      {
+        cats.map((c) => (
+          <article class="cat">
+            <div class="cat-photo">
+              <Photo src={c.image} alt={c.name} widths={[500, 800, 1100]} sizes="(min-width:1024px) 28vw, 80vw" data-still={c.still ? "" : undefined} />
+            </div>
+          </article>
+        ))
+      }
+      <div class="cats-end" aria-hidden="true"></div>
+    </div>
+    <div class="cats-progress" aria-hidden="true"><div class="cats-fill"></div></div>
+    <span class="cats-count" aria-hidden="true"></span>
+    </div>
+  </section>
+</div>
+
+<script>
+  import gsap from 'gsap';
+  import { ScrollTrigger } from 'gsap/ScrollTrigger';
+  import { initDesktop } from '../scripts/cats/desktop';
+  import { initMobile } from '../scripts/cats/mobile';
+  import { mount } from '../scripts/lifecycle';
+
+  gsap.registerPlugin(ScrollTrigger);
+
+  mount(() => {
+    const stopDesktop = initDesktop();
+    const stopMobile = initMobile();
+    return () => {
+      stopDesktop();
+      stopMobile();
+    };
+  }, '#cats');
+</script>

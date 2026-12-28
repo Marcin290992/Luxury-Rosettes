@@ -24,7 +24,7 @@ export function initAboutHero(root: HTMLElement): () => void {
   mm.add('(prefers-reduced-motion: no-preference)', () => {
     const phone = matchMedia('(max-width: 768px)').matches;
     const pics = slots.map((s) => s.querySelector<HTMLElement>('.ah-pic')!);
-    const target = (slot: HTMLElement) => Number(slot.dataset.opacity ?? 1);
+    const target = (slot: HTMLElement) => Number((phone ? slot.dataset.phoneOpacity : undefined) ?? slot.dataset.opacity ?? 1);
 
     // before anything: the photos are away (the CSS hides them from the first frame, this puts them where they start)
     slots.forEach((slot, i) => {

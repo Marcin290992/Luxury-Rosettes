@@ -73,7 +73,7 @@ const grid = LUXURY_ROSETTES_SPIRAL.grid.map((n) => urls[n % urls.length]);
     flex-direction: column;
     justify-content: center;
     height: 100svh;
-    padding-block: 0;
+    padding: 0; /* as in the built scene, or the small line changes its width, and its line breaks, when the scene arrives */
   }
 </style>
 
@@ -103,8 +103,12 @@ const grid = LUXURY_ROSETTES_SPIRAL.grid.map((n) => urls[n % urls.length]);
     white-space: nowrap;
   }
   .sp-line {
+    box-sizing: border-box;
+    width: 100%;
     max-width: 30rem;
     margin: 1.25rem auto;
+    padding-inline: 1.5rem; /* its own room at the sides, the same before and after the scene is built */
+    text-wrap: balance;
     font-family: var(--font-heading);
     font-size: clamp(1.1rem, 1.6vw, 1.5rem);
     line-height: 1.3;

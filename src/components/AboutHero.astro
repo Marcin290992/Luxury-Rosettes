@@ -14,6 +14,7 @@ interface Slot {
   d: [string, string, string];
   m: [string, string, string];
   opacity: number;
+  phoneOpacity?: number; // on a phone, where it differs
   reveal: 'left' | 'right' | 'center';
   scale: boolean;
   mouse: number;
@@ -39,8 +40,9 @@ const { eyebrow, title, photos } = Astro.props;
           class="ah-slot"
           data-reveal={p.reveal}
           data-opacity={p.opacity}
+          data-phone-opacity={p.phoneOpacity}
           data-scale={p.scale ? 'true' : 'false'}
-          style={`--t:${p.d[0]};--l:${p.d[1]};--w:${p.d[2]};--mt:${p.m[0]};--ml:${p.m[1]};--mw:${p.m[2]};--z:${p.z};--o:${p.opacity};aspect-ratio:${p.aspect}`}
+          style={`--t:${p.d[0]};--l:${p.d[1]};--w:${p.d[2]};--mt:${p.m[0]};--ml:${p.m[1]};--mw:${p.m[2]};--z:${p.z};--o:${p.opacity};--mo:${p.phoneOpacity ?? p.opacity};aspect-ratio:${p.aspect}`}
         >
           <div class="ah-drift">
             <div class="ah-mouse" data-mouse={p.mouse}>
@@ -147,6 +149,9 @@ const { eyebrow, title, photos } = Astro.props;
       top: var(--mt);
       left: var(--ml);
       width: var(--mw);
+    }
+    .ah-pic {
+      opacity: var(--mo);
     }
   }
 

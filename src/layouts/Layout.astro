@@ -2,6 +2,7 @@
 import { ClientRouter } from 'astro:transitions';
 import CursorTrail from '../components/CursorTrail.astro';
 import ContactModal from '../components/ContactModal.astro';
+import { BUILD } from '../data/build';
 // the fonts are served from the site itself (no request to Google), only the Latin letters and only the weights the site uses
 import '@fontsource/cinzel-decorative/latin-400.css';
 import '@fontsource/cinzel-decorative/latin-700.css';
@@ -59,6 +60,7 @@ const jsonLd = [business, ...schema];
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <meta name="build" content={BUILD} />
     <meta name="viewport" content="width=device-width" />
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
@@ -152,6 +154,22 @@ const jsonLd = [business, ...schema];
       img.crossOrigin = 'anonymous';
       img.src = src;
     });
+  });
+
+  // A new version of the site went live while this tab was open: the next page is loaded in full, not swapped in. Swapped, its new scripts ran
+  // beside the old ones still alive, so everything was set up twice: the menu opened and closed again at one click (only "Close" was left on
+  // the button) and the scroll broke.
+  document.addEventListener('astro:before-preparation', (event) => {
+    const load = event.loader;
+    event.loader = async () => {
+      await load();
+      const build = (doc?: Document) => doc?.querySelector('meta[name="build"]')?.getAttribute('content');
+      const next = build(event.newDocument);
+      if (!next || next === build(document)) return;
+      if (event.navigationType === 'traverse') location.replace(event.to.href);
+      else location.assign(event.to.href);
+      await new Promise(() => {}); // the browser is leaving this page
+    };
   });
 
   // A click through to the home page: its photo is decoded before the new page is shown, and the page arrives without the black curtain of a

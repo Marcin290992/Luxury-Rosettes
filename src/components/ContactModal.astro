@@ -101,7 +101,22 @@ const STRIPES = 5;
 
         {
           tabs.filter((t) => !t.form).map((t) => (
-            <div class="panel" role="tabpanel" id={`panel-${t.id}`} aria-labelledby={`tab-${t.id}`} data-panel={t.id} hidden>
+            <div class="panel way" role="tabpanel" id={`panel-${t.id}`} aria-labelledby={`tab-${t.id}`} data-panel={t.id} hidden>
+              <span class="way-mark" aria-hidden="true">
+                <svg class="way-ring" viewBox="0 0 80 80"><circle cx="40" cy="40" r="39" /></svg>
+                <span class="way-disc">
+                  <svg class="way-icon" viewBox="0 0 24 24">
+                    {t.id === 'whatsapp' ? (
+                      <Fragment>
+                        <path d="M3.5 20.5l1.3-4.2a8.6 8.6 0 1 1 3.1 3z" />
+                        <path d="M8.8 8.2c.3-.6.9-.7 1.3-.4l1.1 2.1-.8 1.1c.8 1.5 1.9 2.5 3.4 3.200l1-.9 2.1 1.1c.1 1-.8 1.8-1.8 1.800-3.200-.2-6.900-3.800-6.900-6.700 0-.5.3-1 .6-1.300z" />
+                      </Fragment>
+                    ) : (
+                      <path d="M14 21v-7.500h2.600l.4-3h-3V8.600c0-.9.400-1.600 1.700-1.600H17V4.300a19 19 0 0 0-2.300-.1c-2.300 0-3.800 1.400-3.800 3.900v2.400H8.300v3h2.600V21" />
+                    )}
+                  </svg>
+                </span>
+              </span>
               <p class="way-note">{t.note}</p>
               <p class="way-blurb">{t.blurb}</p>
               <a class="send" href={t.href} target="_blank" rel="noopener noreferrer">
@@ -447,20 +462,81 @@ const STRIPES = 5;
     }
   }
   .way-note {
-    margin: 0 0 0.9rem;
+    margin: 0 0 0.7rem;
     font-family: var(--font-heading);
-    font-size: clamp(1.9rem, 3.8vw, 3.2rem);
+    font-size: clamp(1.7rem, 2.8vw, 2.6rem);
     line-height: 1.15;
+    font-variant-numeric: lining-nums;
+    text-wrap: balance;
     color: var(--cream);
     overflow-wrap: anywhere;
   }
   .way-blurb {
-    margin: 0 0 clamp(1.6rem, 4vh, 2.4rem);
-    max-width: 28rem;
+    margin: 0 0 clamp(1.1rem, 3svh, 2rem);
+    max-width: 22rem;
+    text-wrap: balance;
     font-size: 0.95rem;
     line-height: 1.7;
     color: rgba(239, 233, 220, 0.7);
   }
+  /* WhatsApp and Facebook: a card as tall as the form it takes the place of, so no bare space is left under a few lines. The mark stands in
+     the dashed ring, the site's signature. */
+  .panels > .panel.way {
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    padding: 1.5rem;
+    text-align: center;
+    border: 1px solid rgba(239, 233, 220, 0.16);
+    border-radius: 10px;
+    background: radial-gradient(120% 70% at 50% 0%, color-mix(in srgb, var(--gold) 12%, transparent), transparent 70%);
+  }
+  .way-mark {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: clamp(4.5rem, 11svh, 6rem);
+    aspect-ratio: 1;
+    margin-bottom: clamp(0.9rem, 2.4svh, 1.6rem);
+  }
+  .way-ring {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    fill: none;
+    stroke: var(--gold);
+    stroke-width: 1px;
+    stroke-dasharray: 3 6;
+  }
+  .way-ring circle,
+  .way-icon path {
+    vector-effect: non-scaling-stroke;
+  }
+  .way-disc {
+    display: grid;
+    place-items: center;
+    width: 74%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--gold) 14%, transparent);
+  }
+  .way-icon {
+    width: 52%;
+    fill: none;
+    stroke: var(--gold);
+    stroke-width: 1.2px;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .way .send {
+    justify-content: space-between;
+    width: min(100%, 20rem);
+  }
+
   /* fields: no boxes, only a line under the words, which turns gold when it is the one being written in */
   .contact-form {
     display: grid;
@@ -635,16 +711,30 @@ const STRIPES = 5;
   }
 
   @media (max-width: 860px) {
-    /* compact: on a phone the whole screen (emblem, title, tabs, the three fields, Send and the address to copy) stands on one screen, with nothing
+    /* compact: on a phone the whole screen (title, tabs, the three fields, Send and the address to copy) stands on one screen, with nothing
        to scroll to, so every size below follows the height of the screen (svh) */
     .contact-stage {
       padding: 0.9rem 1.25rem calc(0.9rem + env(safe-area-inset-bottom, 0px));
     }
-    /* one column: the emblem and the name in the middle, a little lower and larger than the title under them; Close at the top right corner */
+    /* one column. The emblem and the name are one small row in the top left, level with the round X, so they stay clear of the cat's face in
+       the photo, which stands under them */
     .contact-head {
       position: relative;
-      display: block;
-      padding-top: clamp(0.3rem, 1.6svh, 0.9rem);
+      display: flex;
+      align-items: center;
+      min-height: 44px;
+    }
+    .contact-brand {
+      gap: 0.6rem;
+    }
+    .contact-brand :global(img) {
+      height: 44px;
+    }
+    .contact-title-brand {
+      font-size: 0.92rem;
+    }
+    .contact-sub {
+      display: none;
     }
     /* Close: a round X at the top right, the same button as the gallery's (the word is for the large screens) */
     .contact-head .contact-close {
@@ -664,24 +754,6 @@ const STRIPES = 5;
     .contact-close-word {
       display: none;
     }
-    .contact-brand {
-      flex-direction: column;
-      gap: 0.6rem;
-      margin: 0 auto;
-      text-align: center;
-    }
-    .contact-brand-text {
-      text-align: center;
-    }
-    .contact-brand :global(img) {
-      height: clamp(2.6rem, 8.5svh, 4.6rem); /* larger than the title under it, and it follows the height of the screen */
-    }
-    .contact-title-brand {
-      font-size: 1rem;
-    }
-    .contact-sub {
-      display: none; /* the emblem and the name say it */
-    }
     .contact-body {
       grid-template-columns: 1fr;
       align-items: start;
@@ -691,14 +763,14 @@ const STRIPES = 5;
       flex: 1 0 auto;
       align-content: center;
     }
-    /* a tablet or a phone: the portrait is a band across the top, behind the emblem, that fades into the dark of the form (the words below stand on
+    /* a tablet or a phone: the portrait is a band across the top that fades into the dark of the form (the words below stand on
        plain dark, so they always read well) */
     .contact-photo {
       position: absolute;
-      inset: 0 0 auto 0;
+      inset: 3.5rem 0 auto 0; /* under the emblem's row */
       z-index: -1;
       width: 100%;
-      height: 46svh;
+      height: 44svh;
       justify-self: stretch;
       max-height: none;
     }
@@ -708,8 +780,8 @@ const STRIPES = 5;
       aspect-ratio: auto;
       max-height: none;
       opacity: 0.5;
-      -webkit-mask-image: linear-gradient(to bottom, #000 25%, transparent);
-      mask-image: linear-gradient(to bottom, #000 25%, transparent);
+      -webkit-mask-image: linear-gradient(to bottom, transparent, #000 16%, #000 45%, transparent);
+      mask-image: linear-gradient(to bottom, transparent, #000 16%, #000 45%, transparent);
     }
     .contact-title {
       font-size: clamp(1.55rem, 6.6vw, 2.6rem); /* one line on a phone: the form gets the room */
@@ -718,7 +790,7 @@ const STRIPES = 5;
       white-space: nowrap;
     }
     .way-note {
-      font-size: clamp(1.8rem, 8vw, 2.4rem);
+      font-size: clamp(1.6rem, 7vw, 2.2rem);
     }
   }
 
@@ -760,7 +832,7 @@ const STRIPES = 5;
       margin-top: 0.3rem;
     }
     .contact-send .send,
-    .panel > .send {
+    .way .send {
       justify-content: space-between;
       min-height: 48px;
       padding: 0 1.5rem;
@@ -788,12 +860,6 @@ const STRIPES = 5;
 
   /* a short screen (an iPhone SE, a small Android): the same, a little tighter still */
   @media (max-width: 860px) and (max-height: 760px) {
-    .contact-brand :global(img) {
-      height: clamp(2.4rem, 7.5svh, 3.6rem);
-    }
-    .contact-brand {
-      gap: 0.4rem;
-    }
     .field {
       gap: 0.2rem;
     }

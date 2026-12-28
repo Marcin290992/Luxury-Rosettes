@@ -75,7 +75,7 @@ function buildLayer(zIndex: number): Layer {
     if (has || drewSomething) renderer.render(scene, camera);
     // and while there is nothing on it the canvas is taken out of the page's compositing altogether (a full-screen transparent layer over the page costs
     // on every frame of every scroll)
-    if (has !== drewSomething) host.style.display = has ? '' : 'none';
+    if (has !== drewSomething) host.style.visibility = has ? '' : 'hidden'; // (not display: on Android the canvas flashed as it came back)
     drewSomething = has;
   };
   raf = requestAnimationFrame(loop);

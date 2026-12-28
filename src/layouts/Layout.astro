@@ -127,6 +127,7 @@ const jsonLd = [business, ...schema];
   import { mount } from '../scripts/lifecycle';
   import { initLenis, destroyLenis } from '../scripts/lenis';
   import { initDebug } from '../scripts/debug-log';
+  import { initAndroidPhotos } from '../scripts/android-photos';
   import { setupScrollRestore } from '../scripts/scroll-restore';
   import { settleLayout } from '../scripts/scroller';
   import { refreshWhenSettled } from '../scripts/refresh-when-settled';
@@ -244,6 +245,8 @@ const jsonLd = [business, ...schema];
     document.addEventListener('pointerup', () => release(false), options);
     document.addEventListener('pointercancel', () => release(true), options);
   }
+
+  mount(initAndroidPhotos);
 
   initDebug(); // only does anything when the page is opened with ?debug=1
   setupScrollRestore(); // going back returns to the section the reader left; any other way in opens a page at its top
@@ -385,7 +388,8 @@ const jsonLd = [business, ...schema];
     button {
       touch-action: manipulation; /* no wait for a second tap */
     }
-    [data-pressed] {
+    /* (not the gallery's photos: a picture that dims and shrinks under every touch, also the one that starts a scroll, seemed to blink) */
+    [data-pressed]:not(.lg-link) {
       opacity: 0.6 !important;
       scale: 0.97;
       transition-duration: 0s !important;

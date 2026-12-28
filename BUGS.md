@@ -322,3 +322,34 @@ Sprawdzone na telefonie przez właściciela: działa. Commit `2373326`.
 **Uwaga przy zmianach w `photo-canvas.ts`:** `begin()` musi robić `ctx.reset()`. Samo `clearRect` zostawia przycięcie z poprzedniej klatki: łatki robią się za małe, a wokół zdjęć zostają obrysy.
 
 **Gdyby wracało:** otworzyć stronę z `?debug=1` i sprawdzić w linii na dole `android true`. Jeśli `false`, poprawić wykrywanie w `android.ts`. Jeśli `true`, szukać w tym miejscu `clip-path`, `mask`, `filter` albo zaokrąglenia z `overflow: hidden` na czymś, co się rusza, i narysować to na canvasie. Nie wracać do `will-change` / `force3D` ani do samego `decoding="sync"`: nie wystarczyły.
+
+## Mac (M1 i M5): animacje szły w około 30 fps
+
+**Objaw:** na MacBookach Air M1 i M5 sceny WebGL chodziły jak w 30 fps, a potem mniej klatek było też w sekcji Why Bengals na Home. Na Windowsie i iPhonie było płynnie. To nie był limit systemu ani przeglądarki: testufo.com pokazywało na tym samym Macu 60 fps.
+
+**Na czym polegał problem:** za dużo pełnoekranowego malowania w każdej klatce, w gęstości Retina (2x, czyli cztery razy więcej pikseli).
+1. **Szkło menu.** `backdrop-filter` nad czymś, co się rusza, jest liczony od nowa w każdej klatce. Nad nieruchomym tłem prawie nic nie kosztuje.
+2. **Sceny WebGL i ślad kursora**, dwa canvasy na cały ekran jeden nad drugim, w wysokiej gęstości.
+3. **Why Bengals, napis BENGALS.** Papier z wyciętym napisem był maską SVG, którą przeglądarka malowała od nowa na cały ekran przy każdej zmianie skali.
+4. **Why Bengals, wejście zdjęcia kota.** Zdjęcie z dwiema maskami też było malowane od nowa przy każdej zmianie rozmiaru.
+
+**Poprawka (tylko Mac z myszą lub gładzikiem, `lightMac()` w `mac.ts`; reszta bez zmian):**
+- `nav-pill.ts`, `NavPill.astro`: na Awards, w Galerii, na Kittens i nad sekcją Why Bengals zwinięty pasek jest ciemny, bez rozmycia (`.plain-glass`). Otwarte menu jest szklane wszędzie. Rozmycie włącza się i wyłącza tylko pod pełnym kolorem, żeby nie mrugało.
+- `luxuryrosettes-spiral.ts`, `spin-shutter.ts`, `luxurybengal-paper.ts`: pod otwartym menu sceny stoją (zdarzenie `nav-menu`), więc szkło nie ma czego przeliczać.
+- `render-scale.ts`, `spin-shutter.ts`, `CursorTrail.astro`: mniejsza gęstość scen (około 1,5x), ślad kursora ukryty, gdy się nie rusza.
+- `knock-canvas.ts`: napis BENGALS rysowany na canvasie zamiast maski SVG. Rozmiar, krój i kolor czyta z ukrytego SVG.
+- `why-bengals.ts`: zdjęcie ma własną warstwę (`will-change`), jest malowane raz i potem tylko skalowane.
+
+**Pomiar Why Bengals** (emulacja Maca, 1440 × 900 w 2x; czas procesora w procesie strony na tym samym odcinku przewijania, nie fps):
+
+| Moment | Przed | Po |
+|---|---|---|
+| wejście zdjęcia | 2,3 s | 1,6 s |
+| napis BENGALS | 4,4 s | 1,1 s |
+| ciemne pasy | 2,5 s | 0,9 s |
+
+Samo rozmycie paska podwajało pracę procesu graficznego przy karcie i napisie (0,37–0,39 s z nim, 0,19 s bez niego).
+
+**Stan:** właściciel potwierdził na Macu, że działa płynnie (commity `ee4a9c1`, `38e09d2`, `38f25c1`). Liczb fps z Maca nie zapisano. Nie wiadomo też, ile na scenach WebGL dało samo szkło, a ile lżejsze sceny i ślad kursora, bo zmieniły się naraz.
+
+**Gdyby wracało:** `?fps=1` pokazuje licznik klatek (`?fps=0` wyłącza), `?gl=full` wyłącza poprawki dla Maca, `?gl=light` je przywraca. Szukać `backdrop-filter`, maski SVG albo `mask-image` na czymś dużym, co się rusza lub skaluje. Odstępy między klatkami w emulacji nic nie pokazują (zawsze 16 ms): trzeba mierzyć czas procesora (`SystemInfo.getProcessInfo` w Chrome).

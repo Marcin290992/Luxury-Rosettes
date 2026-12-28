@@ -82,6 +82,10 @@ export const SHEET = {
 // To try another tempo without a rebuild: open the home page with ?divesecs=3 (kept for the session; ?divesecs= brings the default back).
 export const DIVE_PACE = {
   minSecs: tune('divesecs', 3), // the opening (dive, cream wash, entrance of step 01) takes at least this many seconds. Higher = calmer
+  // laptops, going back up from step 01 to the hero: quicker than the way down. To try: ?backsecs=2.2 (kept for the session)
+  backSecs: tune('backsecs', 1.7),
+  // phones and tablets (a finger): the same limit, shorter, so the picture still answers the swipe. To try: ?touchsecs=2 (kept for the session)
+  touchSecs: tune('touchsecs', 1.6),
   hurry: 3, // far behind (more than the whole opening), it goes this many times faster per opening's length it is behind
   exactWithin: 0.05, // past the opening: closer than this (timeline units, ~40 px) it is exactly with the page
   catchUpSecs: 0.3, // past the opening, catching up from further behind: a soft glide with this time constant, never a jump

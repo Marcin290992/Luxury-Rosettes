@@ -43,3 +43,14 @@
   for = "/gallery/*"
   [headers.values]
     Cache-Control = "public, max-age=120"
+
+# the old site's blog is gone: whoever comes from a search result or a saved link lands on the home page
+[[redirects]]
+  from = "/blog"
+  to = "/"
+  status = 301
+
+[[redirects]]
+  from = "/blog/*"
+  to = "/"
+  status = 301

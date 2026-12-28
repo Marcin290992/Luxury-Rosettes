@@ -37,7 +37,7 @@ import { breadcrumb } from '../data/seo';
 <Layout
   title="Bengal Show Awards & Champions — Luxury Rosettes"
   description="Show titles and awards won by the Bengal cats of Luxury Rosettes: proof of the quality of our champion bloodlines."
-  schema={[breadcrumb(['Awards', '/awards'])]}
+  schema={[breadcrumb(['Awards', '/awards/'])]}
 >
   <NavPill />
   <LuxuryRosettesSpiral
@@ -49,7 +49,7 @@ import { breadcrumb } from '../data/seo';
   <LuxuryRosettesList items={awards} />
   <!-- the last screen, as on the home page: the photo shrinks as the footer rises -->
   <div class="ending">
-    <Closing fact="The modern Bengal breed began with Jean Mill, a breeder in the United States who crossed domestic cats with the Asian leopard cat." photo={closingPhoto} eyebrow="The line continues" heading={['Who will be', 'the next one?']} cta={{ label: 'Available kittens', href: '/available-kittens' }} />
+    <Closing fact="The modern Bengal breed began with Jean Mill, a breeder in the United States who crossed domestic cats with the Asian leopard cat." photo={closingPhoto} eyebrow="The line continues" heading={['Who will be', 'the next one?']} cta={{ label: 'Available kittens', href: '/available-kittens/' }} />
     <Footer />
   </div>
 </Layout>

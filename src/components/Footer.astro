@@ -28,6 +28,7 @@ import emblem from '../assets/logo/logo-emblem.svg';
         <button type="button" data-contact-trigger>Contact</button>
       </nav>
       <p class="copy">© {new Date().getFullYear()} Luxury Rosettes · TICA registered Bengal cattery</p>
+      <p class="by">Website by <a href="https://primetriskelion.com/" target="_blank" rel="noopener">Prime Triskelion</a></p>
     </div>
   </div>
 </footer>
@@ -130,6 +131,25 @@ import emblem from '../assets/logo/logo-emblem.svg';
     opacity: 0.75;
     margin: 0;
   }
+  /* who built the site: a quiet line of its own under the rest */
+  .by {
+    flex-basis: 100%;
+    margin: 0;
+    text-align: center;
+    font-size: 0.75rem;
+    color: rgba(239, 233, 220, 0.6);
+  }
+  .by a {
+    display: inline-block;
+    padding: 0.5rem 0.25rem;
+    color: var(--cream);
+    text-decoration: none;
+    transition: color var(--hover-time, 0.3s);
+  }
+  .by a:hover,
+  .by a:focus-visible {
+    color: var(--gold);
+  }
   .contacts {
     display: none;
   }
@@ -212,6 +232,10 @@ import emblem from '../assets/logo/logo-emblem.svg';
     .copy {
       font-size: 0.68rem;
       opacity: 0.55;
+    }
+    .by {
+      font-size: 0.68rem;
+      margin-top: 0.25rem;
     }
   }
 </style>

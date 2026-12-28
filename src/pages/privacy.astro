@@ -1,0 +1,137 @@
+---
+import Layout from '../layouts/Layout.astro';
+import NavPill from '../components/NavPill.astro';
+import Footer from '../components/Footer.astro';
+import { breadcrumb } from '../data/seo';
+
+// The privacy policy (UK GDPR). It says what the site really does: the contact form (Netlify Forms), the visit statistics without cookies
+// (Cloudflare), the hosting (Netlify). Change the form, add statistics or anything that stores something on the visitor's device: change this too.
+const EMAIL = 'luxuryrosettes@yahoo.com';
+---
+
+<Layout
+  title="Privacy Policy — Luxury Rosettes"
+  description="How Luxury Rosettes uses the details you send through this website, and your rights under UK data protection law."
+  schema={[breadcrumb(['Privacy policy', '/privacy/'])]}
+>
+  <NavPill />
+  <main>
+    <article>
+      <h1>Privacy <em>policy</em></h1>
+      <p class="updated">Last updated: December 2026</p>
+
+      <h2>Who we are</h2>
+      <p>
+        Luxury Rosettes is a family Bengal cattery in High Wycombe, United Kingdom. We decide how the details you give us through this website are
+        used (we are the “data controller”). You can reach us at <a href={`mailto:${EMAIL}`}>{EMAIL}</a> or on +44 7514 951289.
+      </p>
+
+      <h2>What we collect</h2>
+      <p>
+        When you use the contact form we receive your name, your email address and your message, with anything you choose to write in it. The form
+        service also records technical details of the sending, such as your IP address, to keep spam out. If you call us, email us or message us on
+        WhatsApp or Facebook, we receive what you send that way.
+      </p>
+
+      <h2>Why we use it</h2>
+      <p>
+        We use your details to answer you, to talk with you about a kitten and, if you go ahead, to arrange the reservation and the handover. We do
+        this because you asked us to, before any agreement between us, and because we have a legitimate interest in replying to people who write to
+        us. We do not send marketing and we never sell your details.
+      </p>
+
+      <h2>Who else handles it</h2>
+      <ul>
+        <li><strong>Netlify</strong> hosts this website and receives the messages sent through the form.</li>
+        <li><strong>Yahoo</strong> provides our email.</li>
+        <li><strong>Cloudflare</strong> counts visits to the website for us, without cookies and without identifying you.</li>
+        <li><strong>WhatsApp</strong> and <strong>Facebook</strong>, only if you choose to contact us there; their own privacy policies apply.</li>
+      </ul>
+      <p>Some of these companies process data outside the UK. Where they do, they rely on the safeguards that UK data protection law requires.</p>
+
+      <h2>How long we keep it</h2>
+      <p>
+        We keep an enquiry for up to 12 months after our last contact, and then delete it. If you take a kitten home we keep the details connected with
+        the sale for as long as the law and our lifetime support need them.
+      </p>
+
+      <h2>Cookies</h2>
+      <p>
+        This website sets no cookies and uses no advertising trackers. Your browser may keep a few technical notes while the tab is open, such as where
+        you were on a page. They never leave your device and are gone when you close it.
+      </p>
+
+      <h2>Your rights</h2>
+      <p>
+        You can ask us for a copy of your details, ask us to correct or delete them, or object to how we use them. Write to
+        <a href={`mailto:${EMAIL}`}>{EMAIL}</a> and we will answer within one month. If you are not happy with our answer you can complain to the
+        Information Commissioner’s Office at <a href="https://ico.org.uk/make-a-complaint/" target="_blank" rel="noopener noreferrer">ico.org.uk</a>.
+      </p>
+    </article>
+  </main>
+  <div class="end-ground">
+    <Footer />
+  </div>
+</Layout>
+
+<style>
+  main {
+    background: var(--paper);
+    color: var(--ink);
+    padding: clamp(8rem, 18vh, 11rem) 1.5rem clamp(4rem, 10vh, 7rem);
+  }
+  article {
+    max-width: 40rem;
+    margin: 0 auto;
+    font-family: var(--font-body);
+    font-size: 0.92rem;
+    line-height: 1.8;
+  }
+  h1 {
+    font-family: var(--font-heading);
+    font-weight: 300;
+    font-size: clamp(2.8rem, 8vw, 5rem);
+    line-height: 1;
+    margin: 0 0 1rem;
+  }
+  h1 em {
+    color: var(--gold-deep);
+  }
+  .updated {
+    margin: 0 0 2.5rem;
+    font-size: 0.72rem;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    opacity: 0.6;
+  }
+  h2 {
+    font-family: var(--font-heading);
+    font-weight: 400;
+    font-size: 1.7rem;
+    line-height: 1.15;
+    margin: 0;
+    padding-top: 2rem;
+    border-top: var(--dash-divider);
+  }
+  p,
+  ul {
+    margin: 0.8rem 0 2rem;
+  }
+  ul {
+    padding-left: 1.2rem;
+  }
+  a {
+    color: var(--gold-deep);
+    overflow-wrap: anywhere;
+  }
+  .end-ground {
+    background: #0d0b09;
+  }
+  /* no photo above the footer here, so it needs no room to sit over one */
+  .end-ground :global(.foot) {
+    min-height: 0;
+  }
+  .end-ground :global(.foot-in) {
+    padding-top: 4rem;
+  }
+</style>

@@ -1,5 +1,7 @@
 ---
 import emblem from '../assets/logo/logo-emblem.svg';
+
+const EMAIL = 'luxuryrosettes@yahoo.com';
 ---
 
 <footer class="foot" data-footer>
@@ -9,7 +11,11 @@ import emblem from '../assets/logo/logo-emblem.svg';
       <a class="mail" href="tel:+447514951289">+44 7514 951289</a>
       <div class="social">
         <a href="https://www.facebook.com/people/Luxuryrosettes-Bengal-cattery/100091469460702/" target="_blank" rel="noopener noreferrer">Facebook</a>
-        <a href="mailto:luxuryrosettes@yahoo.com">luxuryrosettes@yahoo.com</a>
+        <!-- the address is not written out: the button copies it (it shows only if the browser refuses to copy) -->
+        <button type="button" class="copy-mail" data-footer-copy={EMAIL}>
+          <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><rect x="5.5" y="5.5" width="9" height="9" rx="2"></rect><path d="M10.5 5.5V3.5a2 2 0 0 0-2-2h-5a2 2 0 0 0-2 2v5a2 2 0 0 0 2 2h2"></path></svg>
+          <span data-copy-label="Copy email">Copy email</span>
+        </button>
         <a href="https://wa.me/447514951289" target="_blank" rel="noopener noreferrer">WhatsApp</a>
       </div>
     </div>
@@ -17,7 +23,13 @@ import emblem from '../assets/logo/logo-emblem.svg';
     <ul class="contacts">
       <li><a href="tel:+447514951289"><span>Phone</span>+44 7514 951289</a></li>
       <li><a href="https://wa.me/447514951289" target="_blank" rel="noopener noreferrer"><span>WhatsApp</span>Send a message</a></li>
-      <li><a href="mailto:luxuryrosettes@yahoo.com"><span>Email</span>luxuryrosettes@yahoo.com</a></li>
+      <li>
+        <button type="button" class="copy-mail" data-footer-copy={EMAIL}>
+          <span>Email</span>
+          <span class="value"><span data-copy-label="Copy address">Copy address</span>
+          <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><rect x="5.5" y="5.5" width="9" height="9" rx="2"></rect><path d="M10.5 5.5V3.5a2 2 0 0 0-2-2h-5a2 2 0 0 0-2 2v5a2 2 0 0 0 2 2h2"></path></svg></span>
+        </button>
+      </li>
       <li><a href="https://www.facebook.com/people/Luxuryrosettes-Bengal-cattery/100091469460702/" target="_blank" rel="noopener noreferrer"><span>Facebook</span>Luxuryrosettes</a></li>
     </ul>
     <div class="bottom">
@@ -28,10 +40,56 @@ import emblem from '../assets/logo/logo-emblem.svg';
         <button type="button" data-contact-trigger>Contact</button>
       </nav>
       <p class="copy">© {new Date().getFullYear()} Luxury Rosettes · TICA registered Bengal cattery</p>
-      <p class="by">Website by <a href="https://primetriskelion.com/" target="_blank" rel="noopener">Prime Triskelion</a></p>
+      <p class="by"><a href="/privacy/">Privacy policy</a> · Website by <a href="https://primetriskelion.com/" target="_blank" rel="noopener">Prime Triskelion</a></p>
     </div>
   </div>
+  <span class="copy-said" role="status" aria-live="polite"></span>
 </footer>
+
+<script>
+  // copying the email address (one listener for the whole visit: it works on every page the router swaps in)
+  let timer = 0;
+  document.addEventListener('click', async (e) => {
+    const btn = (e.target as Element).closest<HTMLElement>('[data-footer-copy]');
+    if (!btn) return;
+    const address = btn.dataset.footerCopy!;
+    let done = false;
+    try {
+      await navigator.clipboard.writeText(address);
+      done = true;
+    } catch {
+      // the old way, for a browser that refuses the clipboard; if that fails too, the address is shown to be selected by hand
+      const area = document.createElement('textarea');
+      area.value = address;
+      area.style.cssText = 'position:fixed;opacity:0';
+      document.body.append(area);
+      area.select();
+      try {
+        done = document.execCommand('copy');
+      } catch {
+        done = false;
+      }
+      area.remove();
+    }
+    const label = btn.querySelector<HTMLElement>('[data-copy-label]')!;
+    const said = btn.closest('footer')!.querySelector<HTMLElement>('.copy-said')!;
+    label.textContent = done ? 'Email copied' : address;
+    said.textContent = done ? 'Email address copied' : '';
+    btn.dataset.state = done ? 'ok' : 'error';
+    window.clearTimeout(timer);
+    timer = window.setTimeout(
+      () => {
+        document.querySelectorAll<HTMLElement>('[data-footer-copy]').forEach((b) => {
+          const l = b.querySelector<HTMLElement>('[data-copy-label]')!;
+          l.textContent = l.dataset.copyLabel!;
+          delete b.dataset.state;
+        });
+        said.textContent = '';
+      },
+      done ? 2500 : 15000,
+    );
+  });
+</script>
 
 <style>
   .foot {
@@ -89,6 +147,7 @@ import emblem from '../assets/logo/logo-emblem.svg';
     margin-top: 2.25rem;
   }
   .social a,
+  .social button,
   nav a,
   nav button {
     all: unset;
@@ -99,12 +158,41 @@ import emblem from '../assets/logo/logo-emblem.svg';
     transition: color var(--hover-time, 0.3s);
   }
   .social a:hover,
+  .social button:hover,
   nav a:hover,
   nav button:hover,
   .social a:focus-visible,
+  .social button:focus-visible,
   nav a:focus-visible,
   nav button:focus-visible {
     color: var(--gold);
+  }
+  .social .copy-mail {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-width: 8.5em; /* the words change to "Email copied": the row does not shift */
+  }
+  .copy-mail svg {
+    flex: none;
+    color: var(--gold);
+  }
+  .social .copy-mail[data-state='ok'],
+  .contacts .copy-mail[data-state='ok'] .value {
+    color: var(--gold);
+  }
+  .copy-mail[data-state='error'] [data-copy-label] {
+    user-select: text;
+    overflow-wrap: anywhere;
+  }
+  .copy-said {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
   .bottom {
     display: flex;
@@ -188,7 +276,15 @@ import emblem from '../assets/logo/logo-emblem.svg';
     .contacts li {
       border-bottom: 1px dashed rgba(239, 233, 220, 0.25);
     }
-    .contacts a {
+    .contacts button {
+      all: unset;
+      box-sizing: border-box;
+      width: 100%;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .contacts a,
+    .contacts button {
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -200,7 +296,16 @@ import emblem from '../assets/logo/logo-emblem.svg';
       text-align: right;
       overflow-wrap: anywhere;
     }
-    .contacts span {
+    .contacts .value {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+    .contacts button:focus-visible {
+      outline: 1px solid var(--gold);
+    }
+    .contacts li > a > span,
+    .contacts button > span:first-child {
       font-size: 0.68rem;
       letter-spacing: 0.22em;
       text-transform: uppercase;

@@ -399,7 +399,7 @@ const scenes = [
   }
   /* ---- pinned sequence (the script sets data-live) ---- */
   .why[data-live] .why-track {
-    --screens: 5.05; /* how many screens of scrolling the pinned part lasts */
+    --screens: 5.4; /* how many screens of scrolling the pinned part lasts */
     height: calc(100vh * var(--screens));
     height: calc(100lvh * var(--screens)); /* lvh: constant when the mobile address bar slides away */
     padding: 0;
@@ -543,7 +543,7 @@ const scenes = [
   /* the pinned part is shorter on a phone and a tablet */
   @media (max-width: 1023px) {
     .why[data-live] .why-track {
-      --screens: 5.55; /* the first scene opens on the pinned screen too */
+      --screens: 5.9; /* the first scene opens on the pinned screen too */
     }
     /* On a phone and a tablet the heading stands in the upper part of the screen (under the pill) and the first scene (photo, statement,
        caption) sits right under it on the same pinned screen; the script moves it onto the stage and opens it there in place. Nothing is pulled
@@ -602,8 +602,10 @@ const scenes = [
     backdrop-filter: none;
     background: rgba(13, 11, 9, calc(0.84 * var(--glass)));
   }
-  .why[data-live] .why-fact > :global(.why-card),
-  .why[data-live] .why-fact > :global(.why-card > *) {
+  .why[data-live] .why-fact > :global(.why-card) {
     will-change: transform, opacity;
+  }
+  .why[data-live] .why-fact > :global(.why-card > *) {
+    will-change: opacity;
   }
 </style>

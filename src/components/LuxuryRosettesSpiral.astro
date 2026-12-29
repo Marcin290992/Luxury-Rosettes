@@ -201,14 +201,20 @@ const grid = LUXURY_ROSETTES_SPIRAL.grid.map((n) => urls[n % urls.length]);
      script). The small line is plain text: it has no animation and is simply there. */
   .sp[data-live] :global(.sp-big .sp-lit) {
     display: inline-block;
-    filter: blur(12px);
+    filter: blur(6px);
     opacity: 0;
     transition:
-      filter 0.65s ease,
-      opacity 0.65s ease;
+      filter 1.5s cubic-bezier(0.3, 0, 0.2, 1),
+      opacity 1.5s cubic-bezier(0.3, 0, 0.2, 1);
   }
   .sp[data-live].is-in :global(.sp-big .sp-lit) {
     filter: blur(0);
     opacity: 1;
+  }
+  /* the opening has already played in this session */
+  .sp[data-live].is-seen :global(.sp-big .sp-lit) {
+    filter: none;
+    opacity: 1;
+    transition: none;
   }
 </style>

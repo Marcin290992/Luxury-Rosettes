@@ -126,15 +126,25 @@ for (const size of [[320, 568], [390, 844], [768, 1024], [1440, 900]] as Size[])
 for (const size of [[390, 844], [1440, 900]] as Size[]) {
   test(`awards come in by themselves ${size.join('x')}`, async ({ browser }, info) => {
     const { page } = await open(browser, '/awards/', size);
-    // from the moment the scene is built: a second later the words are whole on the screen (three.js over the network is not measured here)
+    // the opening is calm: the words first, then the photos, about 3.5 s in all; it is looked at once it rests
+    await expect(page.locator('.sp-top .sp-lit').last()).toHaveCSS('opacity', '1');
+    await expect(page.locator('.sp-canvas')).toHaveCSS('opacity', '1');
+    await page.waitForTimeout(1800);
     await page.screenshot({ path: shot(info.project.name, `awards-rest-${size.join('x')}`) });
     const b = await boxes(page, { top: '.sp-top', bottom: '.sp-bottom' });
     for (const w of Object.values(b)) {
       expect.soft(w.left).toBeGreaterThanOrEqual(-1);
       expect.soft(w.right).toBeLessThanOrEqual(size[0] + 1);
     }
-    await expect(page.locator('.sp-canvas')).toHaveCSS('opacity', '1');
-    await expect(page.locator('.sp-top .sp-lit').last()).toHaveCSS('opacity', '1');
+    // back on the page in the same session: nothing plays again, all of it stands in the same place as soon as it is built
+    await page.goto('/about/');
+    await page.goto('/awards/');
+    await page.waitForFunction(() => document.querySelector('.sp[data-live] .sp-lit') && !document.documentElement.classList.contains('sp-pending'));
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    expect.soft(await page.locator('.sp-top .sp-lit').last().evaluate((el) => getComputedStyle(el).opacity)).toBe('1');
+    const again = await boxes(page, { top: '.sp-top', bottom: '.sp-bottom' });
+    expect.soft(Math.abs(again.top.left - b.top.left)).toBeLessThanOrEqual(1);
+    expect.soft(Math.abs(again.bottom.left - b.bottom.left)).toBeLessThanOrEqual(1);
     await page.context().close();
   });
 }

@@ -426,9 +426,15 @@ export const NAV_SCROLLED_AT = 40; // px of scrolling after which the glass gets
 // ---- Luxury Rosettes spiral (the intro of the awards page: photos ride a spiral ribbon, then fly into a grid, then stripes cover the screen) ----
 export const LUXURY_ROSETTES_SPIRAL = {
   spinScreens: 7, // screens of scrolling the opening takes (the photos fall, the spiral rises and leaves, then the grid is laid)
-  // the opening comes in by itself, before any scrolling: the words slide in as far as they are whole, the first photos fall to where `fallRest`
-  // (0..1 of the fall) has them; the scroll goes on from there
-  enterSecs: 0.7,
+  // the opening comes in by itself, before any scrolling, and calmly: the words appear almost in their place and drift the last bit, then the first
+  // photos come up and settle where `fallRest` (0..1 of the fall) has them; the scroll goes on from there. (The words used to fly in across the
+  // whole screen and the photos to drop from outside it, in 0.7 s: too hard for this page.)
+  wordsSecs: 2.4,
+  wordsDrift: 0.07, // how far the words drift, in screen widths
+  photosDelay: 0.7, // s after the words
+  photosSecs: 2.8,
+  photosFade: 1.4,
+  photosFrom: 0.62, // where the photos start, as a share of `fallRest`: already open and near their place
   fallRest: 0.27, // the first ones stand over the words then, clear of the small line
   exitScreens: 1.5, // screens the stripes take to cover the scene
   hover: 1.12, // how much a photo grows under the mouse

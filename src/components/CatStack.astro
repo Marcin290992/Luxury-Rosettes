@@ -52,6 +52,7 @@ const { cards, pull, lead } = Astro.props;
   import gsap from 'gsap';
   import { ScrollTrigger } from 'gsap/ScrollTrigger';
   import { SplitText } from 'gsap/SplitText';
+  import { speakSplit } from '../scripts/spoken';
   import { mount } from '../scripts/lifecycle';
   import { WORD_HIDDEN } from '../scripts/settings';
   import { drawStripes } from '../scripts/stripes';
@@ -92,6 +93,7 @@ const { cards, pull, lead } = Astro.props;
         const role = SplitText.create(item.querySelector('.cs-role')!, { type: 'words', mask: 'words' });
         const name = SplitText.create(item.querySelector('.cs-name')!, { type: 'words', mask: 'words' });
         const line = SplitText.create(item.querySelector('.cs-line')!, { type: 'words', mask: 'words' });
+        [role, line].forEach(speakSplit);
         splits.push(role, name, line);
         const words = [...role.words, ...name.words, ...line.words];
         gsap.from(words, {

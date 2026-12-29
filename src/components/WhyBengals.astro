@@ -100,12 +100,13 @@ const scenes = [
             </figure>
           </div>
           <div class="why-text">
-            <p class="why-statement" aria-label={s.text}>
+            <p class="why-statement">
               {s.text.split(' ').map((w) => (
                 <Fragment>
                   <span class="w" aria-hidden="true"><span>{w}</span></span>{' '}
                 </Fragment>
               ))}
+              <span class="spoken">{s.text}</span>
             </p>
             <i class="trait-line" aria-hidden="true"></i>
             <div class="why-by">

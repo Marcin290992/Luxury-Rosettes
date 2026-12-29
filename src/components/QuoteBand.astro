@@ -32,6 +32,7 @@ const { quote, by, source = 'Facebook review', image, alt = '' } = Astro.props;
   import gsap from 'gsap';
   import { ScrollTrigger } from 'gsap/ScrollTrigger';
   import { SplitText } from 'gsap/SplitText';
+  import { speakSplit } from '../scripts/spoken';
   import { mount } from '../scripts/lifecycle';
   import { WORD_HIDDEN } from '../scripts/settings';
 
@@ -75,6 +76,7 @@ const { quote, by, source = 'Facebook review', image, alt = '' } = Astro.props;
       // the words of the review, then the name, rise out of their windows
       const quote = SplitText.create(root.querySelector('.qb-quote')!, { type: 'words', mask: 'words' });
       const by = SplitText.create(root.querySelector('.qb-by')!, { type: 'words', mask: 'words' });
+      speakSplit(by);
       splits.push(quote, by);
       const arrive = { trigger: root.querySelector('.qb-copy'), start: 'top 75%', toggleActions: 'play none none reverse' };
       gsap.from(quote.words, { yPercent: WORD_HIDDEN, duration: 1.1, stagger: 0.02, ease: 'power3.out', scrollTrigger: arrive });

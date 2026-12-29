@@ -51,14 +51,14 @@ const columns = [0, 1, 2, 3].map((c) => tiles.slice(c * 4, c * 4 + 4));
         ))
       }
     </div>
-    <div class="si-about-text"><h3>{collection}</h3></div>
+    <div class="si-about-text"><h2>{collection}</h2></div>
   </section>
   <div class="si-hold" aria-hidden="true"></div>
 
   {
     closing && (
       <section class="si-outro">
-        <h3>{closing}</h3>
+        <h2>{closing}</h2>
       </section>
     )
   }
@@ -81,7 +81,7 @@ const columns = [0, 1, 2, 3].map((c) => tiles.slice(c * 4, c * 4 + 4));
     display: flow-root; /* the margin under the held section stays inside, so there is room for it to stay put */
   }
   .si h1,
-  .si h3 {
+  .si h2 {
     font-family: var(--font-heading);
     font-weight: 400;
     line-height: 1.02;
@@ -90,7 +90,7 @@ const columns = [0, 1, 2, 3].map((c) => tiles.slice(c * 4, c * 4 + 4));
   .si h1 {
     font-size: clamp(2.6rem, 6vw, 5.5rem);
   }
-  .si h3 {
+  .si h2 {
     font-size: clamp(1.8rem, 3.2vw, 3rem);
   }
 
@@ -158,8 +158,8 @@ const columns = [0, 1, 2, 3].map((c) => tiles.slice(c * 4, c * 4 + 4));
     object-fit: cover;
     display: block;
   }
-  .si-about-text h3,
-  .si-outro h3 {
+  .si-about-text h2,
+  .si-outro h2 {
     max-width: 40rem;
     margin: 0 auto;
   }

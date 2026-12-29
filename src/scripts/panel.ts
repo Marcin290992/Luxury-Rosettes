@@ -1,17 +1,57 @@
-// The breeder's panel (pages/panel.astro). ONLY THE LOOK for now: the kittens are samples kept in memory, any password signs in and `save` sends
-// nothing. The real one will ask a function on the server, which alone holds the key to Sanity.
+// The breeder's panel (pages/panel.astro): the list of kittens is read from the server, changed here, and sent back whole when "Publish" is pressed. The
+// server (netlify/lib/panel.ts) checks the password and writes to Sanity; Sanity then has the site built anew.
 
-type Kitten = { id: number; name: string; status: 'available' | 'reserved'; line: string; text: string; alt: string; photos: string[] };
+type Photo = { id: string; url: string };
+type Kitten = { key: string; name: string; status: 'available' | 'reserved'; line: string; text: string; alt: string; photos: Photo[] };
+type List = { rev: string | null; kittens: Kitten[] };
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const MAX_PHOTOS = 3;
-let nextId = 1;
-let published: Kitten[] = (JSON.parse(document.body.dataset.kittens ?? '[]') as Omit<Kitten, 'id'>[]).map((k) => ({ ...k, id: nextId++ }));
-let kittens: Kitten[] = structuredClone(published);
+const PHOTO_SIDE = 2400; // px, the longer side of a photo that is sent (the site itself shows it smaller)
+const PHOTO_BYTES = 3_800_000; // what the server takes
+let nextId = 1; // a kitten that is not on the server yet has a key of this page's own ("new-1")
+let rev: string | null = null; // the version of the list this page has read
+let published: Kitten[] = [];
+let kittens: Kitten[] = [];
+let loaded = false;
 let busy = false;
 
-/** Will send the list to the server; in the preview it only takes a moment. */
-const save = async (_list: Kitten[]) => new Promise<void>((r) => setTimeout(r, 900));
+// ---- the server ----
+class Refused extends Error {
+  constructor(public status: number) {
+    super(`refused: ${status}`); // status 0: no answer at all (no internet)
+  }
+}
+async function call<T>(path: string, body?: unknown): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(`/api/${path}`, {
+      method: body === undefined ? 'GET' : 'POST',
+      body: body === undefined ? undefined : body instanceof ArrayBuffer ? body : JSON.stringify(body),
+      headers: body === undefined || body instanceof ArrayBuffer ? {} : { 'Content-Type': 'application/json' },
+    });
+  } catch {
+    throw new Refused(0);
+  }
+  if (!res.ok) throw new Refused(res.status);
+  try {
+    return (await res.json()) as T;
+  } catch {
+    throw new Refused(503); // a page instead of an answer: the functions are not running here (`npm run dev`)
+  }
+}
+const why = (e: unknown) => {
+  const status = e instanceof Refused ? e.status : -1;
+  if (status === 0) return 'Check your internet connection and try again.';
+  if (status === 503) return 'The panel is not set up yet.';
+  return 'Something went wrong. Please try again in a moment.';
+};
+const take = (list: List) => {
+  rev = list.rev;
+  published = list.kittens;
+  kittens = structuredClone(published);
+  loaded = true;
+};
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLElementTagNameMap[K]> = {}, ...children: (Node | string)[]) => {
   const node: HTMLElement = document.createElement(tag);
@@ -24,7 +64,7 @@ let toastTimer = 0;
 const toast = (text: string) => {
   $('toast').textContent = text;
   clearTimeout(toastTimer);
-  toastTimer = window.setTimeout(() => ($('toast').textContent = ''), 5000);
+  toastTimer = window.setTimeout(() => ($('toast').textContent = ''), 8000);
 };
 
 const ask = (title: string, text: string, yes: string, no = 'Cancel') =>
@@ -68,7 +108,7 @@ const move = (index: number, by: number) => {
 
 const row = (k: Kitten, i: number) => {
   const choice = (value: Kitten['status'], label: string) => {
-    const input = el('input', { type: 'radio', name: `status-${k.id}`, value, checked: k.status === value });
+    const input = el('input', { type: 'radio', name: `status-${k.key}`, value, checked: k.status === value });
     input.addEventListener('change', () => {
       k.status = value;
       drawBar();
@@ -86,7 +126,7 @@ const row = (k: Kitten, i: number) => {
   return el(
     'li',
     { className: 'kitten' },
-    el('img', { className: 'thumb', src: k.photos[0], alt: '' }),
+    k.photos[0] ? el('img', { className: 'thumb', src: k.photos[0].url, alt: '' }) : el('div', { className: 'thumb' }),
     el('div', {}, el('h2', { textContent: k.name }), el('p', { className: 'soft', textContent: k.line })),
     status,
     el('div', { className: 'tools' }, edit, el('div', { className: 'order' }, step(-1), step(1))),
@@ -105,8 +145,9 @@ const editor = $<HTMLDialogElement>('editor');
 const form = $<HTMLFormElement>('editor-form');
 const file = $<HTMLInputElement>('file');
 let editing: Kitten | null = null; // null: a new one
-let photos: string[] = [];
-let slot = 0;
+let photos: Photo[] = [];
+let sending = 0; // photos on their way to the server
+let opened = 0; // counts the openings of the editor: a photo that arrives after it was closed belongs to nobody
 let before = '';
 
 const field = (name: string) => form.elements.namedItem(name) as HTMLInputElement;
@@ -120,7 +161,7 @@ const read = () => ({
 });
 
 const drawPhotos = () => {
-  const boxes = photos.map((src, i) => {
+  const boxes = photos.map((photo, i) => {
     const label = i ? `photo ${i + 1}` : 'main photo';
     const remove = el('button', { type: 'button', textContent: 'Remove', ariaLabel: `Remove ${label}` });
     remove.addEventListener('click', () => {
@@ -128,27 +169,65 @@ const drawPhotos = () => {
       drawPhotos();
       $('photos').querySelector<HTMLButtonElement>('button')?.focus();
     });
-    return el('div', { className: 'photo' }, el('img', { className: 'thumb', src, alt: label }), remove);
+    return el('div', { className: 'photo' }, el('img', { className: 'thumb', src: photo.url, alt: label }), remove);
   });
   if (photos.length < MAX_PHOTOS) {
-    const add = el('button', { type: 'button', className: 'slot', textContent: 'Add photo' });
-    add.addEventListener('click', () => {
-      slot = photos.length;
-      file.click();
-    });
+    const add = el('button', { type: 'button', className: 'slot', textContent: sending ? 'Uploading…' : 'Add photo', disabled: sending > 0 });
+    add.addEventListener('click', () => file.click());
     boxes.push(el('div', { className: 'photo' }, add));
   }
   $('photos').replaceChildren(...boxes);
-  if (photos.length) $('photo-error').hidden = true;
+  if (photos.length) photoError('');
+  $<HTMLButtonElement>('done').disabled = sending > 0;
 };
+function photoError(text: string) {
+  $('photo-error').textContent = text;
+  $('photo-error').hidden = !text;
+}
 
-file.addEventListener('change', () => {
+/** A photo from the phone as a JPEG of a sensible size (a phone's own is often larger than the server takes). */
+async function shrink(picked: File): Promise<Blob> {
+  const image = await createImageBitmap(picked);
+  let scale = Math.min(1, PHOTO_SIDE / Math.max(image.width, image.height));
+  const canvas = el('canvas');
+  for (let quality = 0.88; ; quality -= 0.1) {
+    canvas.width = Math.round(image.width * scale);
+    canvas.height = Math.round(image.height * scale);
+    const c = canvas.getContext('2d')!;
+    c.fillStyle = '#fff'; // under a picture with holes in it
+    c.fillRect(0, 0, canvas.width, canvas.height);
+    c.drawImage(image, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, 'image/jpeg', quality));
+    if (!blob) throw new Error('no picture');
+    if (blob.size <= PHOTO_BYTES || quality < 0.5) return blob;
+    scale *= 0.85;
+  }
+}
+
+file.addEventListener('change', async () => {
   const picked = file.files?.[0];
   file.value = '';
   if (!picked) return;
-  if (!picked.type.startsWith('image/')) return toast('That file is not a photo.');
-  photos[slot] = URL.createObjectURL(picked);
+  const mine = opened;
+  photoError('');
+  sending++;
   drawPhotos();
+  let error = '';
+  try {
+    const small = await shrink(picked).catch(() => null);
+    if (!small) error = 'This file could not be opened as a photo. Try another one.';
+    else {
+      const photo = await call<Photo>('panel/photo', await small.arrayBuffer());
+      if (mine === opened && !photos.some((p) => p.id === photo.id)) photos.push(photo);
+    }
+  } catch (e) {
+    if (e instanceof Refused && e.status === 401) signInAgain();
+    error = e instanceof Refused && e.status === 401 ? 'Sign in and add the photo again.' : `The photo was not added. ${why(e)}`;
+  }
+  if (mine !== opened) return;
+  sending = 0;
+  drawPhotos();
+  if (error) photoError(error);
 });
 
 const nameError = (on: boolean) => {
@@ -158,6 +237,8 @@ const nameError = (on: boolean) => {
 
 function openEditor(k: Kitten | null) {
   editing = k;
+  opened++;
+  sending = 0;
   $('editor-title').textContent = k ? `Edit ${k.name}` : 'Add kitten';
   $('remove').hidden = !k;
   field('name').value = k?.name ?? '';
@@ -167,7 +248,7 @@ function openEditor(k: Kitten | null) {
   (form.elements.namedItem('status') as RadioNodeList).value = k?.status ?? 'available';
   photos = [...(k?.photos ?? [])];
   nameError(false);
-  $('photo-error').hidden = true;
+  photoError('');
   drawPhotos();
   before = JSON.stringify(read());
   editor.showModal();
@@ -175,7 +256,8 @@ function openEditor(k: Kitten | null) {
 }
 
 const closeEditor = async () => {
-  if (JSON.stringify(read()) !== before && !(await ask('Leave without keeping your changes?', 'What you changed on this kitten will be lost.', 'Leave', 'Keep editing'))) return;
+  if ((sending || JSON.stringify(read()) !== before) && !(await ask('Leave without keeping your changes?', 'What you changed on this kitten will be lost.', 'Leave', 'Keep editing'))) return;
+  opened++;
   editor.close();
 };
 editor.addEventListener('cancel', (e) => {
@@ -188,13 +270,14 @@ field('name').addEventListener('input', () => nameError(false));
 
 form.addEventListener('submit', (e) => {
   e.preventDefault();
+  if (sending) return;
   const values = read();
   nameError(!values.name);
-  $('photo-error').hidden = !!values.photos.length;
+  photoError(values.photos.length ? '' : 'Add at least one photo.');
   if (!values.photos.length) return $('photos').querySelector('button')?.focus();
   if (!values.name) return field('name').focus();
   if (editing) Object.assign(editing, values);
-  else kittens.push({ id: nextId++, ...values });
+  else kittens.push({ key: `new-${nextId++}`, ...values });
   editor.close();
   draw();
 });
@@ -208,7 +291,7 @@ $('remove').addEventListener('click', async () => {
   $('title').focus();
 });
 
-// ---- publishing, signing in and out ----
+// ---- publishing ----
 $('add').addEventListener('click', () => openEditor(null));
 $('discard').addEventListener('click', async () => {
   if (!(await ask('Undo all changes?', 'The list goes back to what is on the website now.', 'Undo all'))) return;
@@ -219,31 +302,93 @@ $('publish-go').addEventListener('click', async () => {
   busy = true;
   $('app').inert = true;
   drawBar();
-  const list = structuredClone(kittens);
-  await save(list);
-  published = list;
+  let text = '';
+  try {
+    take(await call<List>('panel/kittens', { rev, kittens: kittens.map((k) => ({ ...k, photos: k.photos.map((p) => p.id) })) }));
+    text = 'Published. The website shows it in a few minutes.';
+  } catch (e) {
+    const status = e instanceof Refused ? e.status : -1;
+    if (status === 401) signInAgain();
+    else if (status === 409) void reload();
+    else text = `Not published. ${why(e)}`;
+  }
   busy = false;
   $('app').inert = false;
-  drawBar();
-  toast('Preview: this is where your changes would go to the website.');
+  draw();
+  if (text) toast(text);
 });
+// somebody (another phone, the Studio) has changed the list since this page read it
+async function reload() {
+  if (!(await ask('The list has changed', 'It was updated somewhere else after you opened this page. Load the new list and make your changes again.', 'Load the new list', 'Not now'))) return;
+  try {
+    take(await call<List>('panel/kittens'));
+    draw();
+  } catch (e) {
+    toast(why(e));
+  }
+}
 
-const show = (signedIn: boolean) => {
-  $('login').hidden = signedIn;
-  $('app').hidden = !signedIn;
+// ---- signing in and out ----
+const show = (what: 'login' | 'app') => {
+  $('wait').hidden = true;
+  $('login').hidden = what !== 'login';
+  $('app').hidden = what !== 'app';
   scrollTo(0, 0);
 };
-$<HTMLFormElement>('login-form').addEventListener('submit', (e) => {
-  e.preventDefault();
-  (e.target as HTMLFormElement).reset();
-  show(true);
+const loginError = (text: string) => {
+  $('login-error').textContent = text;
+  $('login-error').hidden = !text;
+};
+// the 30 days are over in the middle of the work: what was changed stays on this page and is there again after signing in
+let resume = false; // a kitten was open in the editor: it opens again as it was
+function signInAgain() {
+  resume = editor.open;
+  editor.close();
+  show('login');
+  loginError('Please sign in again. Your changes are still here.');
+}
+const start = async () => {
+  if (!loaded) take(await call<List>('panel/kittens'));
+  show('app');
   draw();
-  $('title').focus();
+};
+const loginForm = $<HTMLFormElement>('login-form');
+loginForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const go = $<HTMLButtonElement>('login-go');
+  const password = loginForm.elements.namedItem('password') as HTMLInputElement;
+  loginError('');
+  go.disabled = true;
+  try {
+    await call('panel-login', { password: password.value.trim() });
+    await start();
+    password.value = '';
+    if (resume) editor.showModal();
+    else $('title').focus();
+    resume = false;
+  } catch (err) {
+    const status = err instanceof Refused ? err.status : -1;
+    loginError(status === 401 ? 'That password is not right.' : status === 429 ? 'Too many tries. Wait a minute and try again.' : why(err));
+    if (status === 401) password.select();
+  }
+  go.disabled = false;
 });
 $('sign-out').addEventListener('click', async () => {
   if (changed() && !(await ask('Sign out without publishing?', 'Your changes are not on the website yet and will be lost.', 'Sign out'))) return;
-  kittens = structuredClone(published);
-  show(false);
+  try {
+    await call('panel/logout', {});
+  } catch (e) {
+    return toast(`You are still signed in. ${why(e)}`);
+  }
+  published = kittens = [];
+  loaded = false;
+  resume = false;
+  loginError('');
+  show('login');
+});
+start().catch((e) => {
+  show('login');
+  if (!(e instanceof Refused && e.status === 401)) loginError(why(e));
 });
 window.addEventListener('beforeunload', (e) => {
   if (changed()) e.preventDefault();

@@ -1,25 +1,14 @@
 ---
 // The breeder's own panel for the Available kittens page: add a kitten, mark one Available or Reserved, change the order, take one off the list.
-// FOR NOW ONLY THE LOOK: sample kittens, any password signs in, nothing is sent or saved (scripts/panel.ts, `save`). The fields are those of the
-// Sanity document (studio/schemaTypes/kittensPage.ts). It is a page of its own, without the site's Layout (no scroll effects, no statistics), is
-// linked from nowhere, asks not to be indexed and is left out of the sitemap (astro.config.mjs).
-import { getImage, Image } from 'astro:assets';
+// The list and the photos go through a function on the server, which alone holds the key to Sanity (netlify/lib/panel.ts; how it is set up:
+// docs/panel.md). The fields are those of the Sanity document (studio/schemaTypes/kittensPage.ts). It is a page of its own, without the site's Layout
+// (no scroll effects, no statistics), is linked from nowhere, asks not to be indexed and is left out of the sitemap (astro.config.mjs).
+import { Image } from 'astro:assets';
 import '@fontsource/cormorant-garamond/latin-500.css';
 import '@fontsource/montserrat/latin-400.css';
 import '@fontsource/montserrat/latin-500.css';
 import logo from '../assets/logo/logo.svg'; // the whole one: the emblem with the name
 import arya from '../assets/img/cats/arya-look.webp';
-import emma from '../assets/img/kittens/emma.webp';
-import elsa from '../assets/img/kittens/elsa.webp';
-import looking from '../assets/img/kittens/tree-looking.webp';
-import stretch from '../assets/img/kittens/tree-stretch.webp';
-
-const small = async (src: ImageMetadata) => (await getImage({ src, width: 640, format: 'webp' })).src;
-const kittens = [
-  { name: 'Emma', status: 'available', line: 'Gentle and affectionate little girl', text: 'Emma likes to stay close to her people. She enjoys games with balls and toy mice, and a warm lap for a nap afterwards.', alt: '', photos: [await small(emma)] },
-  { name: 'Elsa', status: 'reserved', line: 'Curious and confident little girl', text: 'Elsa is always the first to see what is going on. She loves chasing feather toys and climbing, then settles down for a cuddle.', alt: '', photos: [await small(elsa)] },
-  { name: 'Sample kitten', status: 'available', line: 'A few words about the kitten', text: 'The description goes here.', alt: '', photos: [await small(looking), await small(stretch)] },
-];
 ---
 
 <!doctype html>
@@ -31,21 +20,23 @@ const kittens = [
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>Kittens panel | Luxury Rosettes</title>
   </head>
-  <body data-kittens={JSON.stringify(kittens)}>
-    <p class="demo">Preview of the panel. Nothing you change here is saved.</p>
+  <body>
+    <p class="wait" id="wait">Loading…</p>
 
     <!-- signing in -->
-    <main class="login" id="login">
+    <main class="login" id="login" hidden>
       <div class="login-photo"><Image src={arya} alt="" widths={[800, 1260]} sizes="50vw" loading="eager" /></div>
       <form class="login-form" id="login-form">
         <img class="logo" src={logo.src} alt="Luxury Rosettes Bengal Cattery" width="404" height="328" />
         <h1>Welcome back</h1>
         <p class="soft">Sign in to look after your kittens page.</p>
+        <input type="text" name="username" value="Kittens panel" autocomplete="username" hidden />
         <label class="field">
           <span>Password</span>
-          <input type="password" name="password" autocomplete="current-password" required />
+          <input type="password" name="password" autocomplete="current-password" autocapitalize="none" spellcheck="false" required aria-describedby="login-error" />
         </label>
-        <button class="btn main" type="submit">Sign in</button>
+        <p class="error" id="login-error" role="alert" hidden></p>
+        <button class="btn main" type="submit" id="login-go">Sign in</button>
       </form>
     </main>
 
@@ -91,11 +82,11 @@ const kittens = [
             <legend>Photos</legend>
             <p class="hint">The first photo is the one on the page. Visitors see the others when they tap it.</p>
             <div class="photos" id="photos"></div>
-            <p class="error" id="photo-error" hidden>Add at least one photo.</p>
+            <p class="error" id="photo-error" role="alert" hidden></p>
           </fieldset>
           <label class="field">
             <span>Name</span>
-            <input name="name" maxlength="40" autocomplete="off" aria-describedby="name-error" />
+            <input name="name" maxlength="60" autocomplete="off" aria-describedby="name-error" />
             <span class="error" id="name-error" hidden>Give the kitten a name.</span>
           </label>
           <fieldset class="field">
@@ -107,21 +98,21 @@ const kittens = [
           </fieldset>
           <label class="field">
             <span>In a few words</span>
-            <input name="line" maxlength="80" placeholder="Curious and playful little girl" autocomplete="off" />
+            <input name="line" maxlength="300" placeholder="Curious and playful little girl" autocomplete="off" />
           </label>
           <label class="field">
             <span>Description</span>
-            <textarea name="text" rows="5"></textarea>
+            <textarea name="text" rows="5" maxlength="5000"></textarea>
           </label>
           <label class="field">
             <span>What is in the main photo (optional)</span>
-            <input name="alt" maxlength="120" placeholder="A Bengal kitten on a cat tree" autocomplete="off" />
+            <input name="alt" maxlength="300" placeholder="A Bengal kitten on a cat tree" autocomplete="off" />
             <span class="hint">For Google and for people who cannot see the photo.</span>
           </label>
           <button class="btn danger" type="button" id="remove">Remove from the page</button>
         </div>
         <footer class="sheet-foot">
-          <button class="btn main" type="submit">Done</button>
+          <button class="btn main" type="submit" id="done">Done</button>
         </footer>
       </form>
     </dialog>
@@ -176,13 +167,7 @@ const kittens = [
   h1 { font-size: clamp(2.6rem, 6vw, 3.75rem); }
   h1:focus { outline: none; }
   .soft { color: var(--soft); }
-  .demo {
-    padding: 0.5rem 1rem;
-    background: var(--tint);
-    color: var(--soft);
-    font-size: 0.875rem;
-    text-align: center;
-  }
+  .wait { display: grid; place-items: center; min-height: 100svh; color: var(--soft); }
 
   .btn {
     display: inline-flex;
@@ -230,7 +215,7 @@ const kittens = [
 
   /* signing in */
   .logo { display: block; width: 17rem; max-width: 100%; height: auto; }
-  .login { display: grid; min-height: calc(100svh - 2.3rem); }
+  .login { display: grid; min-height: 100svh; }
   .login-photo { display: none; }
   .login-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 60% 40%; }
   .login-form { display: flex; flex-direction: column; justify-content: center; gap: 1.25rem; width: min(100% - 2.5rem, 23rem); margin-inline: auto; padding-block: 2rem; }
@@ -338,7 +323,8 @@ const kittens = [
   .photo { display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; }
   .photo button { min-height: 2.75rem; padding: 0; border: 0; background: none; color: var(--soft); font: 500 0.875rem/1.2 var(--body); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
   .photo button.slot { aspect-ratio: 1; padding: 0.25rem; border: 1px dashed var(--field); border-radius: 10px; color: var(--ink); text-decoration: none; }
-  .photo button.slot:hover { background: var(--card); }
+  .photo button.slot:hover { background: var(--tint); }
+  .photo button.slot:disabled { color: var(--soft); cursor: default; }
 
   .ask { width: min(100% - 2.5rem, 26rem); margin: auto; padding: 1.75rem; border-radius: 10px; }
   .ask h2 { margin-bottom: 0.6rem; font-size: 1.75rem; }

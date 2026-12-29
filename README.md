@@ -34,6 +34,10 @@ studio/         Sanity Studio (schema and configuration)
 docs/           working notes
 ```
 
+## The breeder's panel
+
+`/panel` is where the breeder changes the list of kittens without the Studio. How it is set up: `docs/panel.md`.
+
 ## Sanity
 
 Copy `.env.example` to `.env` and set `SANITY_PROJECT_ID` and `SANITY_DATASET`. Without them the site builds with

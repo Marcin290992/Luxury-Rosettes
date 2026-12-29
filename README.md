@@ -14,6 +14,7 @@ The kittens on the Available kittens page are managed in [Sanity](https://www.sa
 | `npm run build` | Build the site into `dist/` |
 | `npm run preview` | Preview the build locally |
 | `npm run check` | Type-check the project |
+| `npm test` | Responsive tests on the built site (`npm run build` first; browsers once: `npx playwright install --with-deps chromium webkit`) |
 
 The Sanity Studio is a separate project in `studio/`: run the commands above from that folder
 (`npm run dev` for `localhost:3333`, `npm run deploy` to publish it to `*.sanity.studio`).

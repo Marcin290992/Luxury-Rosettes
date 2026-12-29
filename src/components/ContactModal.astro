@@ -414,12 +414,11 @@ const STRIPES = 5;
     letter-spacing: 0.14em;
     text-transform: uppercase;
     color: rgba(239, 233, 220, 0.55);
-    transition: border-color var(--hover-time, 0.32s) cubic-bezier(0.65, 0, 0.35, 1), background-color var(--hover-time, 0.32s) ease;
+    transition: border-color var(--hover-time, 0.32s) cubic-bezier(0.65, 0, 0.35, 1);
   }
   .tab[aria-selected='true'] {
     color: var(--gold);
     border-color: color-mix(in srgb, var(--gold) 70%, transparent);
-    background: color-mix(in srgb, var(--gold) 14%, transparent);
   }
   .tab:focus-visible {
     outline: 1px solid var(--gold);
@@ -498,7 +497,6 @@ const STRIPES = 5;
     text-align: center;
     border: 1px solid rgba(239, 233, 220, 0.16);
     border-radius: 10px;
-    background: radial-gradient(120% 70% at 50% 0%, color-mix(in srgb, var(--gold) 12%, transparent), transparent 70%);
   }
   .way-mark {
     position: relative;
@@ -528,7 +526,6 @@ const STRIPES = 5;
     width: 74%;
     aspect-ratio: 1;
     border-radius: 50%;
-    background: color-mix(in srgb, var(--gold) 14%, transparent);
   }
   .way-icon {
     width: 52%;

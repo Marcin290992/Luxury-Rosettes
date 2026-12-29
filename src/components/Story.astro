@@ -75,7 +75,7 @@ const small = [
               src={p.src}
               alt={p.alt}
               widths={[700, 1100, 1600]}
-              sizes="(min-width:1024px) 45vw, 90vw"
+              sizes="(max-width:1199px) and (orientation:portrait) 90vw, (min-width:1024px) 45vw, 90vw"
               loading="eager"
             />
           </div>
@@ -94,7 +94,7 @@ const small = [
               src={p.src}
               decorative
               widths={[500, 800]}
-              sizes="(min-width:1024px) 20vw, 50vw"
+              sizes="(max-width:1199px) and (orientation:portrait) 50vw, (min-width:1024px) 20vw, 50vw"
               loading="eager"
             />
           </div>
@@ -225,10 +225,15 @@ const small = [
   }
 
   /* ---- Phones and tablets: pinned portrait layout (script sets data-mobile) ---- */
+  /* One column: photos, words with the button, progress line. The photos give up their height first, so nothing can lie over anything else
+     on a low screen. The three steps share one cell, as tall as the longest of them: nothing moves from step to step. */
   .story[data-mobile] {
     position: relative;
-    display: block;
-    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    box-sizing: border-box;
+    padding: var(--nav) 0 calc(var(--bar, 0px) + var(--foot));
     overflow: hidden;
     height: 100vh;
     height: 100lvh; /* constant when the mobile address bar slides in or out */
@@ -237,6 +242,11 @@ const small = [
   }
   .story[data-mobile] .photos {
     display: block;
+    order: 1;
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: var(--band);
   }
   .story[data-mobile] .shape {
     position: absolute;
@@ -244,8 +254,9 @@ const small = [
   }
   /* svh = the viewport with the address bar showing; unlike px read from the script it never changes while scrolling */
   .story[data-mobile] {
-    --nav: 104px;
     --band: calc(100svh * 0.42);
+    --nav: max(104px, calc(1.25rem + 66px + var(--band) * 0.045)); /* the menu bar, and the dotted ring that stands 4% out of the photo */
+    --foot: 4svh;
   }
   @media (min-width: 700px) {
     .story[data-mobile] {
@@ -254,15 +265,15 @@ const small = [
   }
   .story[data-mobile] .big {
     z-index: 1;
-    top: var(--nav);
-    height: var(--band);
+    top: 0;
+    height: 100%;
     width: 62vw;
     left: 34vw;
   }
   .story[data-mobile] .small {
     z-index: 2;
-    top: calc(var(--nav) + var(--band) * 0.5);
-    height: calc(var(--band) * 0.5);
+    top: 50%;
+    height: 50%;
     width: 37vw;
     left: 4vw;
   }
@@ -273,10 +284,10 @@ const small = [
     aspect-ratio: auto;
   }
   .story[data-mobile] .texts {
-    position: absolute;
-    left: 6vw;
-    right: 6vw;
-    top: calc(var(--nav) + var(--band) + 1.6rem);
+    order: 2;
+    position: relative;
+    flex: 0 0 auto;
+    margin: 1.6rem 6vw 0;
     display: grid;
     gap: 0;
     z-index: 3;
@@ -300,15 +311,44 @@ const small = [
     display: flex;
     align-items: center;
     gap: 1rem;
-    position: absolute;
-    left: 6vw;
-    bottom: calc(var(--bar, 0px) + 4svh);
+    order: 3;
+    position: relative;
+    flex: 0 0 auto;
+    margin: auto 6vw 0; /* at the foot of the screen, whatever is left between */
+    padding-top: 1.2rem;
     z-index: 3;
     font-family: var(--font-body);
     font-size: 0.75rem;
   }
   .story[data-mobile] .line {
     width: min(14rem, 52vw);
+  }
+
+  /* a low phone (360 x 640, an iPhone SE with the browser's bars): smaller words, everything closer together */
+  @media (max-width: 860px) and (max-height: 690px) {
+    .story[data-mobile] {
+      --nav: 98px;
+      --foot: 2.5svh;
+    }
+    .story[data-mobile] .texts {
+      margin-top: 1.2rem;
+    }
+    .story[data-mobile] .eyebrow {
+      margin-bottom: 0.6rem;
+    }
+    .story[data-mobile] .heading {
+      font-size: 1.5rem;
+      margin-bottom: 1rem;
+    }
+    .story[data-mobile] .progress {
+      padding-top: 0.9rem;
+    }
+  }
+  /* a very low one: the photos get the room of the progress line */
+  @media (max-width: 860px) and (max-height: 600px) {
+    .story[data-mobile] .progress {
+      display: none;
+    }
   }
 
   /* ---- Desktop pinned layout (script sets data-pinned) ---- */

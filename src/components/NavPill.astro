@@ -80,15 +80,14 @@ const isCurrent = (href: string) =>
 
 <style>
   /* The pill paints no background of its own: the glass is a layer behind its content. The layer has the size of the OPEN pill all the time
-     and is only revealed down to the pill's height (clip-path), so the element with the backdrop blur never changes size. */
+     and is only revealed down to the pill's height (clip-path), so the element never changes size. */
   .nav-pill {
     --text: #f3efe4;
-    --glass: rgba(24, 20, 16, 0.5);
+    --glass: rgb(30, 26, 22); /* one solid dark colour on every page and in every state, the same as under a finger (half clear, it was grey on the light sections) */
     --border: rgba(255, 255, 255, 0.2);
     --ease: cubic-bezier(0.65, 0, 0.35, 1);
     --head: 58px; /* the header's height */
     --radius: 34px;
-    --blur: 10px;
     --intro: 1; /* 0-1: how much of the pill is shown while it arrives with the home page's intro (see Hero.astro) */
     --nav-y: 0px;
     --open-h: calc(var(--head) + 2px + min(100dvh - 7rem, 44rem)); /* the pill's height when open (the script puts the measured one here) */
@@ -109,11 +108,6 @@ const isCurrent = (href: string) =>
     --radius: 28px;
     transition: border-radius 0.6s var(--ease); /* opening */
   }
-  /* stronger glass once the page scrolls (readability over light sections) and while the menu is open */
-  .nav-pill.is-scrolled,
-  .nav-pill.expanded {
-    --glass: rgba(24, 20, 16, 0.7);
-  }
 
   .nav-glass {
     position: absolute;
@@ -123,7 +117,7 @@ const isCurrent = (href: string) =>
     height: var(--open-h);
     z-index: -1;
     pointer-events: none;
-    opacity: var(--intro); /* the glass's own opacity: unlike the pill's, it leaves the blur its view of the page */
+    opacity: var(--intro);
     background: var(--glass);
     clip-path: inset(0 0 calc(var(--open-h) - var(--head) - 2px) 0 round var(--radius));
     transition: background 0.25s ease, clip-path 0.3s var(--ease);
@@ -142,34 +136,6 @@ const isCurrent = (href: string) =>
     border-radius: inherit;
     clip-path: none;
     transition: background 0.25s ease;
-  }
-
-  @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
-    .nav-glass {
-      -webkit-backdrop-filter: blur(var(--blur)) saturate(140%);
-      backdrop-filter: blur(var(--blur)) saturate(140%);
-    }
-    /* Chromium: the same blur, and the edge bends the light (glass-surface.ts adds the class and the filter) */
-    .nav-glass.glass-refract {
-      backdrop-filter: blur(var(--blur)) var(--glass-filter) saturate(140%);
-    }
-  }
-  /* a Mac, a page with a WebGL scene (nav-pill.ts): the closed bar is one solid colour without the blur, the open menu is glass. The blur only ever
-     changes behind the solid colour, so its switching is not seen: opening, it is on at once and the colour then thins out; closing, the colour
-     fills in first and the blur goes when the menu has folded. */
-  .nav-pill.plain-glass:not(.expanded) {
-    --glass: rgb(24, 20, 16);
-  }
-  .nav-pill.plain-glass:not(.expanded) .nav-glass {
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-    transition: background 0.25s ease, -webkit-backdrop-filter 0s 0.35s, backdrop-filter 0s 0.35s;
-  }
-  /* without blur support: a solid-enough background */
-  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-    .nav-pill {
-      --glass: rgba(24, 20, 16, 0.92);
-    }
   }
 
   /* A phone or a tablet (a finger): no glass, no transparency at all. The bar is one solid colour in every state (closed, scrolled, open, in a page
@@ -569,6 +535,14 @@ const isCurrent = (href: string) =>
     .expanded .nav-footer { transition-delay: 0.72s; }
     /* the chosen link stays marked while the pages change */
     .nav-pill.leaving .chosen .nav-char { color: var(--gold); }
+  }
+
+  /* a large tablet: the bar is 60px high there, and corners rounder than half of that left a light hairline against its shadow */
+  @media (pointer: coarse) and (min-width: 1024px) {
+    .nav-pill,
+    .nav-pill.expanded {
+      --radius: 30px;
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {

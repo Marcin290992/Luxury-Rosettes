@@ -78,6 +78,7 @@ export function initLuxuryRosettesSpiral(root: HTMLElement, o = LUXURY_ROSETTES_
     // small and then enlarged: it looked slightly soft for a moment, once, on the way back to the page.
     canvas.style.opacity = '0';
     let gone = false; // set when the scene is taken down: nothing may touch the renderer after that
+    const enter = { v: 0 }; // 0 > 1, once: the first photos fall in by themselves as the canvas comes up
     let frozen = false; // the still picture is on the canvas (see luxuryrosettes-freeze.ts): the scene stops, so the two are always the same picture
     const photos = loadPhotos(renderer, urls, () => {
       void words.afterTransition.then(() => {
@@ -87,6 +88,7 @@ export function initLuxuryRosettesSpiral(root: HTMLElement, o = LUXURY_ROSETTES_
             if (gone || frozen) return; // the page is already leaving: the still picture is on screen
             canvas.style.transition = 'opacity 0.3s ease-out';
             canvas.style.opacity = '1';
+            gsap.to(enter, { v: 1, duration: o.enterSecs, ease: 'power2.out' });
           }),
         );
       });
@@ -167,7 +169,12 @@ export function initLuxuryRosettesSpiral(root: HTMLElement, o = LUXURY_ROSETTES_
       const P = Math.min(1, spin / (2 / 3));
       const H = clamp01((spin - spiral.endOfSpin) / (1 - spiral.endOfSpin)); // 0..1: how far the grid is laid
 
-      fall.update(clamp01(whole / FALL_SHARE), area.clientHeight / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) * camera.position.z));
+      const fallFrom = o.fallRest * enter.v;
+      const fallen = clamp01(whole / FALL_SHARE);
+      const halfH = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) * camera.position.z; // of the screen, in world units
+      // the photos come in from the top left of a wide screen (17 units to its side); on an upright one they would wait outside it
+      const shift = Math.max(0, 17 - halfH * camera.aspect) * 0.75 * (1 - fallen);
+      fall.update(fallFrom + (1 - fallFrom) * fallen, area.clientHeight / (2 * halfH), shift);
       spiral.update(P);
 
       // the photo under the mouse grows
@@ -193,6 +200,7 @@ export function initLuxuryRosettesSpiral(root: HTMLElement, o = LUXURY_ROSETTES_
 
     return () => {
       gone = true;
+      gsap.killTweensOf(enter);
       unfreeze();
       document.removeEventListener('nav-menu', onMenu);
       window.clearTimeout(release);

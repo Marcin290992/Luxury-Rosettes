@@ -9,6 +9,9 @@ export const WEBGL_ENABLED = true;
 export const MEDIA = {
   laptop: '(min-width: 1024px) and (prefers-reduced-motion: no-preference)',
   phone: '(max-width: 1023px) and (prefers-reduced-motion: no-preference)',
+  // the home page's story: a tablet held upright has the phone's layout up to 1199px (in the laptop's one the photos were tall and narrow there)
+  stageLaptop: '(min-width: 1200px) and (prefers-reduced-motion: no-preference), (min-width: 1024px) and (orientation: landscape) and (prefers-reduced-motion: no-preference)',
+  stagePhone: '(max-width: 1023px) and (prefers-reduced-motion: no-preference), (max-width: 1199px) and (orientation: portrait) and (prefers-reduced-motion: no-preference)',
 };
 export const CLIP = {
   open: 'inset(0% 0% 0% 0%)',
@@ -423,6 +426,10 @@ export const NAV_SCROLLED_AT = 40; // px of scrolling after which the glass gets
 // ---- Luxury Rosettes spiral (the intro of the awards page: photos ride a spiral ribbon, then fly into a grid, then stripes cover the screen) ----
 export const LUXURY_ROSETTES_SPIRAL = {
   spinScreens: 7, // screens of scrolling the opening takes (the photos fall, the spiral rises and leaves, then the grid is laid)
+  // the opening comes in by itself, before any scrolling: the words slide in as far as they are whole, the first photos fall to where `fallRest`
+  // (0..1 of the fall) has them; the scroll goes on from there
+  enterSecs: 0.7,
+  fallRest: 0.27, // the first ones stand over the words then, clear of the small line
   exitScreens: 1.5, // screens the stripes take to cover the scene
   hover: 1.12, // how much a photo grows under the mouse
   grid: [0, 1, 4, 2, 7, 6], // which of the photos (counted from 0) land in the grid at the end

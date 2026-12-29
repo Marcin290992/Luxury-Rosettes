@@ -97,6 +97,7 @@ const columns = [0, 1, 2, 3].map((c) => tiles.slice(c * 4, c * 4 + 4));
   /* ---- without the script: the photo with its headline, a grid of the small photos, the closing line ---- */
   .si-pin {
     position: relative;
+    box-sizing: border-box; /* one screen with its padding, or the headline stands under the foot of it */
     min-height: 100svh;
     display: flex;
     flex-direction: column;
@@ -289,6 +290,16 @@ const columns = [0, 1, 2, 3].map((c) => tiles.slice(c * 4, c * 4 + 4));
     .si-hero[data-live] + .si-about .si-about-text {
       width: 100%;
       padding: 2rem;
+    }
+  }
+  /* the narrowest phones: four columns of 75px and the padding are wider than the screen */
+  @media (max-width: 379px) {
+    .si-hero[data-live] + .si-about .si-cols {
+      padding-inline: 1rem;
+    }
+    .si-hero[data-live] + .si-about .si-tile {
+      width: min(75px, 20vw);
+      height: min(75px, 20vw);
     }
   }
   /* a tablet (either way up, narrower than a laptop): the small photos are pictures, not specks */

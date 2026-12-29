@@ -195,6 +195,14 @@ import { breadcrumb } from '../data/seo';
   .hero :global(.ss) {
     height: 100%;
   }
+  /* no WebGL2: the ring is a plain grid of photos (SpinShutter.astro), as tall as it needs to be */
+  .hero:has(:global(.ss[data-fallback])) {
+    height: auto;
+    min-height: 0;
+  }
+  .hero :global(.ss[data-fallback]) {
+    height: auto;
+  }
   .head {
     padding: 0 1.5rem;
   }
@@ -232,6 +240,7 @@ import { breadcrumb } from '../data/seo';
     padding: 4rem 1.5rem 5rem;
     max-width: 72rem;
     margin: 0 auto;
+    overflow-x: clip; /* the empty corners of the dotted rings' boxes reach past a narrow screen; the drawn line itself does not */
   }
   .list { list-style: none; padding: 0; display: grid; gap: 3rem; }
   .row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(2rem, 5vw, 4.5rem); align-items: center; }

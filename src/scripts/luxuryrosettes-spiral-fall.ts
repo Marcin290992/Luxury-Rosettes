@@ -23,8 +23,8 @@ interface Card {
 }
 
 export interface Fall {
-  /** Lays the cards for `f` (0..1). `px` is how many screen pixels one world unit is. */
-  update(f: number, px: number): void;
+  /** Lays the cards for `f` (0..1). `px` is how many screen pixels one world unit is, `shift` moves them all to the right (world units). */
+  update(f: number, px: number, shift?: number): void;
   dispose(): void;
 }
 
@@ -47,7 +47,7 @@ export function createFall(scene: THREE.Scene, textures: THREE.Texture[]): Fall 
   const step = (1 - LENGTH) / Math.max(cards.length - 1, 1); // the beat
 
   return {
-    update(f, px) {
+    update(f, px, shift = 0) {
       cards.forEach((card, i) => {
         const u = clamp01((f - i * step) / LENGTH);
         if (u <= 0 || u >= 1) {
@@ -62,7 +62,7 @@ export function createFall(scene: THREE.Scene, textures: THREE.Texture[]): Fall 
         const toZ = (i % 3) * 2;
         const fall = Math.pow(u, 1.5); // it gathers speed
         const sway = Math.sin(u * Math.PI * 2.5 + i) * 1.4;
-        card.group.position.set(fromX + (toX - fromX) * u + sway, fromY + (TO - fromY) * fall, fromZ + (toZ - fromZ) * u);
+        card.group.position.set(fromX + (toX - fromX) * u + sway + shift, fromY + (TO - fromY) * fall, fromZ + (toZ - fromZ) * u);
         const tumble = (i % 2 ? -1 : 1) * (0.9 + (i % 3) * 0.3);
         card.group.rotation.set(0.5 * Math.sin(u * 7 + i), 0, tumble * (1 - 0.5 * u));
         const q = 1 - Math.pow(1 - Math.min(u * 2, 1), 2.4); // it turns over in the first half of the fall and then stays flat

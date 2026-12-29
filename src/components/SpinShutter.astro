@@ -37,9 +37,10 @@ const photos = await Promise.all(items.map((i) => getImage({ src: i.img, width: 
 <!-- without JS the photos are a plain grid (with JS the list is hidden from the first paint: no flash of the grid before the ring) -->
 <noscript>
   <style is:inline>
-    .ss { height: auto !important; padding: 2rem 1.5rem; }
-    .ss .ss-items { position: static !important; width: auto !important; height: auto !important; margin: 0 !important; clip: auto !important; overflow: visible !important; white-space: normal !important; display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: 1rem; list-style: none; padding: 0; }
-    .ss img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 10px; display: block; }
+    .hero:has(> .ss) { height: auto !important; min-height: 0 !important; }
+    .ss { box-sizing: border-box; height: auto !important; padding: 2rem 1.5rem; }
+    .ss .ss-items { position: static !important; width: auto !important; height: auto !important; margin: 0 !important; clip: auto !important; overflow: visible !important; white-space: normal !important; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(10rem, 50% - 0.5rem), 1fr)); gap: 1rem; list-style: none; padding: 0; }
+    .ss img { width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 10px; display: block; }
     .ss .ss-title, .ss .ss-sub { display: block; font-size: 0.9rem; }
     .ss .ss-center, .ss .ss-caption { display: none; }
   </style>
@@ -102,12 +103,13 @@ const photos = await Promise.all(items.map((i) => getImage({ src: i.img, width: 
 
   /* without the script: a grid of the photos with their names */
   .ss[data-fallback] {
+    box-sizing: border-box; /* the padding is part of the full width, or the title stands off the middle */
     height: auto;
     padding: 2rem 1.5rem;
   }
   .ss[data-fallback] .ss-items {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(10rem, 50% - 0.5rem), 1fr)); /* two columns on the narrowest phone */
     gap: 1rem;
     list-style: none;
     margin: 0;
@@ -115,6 +117,7 @@ const photos = await Promise.all(items.map((i) => getImage({ src: i.img, width: 
   }
   .ss[data-fallback] img {
     width: 100%;
+    height: auto; /* not the height attribute of the file: the shape comes from aspect-ratio */
     aspect-ratio: 4 / 5;
     object-fit: cover;
     border-radius: 10px;

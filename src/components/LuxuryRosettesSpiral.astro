@@ -96,7 +96,7 @@ const grid = LUXURY_ROSETTES_SPIRAL.grid.map((n) => urls[n % urls.length]);
     margin: 0;
     font-family: var(--font-heading);
     font-weight: 400;
-    font-size: clamp(3.2rem, 11vw, 11rem);
+    font-size: clamp(min(3.2rem, 14.2vw), 11vw, 11rem); /* (14.2vw: the longer word stays inside the padding of a 320px phone) */
     line-height: 0.85;
     text-transform: uppercase;
     letter-spacing: -0.02em;
@@ -204,8 +204,8 @@ const grid = LUXURY_ROSETTES_SPIRAL.grid.map((n) => urls[n % urls.length]);
     filter: blur(12px);
     opacity: 0;
     transition:
-      filter 0.8s ease,
-      opacity 0.8s ease;
+      filter 0.65s ease,
+      opacity 0.65s ease;
   }
   .sp[data-live].is-in :global(.sp-big .sp-lit) {
     filter: blur(0);

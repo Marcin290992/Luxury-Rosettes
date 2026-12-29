@@ -20,7 +20,7 @@ gsap.registerPlugin(ScrollTrigger);
  */
 export function initDesktop() {
   const mm = gsap.matchMedia();
-  mm.add(MEDIA.laptop, () => {
+  mm.add(MEDIA.stageLaptop, () => {
     const stage = document.getElementById('stage')!;
     const story = document.getElementById('story')!;
     let ctx: gsap.Context | undefined;

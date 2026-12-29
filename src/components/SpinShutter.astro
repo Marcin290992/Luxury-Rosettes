@@ -1,6 +1,7 @@
 ---
 import { getImage } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
+import sharp from 'sharp';
 
 /**
  * The kittens on a tilted ring in 3D that turns slowly, with a depth of field (after the React Bits "Spin Shutter", rewritten as plain WebGL2,
@@ -13,6 +14,10 @@ interface Props {
 }
 const { items, label = 'The kittens on a turning ring. Point at a photo to focus on it, click to bring it forward, drag to turn the ring.' } = Astro.props;
 const photos = await Promise.all(items.map((i) => getImage({ src: i.img, width: 1024, format: 'webp' })));
+// The first photo a second time, small and inside the page itself: the stack of cards stands there from the first moment, also while a page transition
+// slides the page in. (From the network it came a second later and popped up on the empty page.) The full one takes its place when it has loaded.
+const file = (items[0]?.img as (ImageMetadata & { fsPath?: string }) | undefined)?.fsPath;
+const early = file && `data:image/webp;base64,${(await sharp(file).rotate().resize({ width: 480 }).webp({ quality: 72 }).toBuffer()).toString('base64')}`;
 ---
 
 <div class="ss" role="region" aria-roledescription="carousel" aria-label={label} tabindex="0">
@@ -20,7 +25,7 @@ const photos = await Promise.all(items.map((i) => getImage({ src: i.img, width: 
   <ul class="ss-items">
     {
       items.map((it, i) => (
-        <li data-href={it.href}>
+        <li data-href={it.href} data-early={i === 0 ? early : undefined}>
           <img src={photos[i].src} alt={it.alt} width={photos[i].attributes.width} height={photos[i].attributes.height} loading="eager" decoding="async" />
           <span class="ss-title">{it.title}</span>
           {it.subtitle && <span class="ss-sub">{it.subtitle}</span>}
@@ -37,9 +42,10 @@ const photos = await Promise.all(items.map((i) => getImage({ src: i.img, width: 
 <!-- without JS the photos are a plain grid (with JS the list is hidden from the first paint: no flash of the grid before the ring) -->
 <noscript>
   <style is:inline>
-    .ss { height: auto !important; padding: 2rem 1.5rem; }
-    .ss .ss-items { position: static !important; width: auto !important; height: auto !important; margin: 0 !important; clip: auto !important; overflow: visible !important; white-space: normal !important; display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: 1rem; list-style: none; padding: 0; }
-    .ss img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 10px; display: block; }
+    .hero:has(> .ss) { height: auto !important; min-height: 0 !important; }
+    .ss { box-sizing: border-box; height: auto !important; padding: 2rem 1.5rem; }
+    .ss .ss-items { position: static !important; width: auto !important; height: auto !important; margin: 0 !important; clip: auto !important; overflow: visible !important; white-space: normal !important; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(10rem, 50% - 0.5rem), 1fr)); gap: 1rem; list-style: none; padding: 0; }
+    .ss img { width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 10px; display: block; }
     .ss .ss-title, .ss .ss-sub { display: block; font-size: 0.9rem; }
     .ss .ss-center, .ss .ss-caption { display: none; }
   </style>
@@ -102,12 +108,13 @@ const photos = await Promise.all(items.map((i) => getImage({ src: i.img, width: 
 
   /* without the script: a grid of the photos with their names */
   .ss[data-fallback] {
+    box-sizing: border-box; /* the padding is part of the full width, or the title stands off the middle */
     height: auto;
     padding: 2rem 1.5rem;
   }
   .ss[data-fallback] .ss-items {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(10rem, 50% - 0.5rem), 1fr)); /* two columns on the narrowest phone */
     gap: 1rem;
     list-style: none;
     margin: 0;
@@ -115,6 +122,7 @@ const photos = await Promise.all(items.map((i) => getImage({ src: i.img, width: 
   }
   .ss[data-fallback] img {
     width: 100%;
+    height: auto; /* not the height attribute of the file: the shape comes from aspect-ratio */
     aspect-ratio: 4 / 5;
     object-fit: cover;
     border-radius: 10px;

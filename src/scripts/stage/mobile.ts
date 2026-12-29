@@ -17,13 +17,13 @@ gsap.registerPlugin(ScrollTrigger);
 /**
  * Phones and tablets: the hero is pinned (CSS sticky) with the story's entrance, then the story's three steps.
  *
- * The story's pinned layout is made for wide screens, so below 1024px only the HERO is pinned: its whole sequence stays
+ * The story's pinned layout is made for wide screens, so below 1024px (below 1200px on an upright tablet) only the HERO is pinned: its whole sequence stays
  * (the dive into the eye, the cream wash, the opening text leaving) and then hands over to the story in a portrait layout.
  * The wash ends on the page colour, so the hand-over has no seam.
  */
 export function initMobile() {
   const small = gsap.matchMedia();
-  small.add(MEDIA.phone, () => {
+  small.add(MEDIA.stagePhone, () => {
     const hero = document.getElementById('hero')!;
     const heroImg = hero.querySelector<HTMLElement>('.hero-img')!;
     const fade = hero.querySelector<HTMLElement>('.hero-fade')!;
@@ -78,7 +78,7 @@ export function initMobile() {
   return () => small.revert();
 }
 
-// ---- the story on tablets and phones (< 1024px) ----------------------------------------------------
+// ---- the story on tablets and phones (MEDIA.stagePhone) ----------------------------------------------------
 // Same three steps as on a laptop, in a portrait layout: two photos on top (in the same morphing shapes; they trade
 // sides at every step), the words below, the progress line at the bottom. It is pinned right after the dive into the
 // eye; step 01 is already in place while the story rises over the cream, so there is never an empty page.
@@ -102,7 +102,7 @@ function buildStoryMobile(story: HTMLElement, heroTl: gsap.core.Timeline, heroEn
   const extras = steps.map((s) => gsap.utils.toArray<HTMLElement>('.eyebrow, .cta', s));
   const last = steps.length - 1;
 
-  // Sizes and vertical positions of the photos are plain CSS (svh units: they do NOT change when the mobile address
+  // Sizes and vertical positions of the photos are plain CSS (a column in svh units, Story.astro: they do NOT change when the mobile address
   // bar slides away, so nothing can jump at the first swipe). The only thing that moves is `left`, which depends
   // on the width alone.
   const lefts = (shares: number[]) => shares.map((l) => ({ left: () => l * window.innerWidth }));

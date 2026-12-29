@@ -98,6 +98,16 @@
       // there in place (no sliding up from the bottom, no gap). The following scenes scroll as usual. It goes back to .why-more on revert.
       const firstScene = compact ? more0.querySelector<HTMLElement>('.why-scene') : null;
       if (firstScene) stage.appendChild(firstScene);
+      // The first scene ends above the bottom of the pinned screen. The scenes after it are pulled up by that empty rest, so the first gap is as large as the
+      // next ones. Measured, not set in CSS: it depends on the height of the screen and on how many lines the statement takes.
+      const closeGap = () => {
+        // (the scenes that scroll have padding below them, the first one has none: half of it is left here, the drift of the second photo makes up the rest)
+        const air = parseFloat(getComputedStyle(more0.querySelector('.why-scene')!).paddingBottom) / 2;
+        const rest = firstScene && window.innerWidth < 1024 ? H() - (firstScene.offsetTop + firstScene.offsetHeight) - air : 0;
+        more0.style.marginTop = rest > 0 ? `${-Math.round(rest)}px` : '';
+      };
+      closeGap();
+      ScrollTrigger.addEventListener('refreshInit', closeGap);
       const eyebrow = copy.querySelector<HTMLElement>('.eyebrow')!;
       const headLines = gsap.utils.toArray<HTMLElement>('.why-line > span', copy);
       const stripes = gsap.utils.toArray<HTMLElement>('.why-stripes > div', stage);
@@ -270,6 +280,8 @@
         }
       }
       return () => {
+        ScrollTrigger.removeEventListener('refreshInit', closeGap);
+        more0.style.marginTop = '';
         if (firstScene) more0.prepend(firstScene);
         more0.prepend(copy);
         grownPaths.forEach((path) => path.removeAttribute('transform'));

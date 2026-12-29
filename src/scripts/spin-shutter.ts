@@ -22,6 +22,8 @@ interface Item {
 interface Layer {
   ready: boolean;
   drawn: boolean;
+  small: boolean; // what is drawn is the small version
+  early?: HTMLImageElement; // ...which came inside the page
   fade: number;
 }
 
@@ -288,7 +290,7 @@ export function initSpinShutter(root: HTMLElement, o: Options = SPIN_SHUTTER as 
   const sorted: number[] = [];
   const projected = { x: 0, y: 0, z: 1, hw: 0, hh: 0 };
 
-  const layers: Layer[] = items.map(() => ({ ready: false, drawn: false, fade: 0 }));
+  const layers: Layer[] = items.map(() => ({ ready: false, drawn: false, small: false, fade: 0 }));
   let layerAspect = 1;
   let reduced = view.matchMedia('(prefers-reduced-motion: reduce)').matches;
   let held = false; // the space bar stops the ring
@@ -397,11 +399,15 @@ export function initSpinShutter(root: HTMLElement, o: Options = SPIN_SHUTTER as 
     return true;
   };
 
+  // a photo that can be drawn and is not yet, or is there only in its small version while the full one has arrived
+  const pending = (l: Layer) => (l.drawn ? l.small && l.ready : l.ready || !!l.early);
+
   // crop a photo to the shape of a card and upload it as one layer
   const drawLayer = (index: number) => {
     const layer = layers[index];
-    if (!layer || !layer.ready || layer.drawn) return false;
-    const image = items[index].img;
+    if (!layer || !pending(layer)) return false;
+    const full = layer.ready || !layer.early;
+    const image = full ? items[index].img : layer.early!;
     const iw = image.naturalWidth;
     const ih = image.naturalHeight;
     if (!iw || !ih) return false;
@@ -421,6 +427,7 @@ export function initSpinShutter(root: HTMLElement, o: Options = SPIN_SHUTTER as 
       return false;
     }
     layer.drawn = true;
+    layer.small = !full;
     return true;
   };
 
@@ -441,6 +448,18 @@ export function initSpinShutter(root: HTMLElement, o: Options = SPIN_SHUTTER as 
       item.img.addEventListener('load', markReady);
       imageHandlers.push([item.img, markReady]);
     }
+  });
+
+  // the small version that came inside the page (SpinShutter.astro): the stack is on the screen without waiting for the network
+  entries.slice(0, layers.length).forEach((li, i) => {
+    if (!li.dataset.early) return;
+    const img = new Image();
+    img.src = li.dataset.early;
+    img.decode().then(() => {
+      if (destroyed) return;
+      layers[i].early = img;
+      schedule();
+    }, () => {});
   });
 
   const readSize = () => {
@@ -707,14 +726,14 @@ export function initSpinShutter(root: HTMLElement, o: Options = SPIN_SHUTTER as 
     for (let offset = 0; offset < layers.length && !drew; offset++) {
       const index = (centreItem + (offset % 2 ? -(offset + 1) / 2 : offset / 2) + layers.length * 4) % layers.length;
       const layer = layers[index];
-      if (layer && layer.ready && !layer.drawn) drew = drawLayer(index);
+      if (layer && pending(layer)) drew = drawLayer(index);
     }
     if (drew) busy = true;
     let allDrawn = true;
     for (let i = 0; i < layers.length; i++) {
       const layer = layers[i];
-      if (!layer.drawn) allDrawn = false;
-      else if (layer.fade < 1) {
+      if (!layer.drawn || layer.small) allDrawn = false; // (the cards open out once every full photo is there)
+      if (layer.drawn && layer.fade < 1) {
         layer.fade = reduced || introState !== 'done' ? 1 : Math.min(1, layer.fade + dt / 0.45);
         busy = true;
       }

@@ -16,11 +16,14 @@ import { loadPhotos } from './luxuryrosettes-spiral-photos';
 import { createFall } from './luxuryrosettes-spiral-fall';
 import { createSpiral } from './luxuryrosettes-spiral-path';
 import { createGrid } from './luxuryrosettes-spiral-grid';
-import { createWords } from './luxuryrosettes-spiral-words';
+import { createWords, introSeen } from './luxuryrosettes-spiral-words';
 import { freezeOnLeave } from './luxuryrosettes-freeze';
 
 gsap.registerPlugin(ScrollTrigger, SplitText);
 
+// The photos as they stand after the opening, kept as a picture for the next time the page is opened in this session: the scene needs a moment to put its
+// photos on the graphics card, and without it they popped up while the page was sliding in.
+let restPicture: { url: string; w: number; h: number } | undefined;
 const FALL_SHARE = 0.26; // the first part of the opening, as a share of it: the photos fall (the rest is the spiral and the grid)
 
 export function initLuxuryRosettesSpiral(root: HTMLElement, o = LUXURY_ROSETTES_SPIRAL) {
@@ -52,7 +55,8 @@ export function initLuxuryRosettesSpiral(root: HTMLElement, o = LUXURY_ROSETTES_
     root.dataset.live = '';
     root.style.setProperty('--sp-length', String(total));
 
-    const words = createWords(root, top, bottom, line, stripes);
+    const seen = introSeen(); // the opening has played in this session: everything stands in its place at once
+    const words = createWords(root, top, bottom, line, stripes, seen);
 
     // ---- three.js ----
     renderer.setClearColor(0x000000, 0);
@@ -78,15 +82,46 @@ export function initLuxuryRosettesSpiral(root: HTMLElement, o = LUXURY_ROSETTES_
     // small and then enlarged: it looked slightly soft for a moment, once, on the way back to the page.
     canvas.style.opacity = '0';
     let gone = false; // set when the scene is taken down: nothing may touch the renderer after that
+    const enter = { v: seen ? 1 : 0 }; // 0 > 1, once: the first photos settle by themselves as the canvas comes up
+    let still: HTMLImageElement | undefined;
+    const dropStill = () => {
+      still?.remove();
+      still = undefined;
+    };
+    if (seen && restPicture && restPicture.w === area.clientWidth && restPicture.h === area.clientHeight) {
+      still = new Image();
+      still.alt = '';
+      still.src = restPicture.url;
+      still.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;';
+      canvas.after(still);
+    }
+    const keepPicture = () => {
+      if (gone || frozen || shown > 0.0005 || target > 0.0005) return; // already scrolled on: it is not the resting picture
+      const w = area.clientWidth;
+      const h = area.clientHeight;
+      renderer.render(scene, camera); // in this same task, while the buffer holds the frame
+      canvas.toBlob((blob) => {
+        if (!blob) return;
+        if (restPicture) URL.revokeObjectURL(restPicture.url);
+        restPicture = { url: URL.createObjectURL(blob), w, h };
+      }, 'image/webp', 0.92);
+    };
     let frozen = false; // the still picture is on the canvas (see luxuryrosettes-freeze.ts): the scene stops, so the two are always the same picture
     const photos = loadPhotos(renderer, urls, () => {
-      void words.afterTransition.then(() => {
+      void (seen ? Promise.resolve() : words.afterTransition).then(() => {
         // two frames: one to draw, one so that the picture is on the screen before it is shown
         requestAnimationFrame(() =>
           requestAnimationFrame(() => {
             if (gone || frozen) return; // the page is already leaving: the still picture is on screen
-            canvas.style.transition = 'opacity 0.3s ease-out';
+            if (seen) {
+              if (!still) canvas.style.transition = 'opacity 0.4s ease-out'; // (no picture held their place: they fade in)
+              canvas.style.opacity = '1';
+              requestAnimationFrame(dropStill);
+              return;
+            }
+            canvas.style.transition = `opacity ${o.photosFade}s ease-in-out ${o.photosDelay}s`;
             canvas.style.opacity = '1';
+            gsap.to(enter, { v: 1, duration: o.photosSecs, delay: o.photosDelay, ease: 'power2.out', onComplete: keepPicture });
           }),
         );
       });
@@ -158,6 +193,7 @@ export function initLuxuryRosettesSpiral(root: HTMLElement, o = LUXURY_ROSETTES_
       const dt = Math.min(gsap.ticker.deltaRatio(60) / 60, 0.05);
       const k = 1 - Math.pow(0.001, dt);
       shown += (target - shown) * k;
+      if (still && target > 0.002) dropStill(); // the page opened further down, or is scrolled on: the picture is of the very top
 
       const vh = area.clientHeight;
       const spinPart = o.spinScreens / total;
@@ -167,7 +203,12 @@ export function initLuxuryRosettesSpiral(root: HTMLElement, o = LUXURY_ROSETTES_
       const P = Math.min(1, spin / (2 / 3));
       const H = clamp01((spin - spiral.endOfSpin) / (1 - spiral.endOfSpin)); // 0..1: how far the grid is laid
 
-      fall.update(clamp01(whole / FALL_SHARE), area.clientHeight / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) * camera.position.z));
+      const fallFrom = o.fallRest * (o.photosFrom + (1 - o.photosFrom) * enter.v);
+      const fallen = clamp01(whole / FALL_SHARE);
+      const halfH = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) * camera.position.z; // of the screen, in world units
+      // the photos come in from the top left of a wide screen (17 units to its side); on an upright one they would wait outside it
+      const shift = Math.max(0, 17 - halfH * camera.aspect) * 0.75 * (1 - fallen);
+      fall.update(fallFrom + (1 - fallFrom) * fallen, area.clientHeight / (2 * halfH), shift);
       spiral.update(P);
 
       // the photo under the mouse grows
@@ -193,6 +234,8 @@ export function initLuxuryRosettesSpiral(root: HTMLElement, o = LUXURY_ROSETTES_
 
     return () => {
       gone = true;
+      dropStill();
+      gsap.killTweensOf(enter);
       unfreeze();
       document.removeEventListener('nav-menu', onMenu);
       window.clearTimeout(release);

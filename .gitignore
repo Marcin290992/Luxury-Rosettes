@@ -4,6 +4,9 @@ dist/
 # generated types
 .astro/
 
+# pictures and results of the responsive tests
+test-results/
+
 # dependencies
 node_modules/
 

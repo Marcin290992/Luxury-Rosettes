@@ -568,7 +568,15 @@ const scenes = [
       color: var(--cream);
     }
     .why[data-live] .why-stage > .why-scene .why-spot {
-      width: min(72%, 34svh); /* the photo is as large as the screen leaves room for, with the statement under it */
+      --text: 11.5rem; /* room for the statement (four lines), the gold line and the caption */
+      /* the photo is as large as the screen leaves room for, with the statement under it: on a low phone what is left between the heading and the
+         text (the caption was cut off there). In svh and lvh, which stand still while the address bar slides */
+      width: min(72%, 34svh, max(8rem, (100lvh - 15svh - 2.9rem - 21.6vw - var(--text)) / 1.08));
+    }
+    @media (max-width: 340px) {
+      .why[data-live] .why-stage > .why-scene .why-spot {
+        --text: 12.9rem; /* five lines */
+      }
     }
     .why[data-live] .why-stage > .why-scene .why-text {
       margin-top: 1.25rem;

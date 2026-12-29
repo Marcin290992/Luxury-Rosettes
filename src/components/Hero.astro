@@ -39,6 +39,7 @@ import hero from '../assets/img/hero_img.webp';
 <noscript><style>[data-intro] { opacity: 1 !important; } #main-nav { --intro: 1 !important; }</style></noscript>
 
 <script>
+  import { speak } from '../scripts/spoken';
   import gsap from 'gsap';
   import { ScrollTrigger } from 'gsap/ScrollTrigger';
   import { clamp } from '../scripts/math';
@@ -65,7 +66,6 @@ import hero from '../assets/img/hero_img.webp';
 
     const splitChars = (el: HTMLElement) => {
       const text = (el.textContent ?? '').trim();
-      el.setAttribute('aria-label', text);
       el.innerHTML = text
         .split(/\s+/)
         .map(
@@ -73,6 +73,7 @@ import hero from '../assets/img/hero_img.webp';
             `<span class="hw" aria-hidden="true">${[...w].map((c) => `<span class="hc">${c}</span>`).join('')}</span>`,
         )
         .join(' ');
+      speak(el, text);
       return Array.from(el.querySelectorAll<HTMLElement>('.hc'));
     };
 

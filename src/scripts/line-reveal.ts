@@ -6,6 +6,7 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { SplitText } from 'gsap/SplitText';
 import { LINE_REVEAL } from './settings';
+import { speakSplit } from './spoken';
 import './house-ease'; // registers the site's curve (LINE_REVEAL.ease)
 
 gsap.registerPlugin(ScrollTrigger, SplitText);
@@ -21,15 +22,17 @@ export function initLineReveal(elements: HTMLElement[], o = LINE_REVEAL, delay =
         type: chars ? 'lines,chars' : 'lines',
         mask: 'lines',
         autoSplit: true, // splits again when the width (and so the lines) change
-        onSplit: (self) =>
-          gsap.from(chars ? self.chars : self.lines, {
+        onSplit: (self) => {
+          speakSplit(self);
+          return gsap.from(chars ? self.chars : self.lines, {
             yPercent: 110,
             duration: chars ? o.char.duration : o.duration,
             stagger: chars ? o.char.stagger : o.stagger,
             delay, // e.g. the length of a page transition, so the text arrives after the page
             ease: o.ease,
             scrollTrigger: { trigger: el, start: o.start, toggleActions: 'play none none reverse' },
-          }),
+          });
+        },
       });
     });
   });

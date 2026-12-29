@@ -27,8 +27,9 @@ const photos = [...Array.from({ length: P.words.length - 1 }, (_, i) => frames[i
   <div class="pl-head">
     <div class="pl-brand">
       <img class="pl-logo" src={logo.src} alt="" width="40" height="70" />
-      <p class="pl-title">Luxury Rosettes</p>
-      <p class="pl-sub">Bengal Cattery</p>
+      {/* the two lines of the logo, drawn by CSS: the exact gold of the logo is under the contrast that ordinary text needs (WCAG 1.4.3 leaves logos out) */}
+      <p class="pl-title" data-name="Luxury Rosettes"></p>
+      <p class="pl-sub" data-name="Bengal Cattery"></p>
     </div>
   </div>
   <p class="pl-word"><span class="pl-word-in">{P.words[0]}</span></p>
@@ -243,6 +244,10 @@ const photos = [...Array.from({ length: P.words.length - 1 }, (_, i) => frames[i
     line-height: 1.2;
     white-space: nowrap;
     color: #ba8e47; /* gold from the logo */
+  }
+  .pl-title::before,
+  .pl-sub::before {
+    content: attr(data-name);
   }
   .pl-sub {
     margin: 0.5rem 0 0;

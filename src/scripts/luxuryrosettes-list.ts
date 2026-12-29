@@ -8,6 +8,7 @@
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { SplitText } from 'gsap/SplitText';
+import { speakSplit } from './spoken';
 import { LUXURY_ROSETTES_LIST } from './settings';
 
 gsap.registerPlugin(ScrollTrigger, SplitText);
@@ -119,6 +120,7 @@ export function initLuxuryRosettesList(root: HTMLElement, o = LUXURY_ROSETTES_LI
     // ---- the way in: it plays when the section comes up, and goes back when the section is scrolled out below ----
     const firstWords = details[0].querySelectorAll<HTMLElement>('.al-meta, h3, .al-text');
     const words = SplitText.create(Array.from(firstWords), { type: 'lines', mask: 'lines' });
+    speakSplit(words);
     const photos = images.map((img) => img.querySelector('img')!);
     const entrance = gsap
       .timeline({

@@ -1,12 +1,14 @@
+import { speak } from '../spoken';
+
 // Splitting headings into masked words, and the delays that make them rise line by line.
 
 // Wrap every word in a masked span so it can slide up out of a clip
 export const splitWords = (el: HTMLElement) => {
   const words = (el.textContent ?? '').trim().split(/\s+/);
-  el.setAttribute('aria-label', words.join(' '));
   el.innerHTML = words
     .map((w) => `<span class="w" aria-hidden="true"><span class="wi">${w}</span></span>`)
     .join(' ');
+  speak(el, words.join(' '));
   return Array.from(el.querySelectorAll<HTMLElement>('.wi'));
 };
 // Delay per word: lines cascade, words cascade a little within each line

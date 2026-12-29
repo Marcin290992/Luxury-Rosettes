@@ -467,6 +467,8 @@ export const SPIN_SHUTTER = {
   pauseOnHover: false, // the ring keeps turning under the pointer (the focus and the caption still follow it)
   draggable: false, // false: nothing stops or turns the ring by hand
   selectable: false, // false: a click or the keys do not pick a card (the pointer only focuses it)
+  touch: true, // ...but on a touch screen a finger does both: a swipe sideways turns the ring, a tap brings a photo to the front (up and down stays the page's scroll)
+  touchRest: 6, // s a tapped photo stays in front before the ring turns on
   wheel: false, // a wheel turns the ring (and then the page does not scroll over it): left off
   captions: true,
   dpr: 2, // top device pixel ratio

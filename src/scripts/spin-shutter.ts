@@ -160,7 +160,9 @@ void main() {
 }
 `;
 
-export function initSpinShutter(root: HTMLElement, o: Options = SPIN_SHUTTER as Options): (() => void) | undefined {
+export function initSpinShutter(root: HTMLElement, options: Options = SPIN_SHUTTER as Options): (() => void) | undefined {
+  const finger = options.touch && matchMedia('(pointer: coarse)').matches;
+  const o: Options = finger ? { ...options, draggable: true, selectable: true } : options;
   const stage = root.querySelector<HTMLElement>('.ss-stage');
   const list = root.querySelector<HTMLElement>('.ss-items');
   const caption = root.querySelector<HTMLElement>('.ss-caption');
@@ -969,6 +971,13 @@ export function initSpinShutter(root: HTMLElement, o: Options = SPIN_SHUTTER as 
     if (press && press.id === event.pointerId) {
       const dx = event.clientX - press.x;
       const dy = press.y - event.clientY;
+      // a finger that sets off up or down scrolls the page: the ring lets go of it (Lenis moves the page itself, so the browser does not cancel the pointer)
+      if (!press.moved && event.pointerType === 'touch' && Math.hypot(dx, dy) > 6 && Math.abs(dy) >= Math.abs(dx)) {
+        press = null;
+        consumed = true;
+        schedule();
+        return;
+      }
       if (!press.moved && Math.hypot(dx, dy) > 6 && o.draggable) {
         press.moved = true;
         aimTarget = null;
@@ -999,10 +1008,10 @@ export function initSpinShutter(root: HTMLElement, o: Options = SPIN_SHUTTER as 
   };
 
   const onDown = (event: PointerEvent) => {
-    if (!o.draggable || !event.isPrimary || event.button > 0) return;
+    if (!o.draggable || !event.isPrimary || event.button > 0 || introState !== 'done') return;
     consumed = false;
     press = { id: event.pointerId, x: event.clientX, y: event.clientY, theta, moved: false, samples: [{ t: performance.now(), v: theta }] };
-    hold();
+    if (event.pointerType !== 'touch') hold(); // (a finger may only be scrolling the page)
     schedule();
   };
 
@@ -1032,8 +1041,16 @@ export function initSpinShutter(root: HTMLElement, o: Options = SPIN_SHUTTER as 
     schedule();
   };
 
+  // while a finger turns the ring the page under it stands still (neither the browser nor Lenis, which listens further up, gets the move)
+  const onTouchMove = (event: TouchEvent) => {
+    if (!press?.moved) return;
+    if (event.cancelable) event.preventDefault();
+    event.stopPropagation();
+  };
+
+  let restTimer = 0;
   const onClick = (event: MouseEvent) => {
-    if (!o.selectable) return;
+    if (!o.selectable || introState !== 'done') return;
     if (consumed) {
       consumed = false;
       return;
@@ -1046,6 +1063,10 @@ export function initSpinShutter(root: HTMLElement, o: Options = SPIN_SHUTTER as 
     const atFront = Math.abs(wrapPi(cards[card].phi)) < 0.06;
     if (card === selected && atFront) onSelect(itemOf(card));
     else show(card);
+    if (finger) {
+      view.clearTimeout(restTimer);
+      restTimer = view.setTimeout(() => selected !== null && !press && release(), o.touchRest * 1000);
+    }
   };
 
   const onLeave = (event: PointerEvent) => {
@@ -1117,6 +1138,7 @@ export function initSpinShutter(root: HTMLElement, o: Options = SPIN_SHUTTER as 
   stage.addEventListener('pointerup', onUp);
   stage.addEventListener('pointercancel', onUp);
   stage.addEventListener('pointerleave', onLeave);
+  if (finger) stage.addEventListener('touchmove', onTouchMove, { passive: false });
   stage.addEventListener('click', onClick);
   stage.addEventListener('wheel', onWheel, { passive: false });
   root.addEventListener('keydown', onKey);
@@ -1196,6 +1218,8 @@ export function initSpinShutter(root: HTMLElement, o: Options = SPIN_SHUTTER as 
     stage.removeEventListener('pointerup', onUp);
     stage.removeEventListener('pointercancel', onUp);
     stage.removeEventListener('pointerleave', onLeave);
+    view.clearTimeout(restTimer);
+    stage.removeEventListener('touchmove', onTouchMove);
     stage.removeEventListener('click', onClick);
     stage.removeEventListener('wheel', onWheel);
     root.removeEventListener('keydown', onKey);

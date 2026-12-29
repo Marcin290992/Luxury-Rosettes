@@ -1,5 +1,6 @@
 ---
 import Photo from './Photo.astro';
+import LetterButton from './LetterButton.astro';
 import kittens from '../assets/img/kittens/basket.webp';
 import candy from '../assets/img/kittens/emma-hands.webp';
 import draco from '../assets/img/kittens/emma.webp';
@@ -36,11 +37,13 @@ const steps = [
         <ol class="stack-nav" aria-hidden="true">
           {steps.map((s) => <li>{s.title}</li>)}
         </ol>
+        {/* the way to the kittens: here on a laptop, on the last card on a phone and a tablet (there is no room under the heading) */}
+        <p class="stack-cta stack-cta--aside"><LetterButton label="See available kittens" href="/available-kittens/" light /></p>
       </div>
 
       <ol class="stack-frame">
         {
-          steps.map((s) => (
+          steps.map((s, i) => (
             <li class="stack-slot">
               <article class="stack-card">
                 <Photo class="stack-image" src={s.img} alt={s.alt} widths={[600, 1000, 1400]} sizes="(min-width:1024px) 840px, 92vw" loading="lazy" draggable="false" />
@@ -49,6 +52,7 @@ const steps = [
                   <i class="stack-line" aria-hidden="true"></i>
                   <h3>{s.title}</h3>
                   <p>{s.text}</p>
+                  {i === steps.length - 1 && <div class="stack-cta stack-cta--card"><LetterButton label="See available kittens" href="/available-kittens/" /></div>}
                 </div>
               </article>
             </li>
@@ -247,6 +251,21 @@ const steps = [
     line-height: 1.7;
     opacity: 0.82;
     margin: 0;
+  }
+  .stack-cta {
+    margin: 1.4rem 0 0;
+  }
+  .stack-cta--aside {
+    display: none;
+  }
+  @media (min-width: 1024px) {
+    .stack-cta--aside {
+      display: block;
+      margin-top: clamp(1.25rem, 3.5vh, 2.25rem);
+    }
+    .stack-cta--card {
+      display: none;
+    }
   }
   .stack-hud {
     display: none;

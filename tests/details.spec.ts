@@ -230,3 +230,49 @@ for (const size of [...LOW_PHONES, ...TOUCH.filter(([, h]) => h > 520)]) {
     await page.context().close();
   });
 }
+
+// The ring of photos on a touch screen: a tap brings a photo to the front, a swipe sideways turns the ring and leaves the page where it is,
+// a swipe up scrolls the page.
+for (const size of [[390, 844], [768, 1024]] as Size[]) {
+  test(`kittens ring by finger ${size.join('x')}`, async ({ browser }, info) => {
+    const { page, errors } = await open(browser, '/available-kittens/', size);
+    const front = () => page.evaluate(() => [...document.querySelectorAll('.ss-items li')].findIndex((li) => li.hasAttribute('aria-current')));
+    const scrolled = () => page.evaluate(() => document.querySelector('#scroll-root')!.scrollTop);
+    await expect.poll(front, { timeout: 10_000 }).toBeGreaterThanOrEqual(0); // the opening is over
+    const box = (await page.locator('.ss').boundingBox())!;
+    const y = box.y + box.height * 0.72;
+
+    await page.touchscreen.tap(box.x + box.width * 0.82, box.y + box.height * 0.66); // the photo to the right of the front one
+    await expect(page.locator('.ss-live')).not.toBeEmpty();
+    await page.waitForTimeout(1500);
+    await page.screenshot({ path: shot(info.project.name, `ring-tap-${size.join('x')}`) });
+    expect.soft(await scrolled(), 'a tap leaves the page').toBeLessThan(2);
+
+    if (info.project.name === 'chromium') {
+      // real fingers can be sent only through Chrome's own protocol
+      const cdp = await page.context().newCDPSession(page);
+      const swipe = async (dx: number, dy: number) => {
+        const x0 = box.x + box.width / 2 - dx / 2;
+        const at = (k: number) => [{ x: x0 + dx * k, y: y + dy * k }];
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(0) });
+        for (let i = 1; i <= 12; i++) {
+          await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(i / 12) });
+          await page.waitForTimeout(16);
+        }
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      };
+      const before = await front();
+      await swipe(-size[0] * 0.6, 12);
+      await page.waitForTimeout(300);
+      await page.screenshot({ path: shot(info.project.name, `ring-swipe-${size.join('x')}`) });
+      expect.soft(await front(), 'a swipe turns the ring').not.toBe(before);
+      await page.waitForTimeout(700);
+      expect.soft(await scrolled(), 'a swipe sideways leaves the page').toBeLessThan(2);
+      await swipe(10, -250);
+      await page.waitForTimeout(700);
+      expect.soft(await scrolled(), 'a swipe up scrolls the page').toBeGreaterThan(150);
+    }
+    expect.soft(errors, 'console').toEqual([]);
+    await page.context().close();
+  });
+}

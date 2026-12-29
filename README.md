@@ -36,7 +36,42 @@ docs/           working notes
 
 ## The breeder's panel
 
-`/panel` is where the breeder changes the list of kittens without the Studio. How it is set up: `docs/panel.md`.
+`https://luxuryrosettes.co.uk/panel` is where the breeder changes the list of kittens without the Studio. The site has no link to it.
+
+### How to use it (for the breeder)
+
+**Sign in.** Open the address above and type your password. Your phone stays signed in for 30 days. To keep the panel on an iPhone's home screen, open
+it in Safari, tap Share, then Add to Home Screen.
+
+**Mark a kitten as reserved.** Tap Reserved (or Available) under its name.
+
+**Add a kitten.**
+1. Tap Add kitten.
+2. Add one to three photos. The first one is shown on the page; visitors see the others when they tap it.
+3. Fill in the name, a few words and the description.
+4. Tap Done.
+
+**Change a kitten.** Tap Edit, make your changes, then tap Done.
+
+**Change the order.** Use the arrows. The first kitten in the panel is the first on the page.
+
+**Take a kitten off the page.** Tap Edit, then Remove from the page.
+
+**Publish.** Nothing changes on the website until you tap Publish at the bottom. The website shows it in a few minutes. Changed your mind before
+publishing? Tap Undo all.
+
+**If something goes wrong**
+- "Not published": check your internet connection and tap Publish again. Your changes are still there.
+- "The list has changed": it was updated somewhere else. Load the new list and make your changes again.
+- "Too many tries": wait a minute, then sign in again.
+- Forgotten password or lost phone: tell the person who looks after the website.
+
+### How to look after it
+
+- **New password** (forgotten, or a lost phone): run `npm run panel:password`, put the new hash in `PANEL_PASSWORD_HASH` in Netlify and deploy again.
+  Every device is signed out.
+- **First setup, switching it off and the code:** `docs/panel.md` (in Polish).
+- Never put the password, its hash or the Sanity token in this repository.
 
 ## Sanity
 

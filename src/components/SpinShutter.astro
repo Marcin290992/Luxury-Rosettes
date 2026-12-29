@@ -1,6 +1,7 @@
 ---
 import { getImage } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
+import sharp from 'sharp';
 
 /**
  * The kittens on a tilted ring in 3D that turns slowly, with a depth of field (after the React Bits "Spin Shutter", rewritten as plain WebGL2,
@@ -13,6 +14,10 @@ interface Props {
 }
 const { items, label = 'The kittens on a turning ring. Point at a photo to focus on it, click to bring it forward, drag to turn the ring.' } = Astro.props;
 const photos = await Promise.all(items.map((i) => getImage({ src: i.img, width: 1024, format: 'webp' })));
+// The first photo a second time, small and inside the page itself: the stack of cards stands there from the first moment, also while a page transition
+// slides the page in. (From the network it came a second later and popped up on the empty page.) The full one takes its place when it has loaded.
+const file = (items[0]?.img as (ImageMetadata & { fsPath?: string }) | undefined)?.fsPath;
+const early = file && `data:image/webp;base64,${(await sharp(file).rotate().resize({ width: 480 }).webp({ quality: 72 }).toBuffer()).toString('base64')}`;
 ---
 
 <div class="ss" role="region" aria-roledescription="carousel" aria-label={label} tabindex="0">
@@ -20,7 +25,7 @@ const photos = await Promise.all(items.map((i) => getImage({ src: i.img, width: 
   <ul class="ss-items">
     {
       items.map((it, i) => (
-        <li data-href={it.href}>
+        <li data-href={it.href} data-early={i === 0 ? early : undefined}>
           <img src={photos[i].src} alt={it.alt} width={photos[i].attributes.width} height={photos[i].attributes.height} loading="eager" decoding="async" />
           <span class="ss-title">{it.title}</span>
           {it.subtitle && <span class="ss-sub">{it.subtitle}</span>}

@@ -27,7 +27,7 @@ const cats = [
   {
     name: 'Kita',
     line: 'Our stunning golden queen, radiating elegance, intelligence and gentle charm.',
-    facts: [['Coat', 'Golden with rosettes and glitter']] as [string, string][],
+    facts: [['Title', 'Grand Champion']] as [string, string][],
     text: [
       'Her warm, golden coat with rich, beautifully contrasted rosettes and a silky, glittered texture makes her truly eye-catching. She has a refined wild expression balanced with a soft, affectionate nature, giving her both beauty and soul.',
       'Kita comes from carefully selected lines known for health, temperament and excellent type. Her kittens inherit her stunning looks, sweet disposition and balanced temperament, making them wonderful companions and show quality prospects.',
@@ -40,7 +40,7 @@ const cats = [
   },
   {
     name: 'Draco',
-    line: 'A brown spotted Bengal and an Imperial Grand Champion, with a strong wild expression.',
+    line: 'A brown spotted Bengal with a strong wild expression.',
     facts: [['Title', 'Imperial Grand Champion'], ['Show', 'Overall Best in Show, July 2026'], ['Health', 'Health tests clear']] as [string, string][],
     text: [
       'His muscular body, sleek coat and intense eyes give him a majestic presence: he looks like a miniature leopard in the home. His rosettes are bold and perfectly defined, showcasing exceptional breed quality.',
@@ -55,10 +55,10 @@ const cats = [
   {
     name: 'Arya',
     line: 'Born in September 2025 and carrying our own name: Luxuryrosettes Arya.',
-    facts: [['Born', '25 September 2025']] as [string, string][],
+    facts: [['Show', 'Challenge Certificates, July 2026']] as [string, string][],
     text: [
-      'Arya is the youngest of our breeding cats. Her full name, Luxuryrosettes Arya, carries the name of our cattery.',
-      'She is at the start of her show career: in July 2026 she received Challenge Certificates from the Bengal Cat Association and the Short Haired Cat Society.',
+      'Arya is the youngest of our breeding cats, and only at the start of her show career.',
+      'Both of her certificates came on the same day: one from the Bengal Cat Association, one from the Short Haired Cat Society.',
     ],
     portrait: { src: aryaLook, alt: 'Arya, a young Bengal queen', position: '50% 40%' },
     spots: [
@@ -106,13 +106,13 @@ import { breadcrumb } from '../data/seo';
 
 <Layout
   title="Our Bengal Cats — Luxury Rosettes"
-  description="Meet the queens and stud cats of Luxury Rosettes: TICA registered Bengals with champion pedigrees, health-tested and part of our family."
+  description="Meet the two queens and the king of Luxury Rosettes: TICA registered Bengals with champion pedigrees, health-tested and part of our family."
   schema={[breadcrumb(['Our cats', '/our-cats/'])]}
 >
   <NavPill />
   <ShrinkIntro
     headline="The family behind<br>the line"
-    collection="Queens, studs and kittens, gathered into one calm family."
+    collection="Two queens, one king and their kittens, one calm family."
   />
   <CatSpreads cats={cats} />
   <WeekByWeek head={['Week by week,', 'to your home']} noteTitle="A Note About Growing Up" note="Every kitten grows at its own pace, so the weeks here are a guide, not a promise." items={weeks} />

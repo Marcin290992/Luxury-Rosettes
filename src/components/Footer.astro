@@ -1,10 +1,5 @@
 ---
-import SocialMark from './SocialMark.astro';
 import logo from '../assets/logo/logo-light.svg'; // the whole logo, emblem and name, with "Bengal cattery" in cream for the dark ground
-
-const FACEBOOK = 'https://www.facebook.com/people/Luxuryrosettes-Bengal-cattery/100091469460702/';
-const INSTAGRAM = 'https://www.instagram.com/prime.triskelion/';
-const WHATSAPP = 'https://wa.me/447514951289';
 ---
 
 <footer class="foot" data-footer>
@@ -13,22 +8,20 @@ const WHATSAPP = 'https://wa.me/447514951289';
       <img class="logo" src={logo.src} alt="Luxury Rosettes Bengal Cattery" width="328" height="286" loading="lazy" />
       <a class="mail" href="tel:+447514951289">+44 7514 951289</a>
       <div class="social">
-        <a href={FACEBOOK} target="_blank" rel="noopener noreferrer"><SocialMark name="facebook" />Facebook</a>
-        <a href={INSTAGRAM} target="_blank" rel="noopener noreferrer"><SocialMark name="instagram" />Instagram</a>
-        <a href={WHATSAPP} target="_blank" rel="noopener noreferrer"><SocialMark name="whatsapp" />WhatsApp</a>
+        <a href="https://www.facebook.com/people/Luxuryrosettes-Bengal-cattery/100091469460702/" target="_blank" rel="noopener noreferrer">Facebook</a>
         <!-- the email address is not shown here: this opens the contact form (ContactModal.astro) -->
-        <button type="button" data-contact-trigger><SocialMark name="message" />Message</button>
+        <button type="button" data-contact-trigger>Message</button>
+        <a href="https://wa.me/447514951289" target="_blank" rel="noopener noreferrer">WhatsApp</a>
       </div>
     </div>
     <!-- a phone, a tablet: the ways to reach us as one even list -->
     <ul class="contacts">
-      <li><a href="tel:+447514951289"><span><SocialMark name="phone" />Phone</span>+44 7514 951289</a></li>
-      <li><a href={WHATSAPP} target="_blank" rel="noopener noreferrer"><span><SocialMark name="whatsapp" />WhatsApp</span>Send a message</a></li>
+      <li><a href="tel:+447514951289"><span>Phone</span>+44 7514 951289</a></li>
+      <li><a href="https://wa.me/447514951289" target="_blank" rel="noopener noreferrer"><span>WhatsApp</span>Send a message</a></li>
       <li>
-        <button type="button" data-contact-trigger><span><SocialMark name="message" />Message</span>Write to us</button>
+        <button type="button" data-contact-trigger><span>Message</span>Write to us</button>
       </li>
-      <li><a href={FACEBOOK} target="_blank" rel="noopener noreferrer"><span><SocialMark name="facebook" />Facebook</span>Luxuryrosettes</a></li>
-      <li><a href={INSTAGRAM} target="_blank" rel="noopener noreferrer"><span><SocialMark name="instagram" />Instagram</span>@prime.triskelion</a></li>
+      <li><a href="https://www.facebook.com/people/Luxuryrosettes-Bengal-cattery/100091469460702/" target="_blank" rel="noopener noreferrer"><span>Facebook</span>Luxuryrosettes</a></li>
     </ul>
     <div class="bottom">
       <nav aria-label="Footer navigation">
@@ -107,15 +100,6 @@ const WHATSAPP = 'https://wa.me/447514951289';
     letter-spacing: 0.04em;
     color: rgba(239, 233, 220, 0.85);
     transition: color var(--hover-time, 0.3s);
-  }
-  /* each way to reach us: its mark in the dashed ring, the name under it */
-  .social a,
-  .social button {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.7rem;
-    min-width: 4.5rem;
   }
   .social a:hover,
   .social button:hover,
@@ -221,7 +205,7 @@ const WHATSAPP = 'https://wa.me/447514951289';
       align-items: center;
       justify-content: space-between;
       gap: 1rem;
-      min-height: 4rem;
+      min-height: 3.5rem;
       color: var(--cream);
       text-decoration: none;
       font-size: 0.9rem;
@@ -233,11 +217,6 @@ const WHATSAPP = 'https://wa.me/447514951289';
     }
     .contacts li > a > span,
     .contacts button > span:first-child {
-      --mark: 2.5rem;
-      flex: none;
-      display: flex;
-      align-items: center;
-      gap: 0.8rem;
       font-size: 0.68rem;
       letter-spacing: 0.22em;
       text-transform: uppercase;
@@ -273,18 +252,6 @@ const WHATSAPP = 'https://wa.me/447514951289';
     .by {
       font-size: 0.68rem;
       margin-top: 0.25rem;
-    }
-  }
-  /* the narrowest phones: the longest name stays on one line */
-  @media (max-width: 359px) {
-    .contacts a,
-    .contacts button {
-      gap: 0.5rem;
-    }
-    .contacts li > a > span,
-    .contacts button > span:first-child {
-      gap: 0.6rem;
-      letter-spacing: 0.12em;
     }
   }
 </style>

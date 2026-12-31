@@ -54,3 +54,14 @@
   from = "/blog/*"
   to = "/"
   status = 301
+
+# two more pages of the old site that Google still asks for (reported as 404 in Search Console); each rule also covers the address with a slash at the end
+[[redirects]]
+  from = "/home"
+  to = "/"
+  status = 301
+
+[[redirects]]
+  from = "/our-standards-2"
+  to = "/about/"
+  status = 301

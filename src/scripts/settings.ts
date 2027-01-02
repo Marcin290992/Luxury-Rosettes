@@ -501,6 +501,7 @@ export const CONTACT_FORM = {
   endpoint: '/', // Netlify Forms takes a post to the site itself (empty: the visitor's mail app opens instead)
   to: 'luxuryrosettes@yahoo.com', // where the mail-app fallback addresses the message
   subject: 'Message from the website',
+  sentFor: 6, // s the "Thank you" line stays after a message is sent
 } as const;
 
 // ---- one signature curve for every reveal of the site, and the About page's opening (a statement, photos arriving around it; scripts/about-hero.ts) ----

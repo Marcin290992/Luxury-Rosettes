@@ -82,9 +82,21 @@
       }, done ? 2200 : 15000);
     };
 
+    // "sent" goes away by itself after a few seconds; an error stays, because it says what to do next
+    let sentTimer = 0;
     const say = (text: string, state: 'info' | 'ok' | 'error') => {
+      window.clearTimeout(sentTimer);
+      status.getAnimations().forEach((a) => a.cancel());
       status.textContent = text;
       status.dataset.state = state;
+      if (state !== 'ok') return;
+      sentTimer = window.setTimeout(() => {
+        const fade = status.animate({ opacity: [1, 0] }, { duration: 500, easing: 'ease' });
+        fade.onfinish = () => {
+          status.textContent = '';
+          status.dataset.state = '';
+        };
+      }, CONTACT_FORM.sentFor * 1000);
     };
     const onSubmit = async (e: SubmitEvent) => {
       e.preventDefault();
@@ -237,6 +249,7 @@
       document.removeEventListener('keydown', onKey);
       window.clearTimeout(hideTimer);
       window.clearTimeout(copiedTimer);
+      window.clearTimeout(sentTimer);
       if (lenisStopped) getLenis()?.start();
       document.documentElement.classList.remove('contact-open');
     };
